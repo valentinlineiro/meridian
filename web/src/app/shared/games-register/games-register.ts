@@ -5,9 +5,10 @@ import { ApiClient } from '../../core/api-client';
 import { GamesQuickEntry } from './games-quick-entry';
 import { GAME_NAMES, gameName } from '../../core/words';
 import { localToday } from '../../core/format';
-import { Cell, dirtyGames, errorText, FieldCode, isTime, maskTime, plan, RowError, Values } from './games-register.model';
+import { Cell, dateError, dirtyGames, errorText, FieldCode, isPlayDate, isTime, maskTime, plan, RowError, Stored, Values } from './games-register.model';
 
 const URL = '/api/me/linkedin-games/day';
+const DAY_URL = '/api/me/linkedin-games';
 const DRAFT_KEY = 'meridian.gamesRegisterDraft';
 interface Saved { game: string; score: string; avg: string | null; status: 'new' | 'changed' | 'same' }
 interface Answer { ok: boolean; games: Saved[]; removed: string[] }
@@ -19,7 +20,7 @@ const MSG = {
   same: 'Sin cambios: ya estaba guardado.',
 };
 const list = (items: string[]) => new Intl.ListFormat('es', { style: 'long', type: 'conjunction' }).format(items);
-const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
 
 /**
  * Today's results, one row per game: your time and LinkedIn's average (optional). The same dialog is a bottom sheet on a phone and a panel
@@ -31,12 +32,17 @@ const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
   selector: 'app-games-register',
   imports: [GamesQuickEntry],
   template: `
-    <dialog #dlg id="gamesRegister" class="lgreg" aria-labelledby="lgRegTitle" (cancel)="$event.preventDefault(); requestClose()">
-      <form (submit)="submit($event)">
-        <div class="lgreg-head"><h2 id="lgRegTitle" class="u-m-0">{{ focusName() ? focusName() + ' · hoy, ' : 'Hoy, ' }}{{ label() }}</h2><button type="button" class="btn btn-g" (click)="requestClose()">Cerrar</button></div>
+    <dialog #dlg id="gamesRegister" class="lgreg" [class.lgreg-past]="isPast()" aria-labelledby="lgRegTitle" (cancel)="$event.preventDefault(); requestClose()">
+      <form novalidate (submit)="submit($event)">
+        <div class="lgreg-head"><h2 id="lgRegTitle" class="u-m-0">{{ title() }}</h2><button type="button" class="btn btn-g" (click)="requestClose()">Cerrar</button></div>
+        <div class="lgreg-date">
+          <label for="lgRegDate">Día</label>
+          <input id="lgRegDate" type="date" [value]="date()" [max]="now()" (input)="pickDate($event)" (change)="pickDate($event)">
+          @if (isPast()) { <span class="pill pill-warn">Día anterior</span> }
+        </div>
         <p id="lgRegHelp" class="muted u-fs-sm">Tu tiempo como m:ss, por ejemplo 1:06. Deja vacío el que no hayas jugado; vacía uno guardado para quitarlo. La media de LinkedIn es opcional.</p>
-        @if (day() === null) {
-          <p id="lgRegUnread" class="lgreg-note">No pudimos leer lo guardado de hoy. Lo que escribas se añade o cambia; no se borra nada. <button type="button" class="btn btn-g" (click)="reread.emit()">Volver a leer</button></p>
+        @if (activeDay() === null) {
+          <p id="lgRegUnread" class="lgreg-note">No pudimos leer lo guardado {{ isToday() ? 'de hoy' : 'de ese día' }}. Lo que escribas se añade o cambia; no se borra nada. <button type="button" class="btn btn-g" (click)="reloadDay()">Volver a leer</button></p>
         }
         @if (restored()) { <p id="lgRegRestored" class="muted u-fs-sm">Recuperamos lo que habías escrito.</p> }
         <div class="lgreg-row muted u-fs-xs" aria-hidden="true"><span></span><span>Tu tiempo</span><span>Media</span></div>
@@ -109,10 +115,20 @@ export class GamesRegister {
   protected readonly fields = ['score', 'avg'] as const;
   protected readonly dayLabel = dayLabel;
 
-  /** The date the sheet was opened on: the day its times go to unless the person chooses the new one after midnight. */
+  /** The date the sheet was opened on, and the currently selected date (today or a past day). */
+  protected readonly openedToday = signal(localToday());
   protected readonly date = signal(localToday());
   protected readonly now = signal(localToday());
+  protected readonly isToday = computed(() => this.date() === this.openedToday());
+  protected readonly isPast = computed(() => { const d = this.date(); return isPlayDate(d) && d < this.now(); });
   protected readonly label = computed(() => dayLabel(this.date()));
+  protected readonly title = computed(() => {
+    const l = this.label(), f = this.focusName();
+    if (this.isToday()) return f ? `${f} · hoy, ${l}` : `Hoy, ${l}`;
+    return f ? `${f} · ${l}` : l;
+  });
+  private readonly pastDay = signal<Stored | null | undefined>(undefined);
+  protected readonly activeDay = computed(() => this.isToday() ? this.day() : this.pastDay());
   private readonly values = signal<Values>({});
   protected readonly removed = signal<ReadonlySet<string>>(new Set());
   protected readonly errors = signal<Record<string, RowError>>({});
@@ -137,27 +153,35 @@ export class GamesRegister {
   private listening = false;
 
   constructor() {
-    // The stored day arrived (or was read again) while the sheet is open: fill the rows still empty, never over what was typed.
+    // The stored day arrived (or was read again) while the sheet is open on today: fill the rows still empty, never over what was typed.
     effect(() => {
       const d = this.day();
-      if (d && untracked(this.isOpen)) untracked(() => this.values.update((all) => Object.fromEntries(this.keys.map((k) => {
+      if (d && untracked(this.isOpen) && untracked(this.isToday)) untracked(() => this.values.update((all) => Object.fromEntries(this.keys.map((k) => {
         const c = all[k] ?? { score: '', avg: '' };
         return [k, !c.score && !c.avg && d[k] && !this.removed().has(k) ? { score: d[k]!.score ?? '', avg: d[k]!.avg ?? '' } : c];
       }))));
     });
   }
 
+  protected readonly dateErr = computed(() => dateError(this.date(), this.now()));
   protected cell(k: string): Cell { return this.values()[k] ?? { score: '', avg: '' }; }
-  protected readonly canSave = computed(() => !this.saving() && (this.removed().size > 0 || this.keys.some((k) => this.cell(k).score || this.cell(k).avg)));
-  private readonly dirty = computed(() => dirtyGames(this.values(), this.removed(), this.day(), this.keys));
+  protected readonly canSave = computed(() => !this.saving() && (!!this.dateErr() || this.removed().size > 0 || this.keys.some((k) => this.cell(k).score || this.cell(k).avg)));
+  private readonly dirty = computed(() => dirtyGames(this.values(), this.removed(), this.activeDay(), this.keys));
   protected readonly dirtyNames = computed(() => list(this.dirty().map(gameName)));
+
+  private fillFrom(d: Stored): void {
+    this.values.set(Object.fromEntries(this.keys.map((k) => [k, { score: d[k]?.score ?? '', avg: d[k]?.avg ?? '' }])));
+  }
 
   /** Opens with what is stored for today, or with the draft kept from a closed or interrupted sheet. */
   open(game?: string): void {
+    const today = localToday();
     const d = this.day() ?? {};
-    this.date.set(localToday());
-    this.now.set(localToday());
-    this.values.set(Object.fromEntries(this.keys.map((k) => [k, { score: d[k]?.score ?? '', avg: d[k]?.avg ?? '' }])));
+    this.openedToday.set(today);
+    this.date.set(today);
+    this.now.set(today);
+    this.pastDay.set(undefined);
+    this.fillFrom(d);
     this.removed.set(new Set());
     this.avgAsked.set(new Set());
     this.errors.set({});
@@ -185,7 +209,7 @@ export class GamesRegister {
   }
   protected drop(): void { this.finish(); }
   private finish(): void {
-    clearDraft();
+    if (this.isToday()) clearDraft();
     this.isOpen.set(false);
     this.discard.set(false);
     const el = this.dlg().nativeElement;
@@ -193,13 +217,58 @@ export class GamesRegister {
   }
   protected pasted(): void { this.finish(); this.saved.emit('Guardado.'); }
 
+  protected pickDate(e: Event): void {
+    const d = (e.target as HTMLInputElement).value;
+    if (d === this.date()) return;
+    this.date.set(d);
+    this.midnight.set(false);
+    this.discard.set(false);
+    this.errors.set({});
+    this.restored.set(false);
+    const err = dateError(d, localToday());
+    if (err) { this.message.set(err); return; }
+    this.message.set('');
+    this.removed.set(new Set());
+    this.avgAsked.set(new Set());
+    if (this.isToday()) {
+      this.pastDay.set(undefined);
+      this.fillFrom(this.day() ?? {});
+    } else {
+      this.pastDay.set(undefined);
+      this.fillFrom({});
+      this.loadDay(d);
+    }
+  }
+
+  protected reloadDay(): void {
+    if (this.isToday()) this.reread.emit();
+    else this.loadDay(this.date());
+  }
+
+  private loadDay(date: string): void {
+    this.api.get<{ day?: { games?: Stored }; games?: Stored }>(DAY_URL, { date }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        if (this.date() !== date || !this.isOpen()) return;
+        const g = res?.day?.games ?? res?.games;
+        const stored: Stored = g && typeof g === 'object' && !Array.isArray(g) ? g : {};
+        this.pastDay.set(stored);
+        this.fillFrom(stored);
+      },
+      error: () => {
+        if (this.date() !== date || !this.isOpen()) return;
+        this.pastDay.set(null);
+        this.fillFrom({});
+      },
+    });
+  }
+
   protected type(k: string, f: keyof Cell, e: Event): void {
     const el = e.target as HTMLInputElement;
     const v = maskTime(el.value);
     el.value = v;
     el.setSelectionRange?.(v.length, v.length);
     this.values.update((all) => ({ ...all, [k]: { ...this.cell(k), [f]: v } }));
-    if (f === 'score' && !v && this.day()?.[k]) this.removed.update((s) => new Set(s).add(k)); // emptying a stored time removes the game, until Guardar
+    if (f === 'score' && !v && this.activeDay()?.[k]) this.removed.update((s) => new Set(s).add(k)); // emptying a stored time removes the game, until Guardar
     this.touched(k);
   }
   /** A finished field that is not a time ("9:99") says so as soon as you leave it, not only when you press Guardar. */
@@ -208,7 +277,7 @@ export class GamesRegister {
     if (v && !isTime(v)) this.errors.update((all) => ({ ...all, [k]: { field: f, text: errorText(f, v, '') } }));
   }
   protected undo(k: string): void {
-    const had = this.day()?.[k];
+    const had = this.activeDay()?.[k];
     this.removed.update((s) => { const n = new Set(s); n.delete(k); return n; });
     this.values.update((all) => ({ ...all, [k]: { score: had?.score ?? '', avg: had?.avg ?? '' } }));
     this.touched(k);
@@ -218,22 +287,26 @@ export class GamesRegister {
     this.errors.update(({ [k]: _, ...rest }) => rest);
     if (!this.message().endsWith('se mantiene')) this.message.set('');
     this.restored.set(false);
-    if (this.dirty().length) writeDraft({ date: this.date(), values: this.values(), removed: [...this.removed()] });
-    else clearDraft();
+    if (this.isToday()) {
+      if (this.dirty().length) writeDraft({ date: this.date(), values: this.values(), removed: [...this.removed()] });
+      else clearDraft();
+    }
   }
 
   protected submit(e: Event): void {
     e.preventDefault();
     if (!this.canSave()) return;
-    const p = plan(this.values(), this.removed(), this.day(), this.keys);
+    const err = dateError(this.date(), localToday());
+    if (err) { this.message.set(err); return; }
+    const p = plan(this.values(), this.removed(), this.activeDay(), this.keys);
     if (Object.keys(p.errors).length) { this.rejected(p.errors); return; }
-    if (localToday() !== this.date()) { this.now.set(localToday()); this.midnight.set(true); return; }
+    if (this.isToday() && localToday() !== this.openedToday()) { this.now.set(localToday()); this.midnight.set(true); return; }
     this.send(this.date());
   }
 
   protected send(date: string): void {
     this.midnight.set(false);
-    const p = plan(this.values(), this.removed(), this.day(), this.keys);
+    const p = plan(this.values(), this.removed(), this.activeDay(), this.keys);
     this.date.set(date);
     this.saving.set(true);
     this.message.set('');

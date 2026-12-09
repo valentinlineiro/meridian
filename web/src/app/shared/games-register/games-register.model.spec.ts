@@ -1,4 +1,4 @@
-import { dirtyGames, isTime, maskTime, plan } from './games-register.model';
+import { dateError, dirtyGames, isTime, maskTime, plan } from './games-register.model';
 
 const ALL = ['zip', 'tango'];
 
@@ -44,5 +44,16 @@ describe('dirtyGames', () => {
     expect(dirtyGames({ zip: { score: '0:48', avg: '' }, tango: { score: '', avg: '' } }, new Set(), stored, ALL)).toEqual([]);
     expect(dirtyGames({ zip: { score: '0:40', avg: '' }, tango: { score: '1:02', avg: '' } }, new Set(), stored, ALL)).toEqual(['zip', 'tango']);
     expect(dirtyGames({}, new Set(['zip']), stored, ALL)).toEqual(['zip']);
+  });
+});
+
+describe('dateError', () => {
+  it('shouldAcceptTodayAndPastDates', () => {
+    expect(dateError('2026-12-09', '2026-12-09')).toBeNull();
+    expect(dateError('2026-12-04', '2026-12-09')).toBeNull();
+  });
+  it('shouldRejectFutureAndInvalidDates', () => {
+    expect(dateError('2026-12-10', '2026-12-09')).toMatch(/fecha|día|futur/i);
+    expect(dateError('', '2026-12-09')).toMatch(/fecha|día/i);
   });
 });

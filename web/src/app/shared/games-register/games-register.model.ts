@@ -20,6 +20,14 @@ export function maskTime(raw: string): string {
   return d ? `${d.length > 2 ? d.slice(0, -2) : '0'}:${d.slice(-2).padStart(2, '0')}` : '';
 }
 export const isTime = (t: string): boolean => /^\d{1,2}:[0-5]\d$/.test(t);
+export const isPlayDate = (d: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(d);
+
+/** Returns a user-facing Spanish error if the date is missing, invalid, or in the future; null when valid. */
+export function dateError(date: string, today: string): string | null {
+  if (!isPlayDate(date)) return 'Elige una fecha válida.';
+  if (date > today) return 'La fecha no puede ser futura.';
+  return null;
+}
 
 export function errorText(field: FieldCode, typed: string, reason: string): string {
   if (field === 'score') return `«${typed}» no es un tiempo. Escríbelo como m:ss, por ejemplo 1:06.`;

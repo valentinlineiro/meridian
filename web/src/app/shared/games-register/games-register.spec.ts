@@ -279,4 +279,122 @@ describe('GamesRegister', () => {
     expect(more.open).toBe(false);
     expect(more.querySelector('app-games-quick-entry')).not.toBeNull();
   });
+
+  describe('past day registration', () => {
+    const pastDate = '2026-12-04';
+    const setDate = async (d: string) => {
+      const dateEl = el.querySelector<HTMLInputElement>('#lgRegDate')!;
+      dateEl.value = d;
+      dateEl.dispatchEvent(new Event('change'));
+      await tick();
+    };
+
+    it('shouldShowDateInputWithLabelDiaStartingOnTodayAndMaxToday', async () => {
+      await open();
+      const dateEl = el.querySelector<HTMLInputElement>('#lgRegDate')!;
+      expect(dateEl).not.toBeNull();
+      expect(dateEl.type).toBe('date');
+      expect(el.querySelector('label[for="lgRegDate"]')!.textContent!.trim()).toBe('Día');
+      expect(dateEl.value).toBe(localToday());
+      expect(dateEl.max).toBe(localToday());
+    });
+
+    it('shouldLoadStoredRecordForPastDateAndShowTodayWhenReturning', async () => {
+      await open({ zip: { score: '0:48', avg: null } });
+      expect(input('zip', 'score').value).toBe('0:48');
+
+      await setDate(pastDate);
+      const req = http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === pastDate);
+      expect(req.request.method).toBe('GET');
+      req.flush({ ok: true, day: { date: pastDate, games: { queens: { score: '1:12', avg: '1:05' } } } });
+      await tick();
+
+      expect(input('zip', 'score').value).toBe('');
+      expect(input('queens', 'score').value).toBe('1:12');
+      expect(input('queens', 'avg').value).toBe('1:05');
+
+      // Day with nothing shows empty rows
+      await setDate('2026-12-03');
+      const req2 = http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === '2026-12-03');
+      req2.flush({ ok: true, day: { date: '2026-12-03', games: {} } });
+      await tick();
+      expect(input('queens', 'score').value).toBe('');
+
+      // Going back to today shows today's record
+      await setDate(localToday());
+      expect(input('zip', 'score').value).toBe('0:48');
+      expect(input('queens', 'score').value).toBe('');
+    });
+
+    it('shouldNameTheChosenDayInTitleWithoutHoyForPastDay', async () => {
+      await open();
+      expect(el.querySelector('#lgRegTitle')!.textContent).toMatch(/^Hoy,/);
+
+      await setDate(pastDate);
+      http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === pastDate)
+        .flush({ ok: true, day: { date: pastDate, games: {} } });
+      await tick();
+
+      const title = el.querySelector('#lgRegTitle')!.textContent!;
+      expect(title).not.toMatch(/hoy/i);
+      expect(title).toMatch(/4\s*dic/i);
+    });
+
+    it('shouldSaveToTheChosenPastDateAndCloseWithoutMidnightPrompt', async () => {
+      await open({ zip: { score: '0:48', avg: null } });
+      await setDate(pastDate);
+      http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === pastDate)
+        .flush({ ok: true, day: { date: pastDate, games: {} } });
+      await tick();
+
+      await fill('zip', 'score', '106');
+      submit();
+      const r = http.expectOne(URL);
+      expect(r.request.method).toBe('PUT');
+      expect(r.request.body).toMatchObject({ date: pastDate, set: [{ game: 'zip', score: '1:06' }], remove: [] });
+      r.flush(answer({ games: [{ game: 'zip', score: '1:06', avg: null, status: 'new' }] }));
+      await tick();
+
+      expect(isOpen()).toBe(false);
+      expect(saved).toEqual(['Guardado: Zip 1:06.']);
+    });
+
+    it('shouldRefuseFutureDateKeepSheetOpenAndReplaceEarlierMessage', async () => {
+      await open({ tango: { score: '1:02', avg: null } });
+      await fill('tango', 'score', '');
+      await click('[data-game="tango"] button'); // sets #lgRegMsg to 'Tango: se mantiene'
+      expect(el.querySelector('#lgRegMsg')!.textContent).toBe('Tango: se mantiene');
+
+      await setDate('2099-01-01');
+      await fill('zip', 'score', '106');
+      submit();
+      await tick();
+
+      expect(http.match(URL)).toHaveLength(0);
+      expect(isOpen()).toBe(true);
+      const msg = el.querySelector('#lgRegMsg')!.textContent!;
+      expect(msg).toMatch(/fecha|día|futur/i);
+      expect(msg).not.toContain('Tango: se mantiene');
+    });
+
+    it('shouldRefuseFutureDateWhenClickingGuardarWithoutScores', async () => {
+      await open();
+      await setDate('2099-01-01');
+      await click('#lgRegSave');
+
+      expect(http.match(URL)).toHaveLength(0);
+      expect(isOpen()).toBe(true);
+      expect(el.querySelector('#lgRegMsg')!.textContent).toMatch(/fecha|día|futur/i);
+    });
+
+    it('shouldMarkPastDayVisiblyDistinctFromToday', async () => {
+      await open();
+      expect(el.querySelector('#gamesRegister')!.classList.contains('lgreg-past')).toBe(false);
+      await setDate(pastDate);
+      http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === pastDate)
+        .flush({ ok: true, day: { date: pastDate, games: {} } });
+      await tick();
+      expect(el.querySelector('#gamesRegister')!.classList.contains('lgreg-past')).toBe(true);
+    });
+  });
 });
