@@ -37,9 +37,13 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
         <div class="lgreg-head"><h2 id="lgRegTitle" class="u-m-0">{{ title() }}</h2><button type="button" class="btn btn-g" (click)="requestClose()">Cerrar</button></div>
         <div class="lgreg-date">
           <label for="lgRegDate">Día</label>
-          <input id="lgRegDate" type="date" [value]="date()" [max]="now()" (input)="pickDate($event)" (change)="pickDate($event)">
+          <input id="lgRegDate" type="date" aria-describedby="lgRegDateHint" [value]="date()" [max]="now()" (input)="pickDate($event)" (change)="pickDate($event)">
           @if (isPast()) { <span class="pill pill-warn">Día anterior</span> }
+          <p id="lgRegDateHint" class="lgreg-date-hint u-m-0">Elige otro día para registrar o corregir uno anterior</p>
         </div>
+        @if (isEmptyPastDay()) {
+          <p id="lgRegEmptyDay" class="lgreg-note lgreg-empty">Ese día está vacío. Lo que guardes se añade a él.</p>
+        }
         <p id="lgRegHelp" class="muted u-fs-sm">Tu tiempo como m:ss, por ejemplo 1:06. Deja vacío el que no hayas jugado; vacía uno guardado para quitarlo. La media de LinkedIn es opcional.</p>
         @if (activeDay() === null) {
           <p id="lgRegUnread" class="lgreg-note">No pudimos leer lo guardado {{ isToday() ? 'de hoy' : 'de ese día' }}. Lo que escribas se añade o cambia; no se borra nada. <button type="button" class="btn btn-g" (click)="reloadDay()">Volver a leer</button></p>
@@ -129,6 +133,10 @@ export class GamesRegister {
   });
   private readonly pastDay = signal<Stored | null | undefined>(undefined);
   protected readonly activeDay = computed(() => this.isToday() ? this.day() : this.pastDay());
+  protected readonly isEmptyPastDay = computed(() => {
+    const d = this.pastDay();
+    return this.isPast() && d != null && Object.keys(d).length === 0;
+  });
   private readonly values = signal<Values>({});
   protected readonly removed = signal<ReadonlySet<string>>(new Set());
   protected readonly errors = signal<Record<string, RowError>>({});
@@ -137,7 +145,7 @@ export class GamesRegister {
   protected readonly midnight = signal(false);
   protected readonly discard = signal(false);
   protected readonly saving = signal(false);
-  /** The game whose row was tapped (null for "Registrar hoy"): the sheet names it and marks its row. */
+  /** The game whose row was tapped (null for "Registrar resultados"): the sheet names it and marks its row. */
   protected readonly focus = signal<string | null>(null);
   protected readonly focusName = computed(() => { const k = this.focus(); return k ? gameName(k) : ''; });
   /** Games whose average field was asked for; one with a stored or typed average is shown without asking. */

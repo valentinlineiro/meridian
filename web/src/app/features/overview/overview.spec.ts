@@ -248,7 +248,7 @@ describe('Overview', () => {
 
     it('shouldOfferToRegisterTodayBesideTheGamesRowWhenNothingIsLoggedToday', async () => {
       const el = await open(withTo('2026-01-01'));
-      expect(button(el).textContent!.trim()).toBe('Registrar hoy');
+      expect(button(el).textContent!.trim()).toBe('Registrar resultados');
       expect(el.querySelector('#overviewGamesRow')!.contains(button(el))).toBe(false); // outside the link
     });
 
@@ -259,7 +259,7 @@ describe('Overview', () => {
 
     it('shouldOfferToEditWhenTodayHasAnEntry', async () => {
       const el = await open(withTo(new Date().toLocaleDateString('sv-SE')));
-      expect(button(el).textContent!.trim()).toBe('Editar lo de hoy');
+      expect(button(el).textContent!.trim()).toBe('Editar resultados');
     });
 
     it('shouldReadTodaysRecordAndOpenTheSheetOverItWhenTheButtonIsPressed', async () => {

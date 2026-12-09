@@ -100,7 +100,8 @@ describe('Games', () => {
 
     it('shouldOfferToRegisterTheGameFromItsOwnReport', async () => {
       await openReport({ queens: game(), zip: game() });
-      expect(el.querySelector('#gameRegisterOpen')!.textContent).toContain('Registrar Queens hoy');
+      expect(el.querySelector('#gameRegisterOpen')!.textContent).toContain('Registrar Queens');
+      expect(el.querySelector('#gameRegisterOpen')!.textContent).not.toMatch(/hoy/i);
       await click('#gameRegisterOpen');
       expect(el.querySelector('#gamesRegister')!.hasAttribute('open')).toBe(true);
       expect(el.querySelector('#lgRegTitle')!.textContent).toContain('Queens · hoy');
@@ -254,7 +255,7 @@ describe('Games', () => {
 
     it('shouldOfferToRegisterTodayAndOpenTheDialogFilledWithTodaysRecord', async () => {
       await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08', avg: '0:09' } } } });
-      expect(text('gamesRegisterOpen')).toBe('Registrar hoy');
+      expect(text('gamesRegisterOpen')).toBe('Registrar resultados');
       await click('#gamesRegisterOpen');
       expect(el.querySelector('#gamesRegister')!.hasAttribute('open')).toBe(true);
       expect((el.querySelector('#lgReg-zip-score') as HTMLInputElement).value).toBe('0:08');
@@ -265,7 +266,7 @@ describe('Games', () => {
     it('shouldSayEditWhenAllSixGamesAreRecorded', async () => {
       const six = Object.fromEntries(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend'].map((k) => [k, { score: '0:30' }]));
       await open({ zip: game() }, { ok: true, day: { games: six } });
-      expect(text('gamesRegisterOpen')).toBe('Editar lo de hoy');
+      expect(text('gamesRegisterOpen')).toBe('Editar resultados');
       expect(text('gamesHeroToday')).toBe('Hoy · todo registrado');
     });
 
@@ -337,7 +338,7 @@ describe('Games', () => {
 
     it('shouldKeepTheRegisterButtonWhenTheDayBodyIsMalformed', async () => {
       await open({ zip: game() }, { ok: true, day: { games: 'x' } });
-      expect(text('gamesRegisterOpen')).toBe('Registrar hoy');
+      expect(text('gamesRegisterOpen')).toBe('Registrar resultados');
       expect(text('gamesHeroToday')).toBe('Hoy'); // unknown is never said as zero
     });
   });

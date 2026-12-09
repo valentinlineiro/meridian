@@ -396,5 +396,56 @@ describe('GamesRegister', () => {
       await tick();
       expect(el.querySelector('#gamesRegister')!.classList.contains('lgreg-past')).toBe(true);
     });
+
+    it('shouldPlaceDiaFirstAboveHelpAndRowsWithTheHintText', async () => {
+      await open();
+      const dateEl = el.querySelector('#lgRegDate')!;
+      const helpEl = el.querySelector('#lgRegHelp')!;
+      const firstRow = el.querySelector('#lgRegRows [data-game]')!;
+      const inputs = [...el.querySelectorAll('#gamesRegister form input')];
+      expect(inputs[0]).toBe(dateEl);
+      expect(dateEl.compareDocumentPosition(helpEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(dateEl.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(el.querySelector('#gamesRegister')!.textContent).toContain('Elige otro día para registrar o corregir uno anterior');
+    });
+
+    it('shouldShowEmptyDayNoteOnlyWhenAPastDayHasNoGamesAndHideWhileLoadingOrFailed', async () => {
+      await open();
+      expect(el.querySelector('#lgRegEmptyDay')).toBeNull();
+
+      // While loading past day: neither empty note nor unread note
+      await setDate(pastDate);
+      expect(el.querySelector('#lgRegEmptyDay')).toBeNull();
+      expect(el.querySelector('#lgRegUnread')).toBeNull();
+
+      // Empty past day: shows #lgRegEmptyDay
+      http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === pastDate)
+        .flush({ ok: true, day: { date: pastDate, games: {} } });
+      await tick();
+      const emptyNote = el.querySelector('#lgRegEmptyDay')!;
+      expect(emptyNote).not.toBeNull();
+      expect(emptyNote.textContent).toMatch(/vací[oa]/i);
+      expect(emptyNote.textContent).toContain('se añade');
+
+      // Past day with results: hides #lgRegEmptyDay
+      await setDate('2026-12-03');
+      http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === '2026-12-03')
+        .flush({ ok: true, day: { date: '2026-12-03', games: { zip: { score: '0:48', avg: null } } } });
+      await tick();
+      expect(el.querySelector('#lgRegEmptyDay')).toBeNull();
+
+      // Failed past day: shows #lgRegUnread, hides #lgRegEmptyDay
+      await setDate('2026-12-02');
+      http.expectOne((r) => r.url === '/api/me/linkedin-games' && r.params.get('date') === '2026-12-02')
+        .flush({ ok: false }, { status: 500, statusText: 'err' });
+      await tick();
+      expect(el.querySelector('#lgRegUnread')).not.toBeNull();
+      expect(el.querySelector('#lgRegEmptyDay')).toBeNull();
+
+      // Returning to today: hides both
+      await setDate(localToday());
+      expect(el.querySelector('#lgRegEmptyDay')).toBeNull();
+      expect(el.querySelector('#lgRegUnread')).toBeNull();
+    });
   });
 });
