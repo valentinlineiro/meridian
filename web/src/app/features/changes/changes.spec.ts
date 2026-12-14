@@ -196,26 +196,21 @@ describe('Changes', () => {
       expect(row('Sesiones completadas')).toBe('6');
       expect(row('Tiempo invertido')).toBe('35 min');
       expect(row('Curso activo')).toBe('Spanish EN → Spanish XC');
-      expect(row('Racha actual')).toBe('🔥 52');
-      expect(row('Racha anterior')).toBe('45');
-      expect(row('Cambio en la racha')).toBe('+7');
-      expect(row('Estado')).toBe('active');
-      expect(el.querySelector('#changesActivity .pill')!.className).toBe('pill pill-win');
+      expect(activity()).not.toContain('Racha');
       // already stated by an evaluation: not repeated as a second representation
       expect(activity()).not.toContain('Delta ELO');
       expect(activity()).not.toContain('Blancas vs Negras');
       expect(activity()).not.toContain('66.7%');
     });
 
-    it('shouldRenderASingleActivityCardWithChessLanguagesAndStreakBlocks', async () => {
+    it('shouldRenderASingleActivityCardWithChessAndLanguagesBlocksWithoutStreak', async () => {
       await open({ wc: () => ({ ...quiet('2026-09-24T00:00:00.000Z', '2026-10-01T00:00:00.000Z'),
         chess: { gamesCount: 3, ratingDelta: null, baselineRating: 800, currentRating: null, intervalWinRate: null, historicalDelta: null },
         languages: { xpGained: 0, sessionsCount: 2, totalSessionMinutes: 4, baselineCourseId: null, currentCourseId: null, courseChanged: false } }) });
       expect(el.querySelectorAll('#changesActivity details')).toHaveLength(1);
       const titles = [...el.querySelectorAll('#changesActivity .muted')].map((d) => d.textContent);
-      for (const title of ['Ajedrez', 'Idiomas', 'Racha']) expect(titles).toContain(title);
-      expect(row('Racha actual')).toBe('🔥 —');
-      expect(row('Cambio en la racha')).toBe('—');
+      for (const title of ['Ajedrez', 'Idiomas']) expect(titles).toContain(title);
+      expect(titles).not.toContain('Racha');
     });
 
     it('shouldFetchWhatChangedWithSevenDayBaselineWhenNoStoredVisitTimestampExists', async () => {
@@ -756,10 +751,7 @@ describe('Changes', () => {
       await open2({ chess: { gamesCount: 'x', intervalWinRate: 'y', historicalDelta: { diff: 'a', lower: 1, upper: 2 } },
         languages: { xpGained: 'z', sessionsCount: null, totalSessionMinutes: 'm' }, streak: { currentStreak: 'q', baselineStreak: {}, streakDelta: 'd' } });
       expect(activity()).not.toContain('NaN');
-      for (const r of ['Partidas jugadas', '% de victorias en este periodo', 'Cambio en tu % de victorias', 'XP ganado', 'Sesiones completadas', 'Tiempo invertido', 'Racha anterior', 'Cambio en la racha']) expect(row(r)).toBe('—');
-      expect(row('Racha actual')).toBe('🔥 —');
-      expect(row('Estado')).toBe('—');
-      expect(el.querySelector('#changesActivity .pill')!.className).toBe('pill pill-loss');
+      for (const r of ['Partidas jugadas', '% de victorias en este periodo', 'Cambio en tu % de victorias', 'XP ganado', 'Sesiones completadas', 'Tiempo invertido']) expect(row(r)).toBe('—');
     });
 
     it('shouldIgnoreCatalogueEntriesThatAreNotCourses', async () => {

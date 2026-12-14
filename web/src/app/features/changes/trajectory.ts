@@ -72,13 +72,13 @@ function trajectoryView(d: Rec) {
         @if (v.evals.length) {<m-evaluation-cards [evaluations]="v.evals" [findingFor]="v.findingFor" [win]="v.win" />}
         @for (c of v.plain; track $index) {
           @if ('na' in c) {<ng-container *ngTemplateOutlet="na; context: { $implicit: c.title }" />} @else {
-            <div class="card u-mb-10"><div class="u-d-flex u-jc-space-between u-ai-center u-mb-6"><h3 class="u-m-0">{{ c.title }}</h3><span class="pill pill-scope">SIN EVALUAR</span></div><div class="u-fs-md u-fwt-600 u-c-text-2 u-mb-6">{{ c.claim }}</div><div class="muted u-fs-sm"><strong>Evidencia:</strong> {{ c.evidence }}</div></div>
+            <div class="card mb-md"><div class="split-center mb-xs"><h3 class="m-0">{{ c.title }}</h3><span class="pill pill-scope">SIN EVALUAR</span></div><div class="t-md fw-6 c-text-2 mb-xs">{{ c.claim }}</div><div class="muted t-sm"><strong>Evidencia:</strong> {{ c.evidence }}</div></div>
           }
         }
         @if (v.findingsNa) {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Patrones' }" />}
       }</div>
     </section>
-    <ng-template #na let-title><div class="card u-mb-10"><h3 class="u-m-0">{{ title }}</h3><div class="muted u-fs-sm u-mt-6">No disponible</div></div></ng-template>
+    <ng-template #na let-title><div class="card mb-md"><h3 class="m-0">{{ title }}</h3><div class="muted t-sm mt-xs">No disponible</div></div></ng-template>
   `,
 })
 export class Trajectory {

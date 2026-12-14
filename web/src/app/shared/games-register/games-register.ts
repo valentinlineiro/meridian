@@ -34,26 +34,26 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
   template: `
     <dialog #dlg id="gamesRegister" class="lgreg" [class.lgreg-past]="isPast()" aria-labelledby="lgRegTitle" (cancel)="$event.preventDefault(); requestClose()">
       <form novalidate (submit)="submit($event)">
-        <div class="lgreg-head"><h2 id="lgRegTitle" class="u-m-0">{{ title() }}</h2><button type="button" class="btn btn-g" (click)="requestClose()">Cerrar</button></div>
+        <div class="lgreg-head"><h2 id="lgRegTitle" class="m-0">{{ title() }}</h2><button type="button" class="btn btn-g" (click)="requestClose()">Cerrar</button></div>
         <div class="lgreg-date">
           <label for="lgRegDate">Día</label>
           <input id="lgRegDate" type="date" aria-describedby="lgRegDateHint" [value]="date()" [max]="now()" (input)="pickDate($event)" (change)="pickDate($event)">
           @if (isPast()) { <span class="pill pill-warn">Día anterior</span> }
-          <p id="lgRegDateHint" class="lgreg-date-hint u-m-0">Elige otro día para registrar o corregir uno anterior</p>
+          <p id="lgRegDateHint" class="lgreg-date-hint m-0">Elige otro día para registrar o corregir uno anterior</p>
         </div>
         @if (isEmptyPastDay()) {
           <p id="lgRegEmptyDay" class="lgreg-note lgreg-empty">Ese día está vacío. Lo que guardes se añade a él.</p>
         }
-        <p id="lgRegHelp" class="muted u-fs-sm">Tu tiempo como m:ss, por ejemplo 1:06. Deja vacío el que no hayas jugado; vacía uno guardado para quitarlo. La media de LinkedIn es opcional.</p>
+        <p id="lgRegHelp" class="muted t-sm">Tu tiempo como m:ss, por ejemplo 1:06. Deja vacío el que no hayas jugado; vacía uno guardado para quitarlo. La media de LinkedIn es opcional.</p>
         @if (activeDay() === null) {
           <p id="lgRegUnread" class="lgreg-note">No pudimos leer lo guardado {{ isToday() ? 'de hoy' : 'de ese día' }}. Lo que escribas se añade o cambia; no se borra nada. <button type="button" class="btn btn-g" (click)="reloadDay()">Volver a leer</button></p>
         }
-        @if (restored()) { <p id="lgRegRestored" class="muted u-fs-sm">Recuperamos lo que habías escrito.</p> }
-        <div class="lgreg-row muted u-fs-xs" aria-hidden="true"><span></span><span>Tu tiempo</span><span>Media</span></div>
+        @if (restored()) { <p id="lgRegRestored" class="muted t-sm">Recuperamos lo que habías escrito.</p> }
+        <div class="lgreg-row muted t-xs" aria-hidden="true"><span></span><span>Tu tiempo</span><span>Media</span></div>
         <div id="lgRegRows">
           @for (g of games; track g.k) {
             <div class="lgreg-row" [class.lgreg-focus]="focus() === g.k" [attr.data-game]="g.k">
-              <span class="u-fwt-700">{{ g.name }}</span>
+              <span class="fw-7">{{ g.name }}</span>
               @if (removed().has(g.k)) {
                 <span class="lgreg-gone muted">Se quitará al guardar</span>
                 <button type="button" class="btn btn-g" [attr.aria-label]="'Deshacer: quitar ' + g.name" (click)="undo(g.k)">Deshacer</button>
@@ -75,26 +75,26 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
           }
         </div>
         <div class="lgreg-actions">
-        <div id="lgRegMsg" role="status" class="muted u-fs-sm">{{ message() }}</div>
+        <div id="lgRegMsg" role="status" class="muted t-sm">{{ message() }}</div>
         @if (midnight()) {
           <div id="lgRegMidnight" class="lgreg-note" role="group" aria-label="Cambio de día">
-            <p class="u-m-0">Ya es {{ dayLabel(now()) }}.</p>
+            <p class="m-0">Ya es {{ dayLabel(now()) }}.</p>
             <button type="button" class="btn btn-p" (click)="send(now())">Guardar en {{ dayLabel(now()) }}</button>
             <button type="button" class="btn btn-g" (click)="send(date())">Guardar en {{ dayLabel(date()) }}</button>
           </div>
         }
         @if (discard()) {
           <div id="lgRegDiscard" class="lgreg-note" role="group" aria-label="Cambios sin guardar">
-            <p class="u-m-0">Tienes cambios sin guardar: {{ dirtyNames() }}.</p>
+            <p class="m-0">Tienes cambios sin guardar: {{ dirtyNames() }}.</p>
             <button id="lgRegKeep" type="button" class="btn btn-p" (click)="discard.set(false)">Seguir editando</button>
             <button id="lgRegDrop" type="button" class="btn btn-g" (click)="drop()">Descartar cambios</button>
           </div>
         }
         <button id="lgRegSave" data-umami-event="games-save" class="btn btn-p lgreg-save" type="submit" [disabled]="!canSave() || hasErrors()" aria-describedby="lgRegSaveHint">{{ saving() ? 'Guardando…' : hasErrors() ? 'Corrige ' + errorNames() : 'Guardar' }}</button>
-        <p id="lgRegSaveHint" class="muted u-fs-sm u-m-0">{{ canSave() || saving() ? '' : 'Escribe al menos un tiempo.' }}</p>
+        <p id="lgRegSaveHint" class="muted t-sm m-0">{{ canSave() || saving() ? '' : 'Escribe al menos un tiempo.' }}</p>
         </div>
       </form>
-      <details id="lgRegMore" class="u-mt-12">
+      <details id="lgRegMore" class="mt-md">
         <summary class="muted">Pegar resultados de varios días</summary>
         <app-games-quick-entry (saved)="pasted()" />
       </details>

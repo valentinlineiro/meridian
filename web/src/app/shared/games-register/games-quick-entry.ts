@@ -20,10 +20,10 @@ const BADGE = { new: 'nuevo', changed: 'cambia', same: 'igual' } as const;
   selector: 'app-games-quick-entry',
   template: `
     <div id="lgQuick">
-      <label class="muted u-d-block u-fs-xs u-tt-uppercase u-ls-p05em u-mb-6" for="lgQuickText">Registro rápido · juego, mis segundos, media</label>
+      <label class="muted block t-cap mb-xs" for="lgQuickText">Registro rápido · juego, mis segundos, media</label>
       <textarea #box id="lgQuickText" rows="2" placeholder="Z, 6, 12" autocomplete="off" autocapitalize="characters" spellcheck="false"
         [value]="text()" (input)="onInput($event)" (keydown)="onKey($event)"></textarea>
-      <div id="lgQuickPreview" role="status" class="muted u-mt-6 u-fs-sm">
+      <div id="lgQuickPreview" role="status" class="muted mt-xs t-sm">
         @if (message(); as m) { {{ m }} }
         @else if (preview(); as p) {
           @for (e of p.errors; track e.line) { <div class="lgquick-err">Línea {{ e.line }}: {{ e.reason }} («{{ e.text }}»)</div> }
@@ -34,9 +34,9 @@ const BADGE = { new: 'nuevo', changed: 'cambia', same: 'igual' } as const;
           }
         }
       </div>
-      <div class="u-d-flex u-ai-center u-gap-10 u-mt-8">
+      <div class="flex-row mt-sm">
         <button id="lgQuickSave" data-umami-event="games-save" class="btn btn-p" type="button" [disabled]="!canSave()" (click)="save()">Guardar</button>
-        <span class="muted u-fs-xs">Enter guarda · Mayús+Enter, otra línea</span>
+        <span class="muted t-xs">Enter guarda · Mayús+Enter, otra línea</span>
       </div>
     </div>
   `,

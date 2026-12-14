@@ -2,10 +2,10 @@
 <section id="overviewTab">
   <div class="hero-card" id="overviewHero">
     <h1>Hoy</h1>
-    <p class="muted u-fs-sm u-m-0 u-mt-2" id="overviewDate">{{ today }}</p>
-    <div class="hc-act u-mt-12">
+    <p class="muted t-sm m-0 mt-xs" id="overviewDate">{{ today }}</p>
+    <div class="hc-act mt-md">
       <button id="overviewGamesRegister" data-umami-event="overview-games-register" type="button" [class]="'btn ' + (d?.games?.registered ? 'btn-g' : 'btn-p')" (click)="openRegister()">{{ d?.games?.registered ? 'Editar resultados' : 'Registrar resultados' }}</button>
-      <p id="overviewGamesNote" class="muted hc-sub u-m-0" role="status">{{ note() }}</p>
+      <p id="overviewGamesSaveNote" class="muted hc-sub m-0" role="status">{{ note() }}</p>
     </div>
   </div>
 
@@ -46,6 +46,6 @@
       </a>
   </div>
   }
-  @if (failed()) { <app-error-block class="u-d-block u-mt-12" message="Algunas secciones no cargaron." [loading]="data.isLoading()" (retry)="data.reload()" /> }
+  @if (failed()) { <app-error-block class="block mt-md" message="Algunas secciones no cargaron." [loading]="data.isLoading()" (retry)="data.reload()" /> }
   <app-games-register [day]="day()" (saved)="saved($event)" (reread)="openRegister()" />
 </section>

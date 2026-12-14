@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { Kpi } from './kpi';
-import { Donut } from './donut';
 import { Sparkline } from './sparkline';
 
 // Ports of kpi/donut/sparkline (src/dashboard.client.js:237–277): same markup and classes, so styles.css applies.
@@ -28,26 +27,6 @@ describe('m-kpi', () => {
     const el = await render(Kpi, { label: 'x', value: '<img src=x>' });
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('b')!.textContent).toBe('<img src=x>');
-  });
-});
-
-describe('m-donut', () => {
-  it('shouldDrawOneArcPerResultAndTheScoreWhenGivenCounts', async () => {
-    const el = await render(Donut, { wins: 5, losses: 3, draws: 2 });
-    const arcs = [...el.querySelectorAll('circle')].slice(1);
-    expect(arcs.map((c) => [c.getAttribute('stroke'), c.getAttribute('stroke-dasharray'), c.getAttribute('stroke-dashoffset')])).toEqual([
-      ['var(--ok)', '50.00 50', '100.00'],
-      ['var(--err)', '30.00 70', '50.00'],
-      ['var(--neutral)', '20.00 80', '20.00'],
-    ]);
-    expect(el.querySelector('.legend')!.textContent).toBe('Victorias 5 · 50,0 %Derrotas 3 · 30,0 %Tablas 2 · 20,0 %');
-    expect(el.textContent).toContain('60,0 % score');
-  });
-
-  it('shouldNotDivideByZeroWhenThereAreNoGames', async () => {
-    const el = await render(Donut, { wins: 0, losses: 0, draws: 0 });
-    expect(el.textContent).toContain('0,0 % score');
-    expect(el.textContent).not.toContain('NaN');
   });
 });
 

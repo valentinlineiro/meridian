@@ -30,7 +30,7 @@ const GROUPS = [
       <div class="muted side-note" id="syncScopeHint">Ajedrez e Idiomas se sincronizan · Games es manual</div>
       <small class="muted side-note" aria-live="polite">{{ sync.note() }}</small>
       <a class="side-item" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">Configuración</a>
-      <form class="u-m-0" method="post" action="/logout"><button class="side-item" type="submit">Salir</button></form>
+      <form method="post" action="/logout"><button class="side-item" type="submit">Salir</button></form>
     </div>
   `,
 })

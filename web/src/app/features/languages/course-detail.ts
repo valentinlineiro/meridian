@@ -30,22 +30,22 @@ function sectionRows(sections: Section[]) {
   selector: 'app-course-detail',
   template: `
     <div id="langDetailView">
-      <div class="u-mb-12">
+      <div class="mb-md">
         <button type="button" class="btn btn-g" id="btnBackToLanguages" (click)="back.emit()">← Volver a todos los cursos</button>
       </div>
       <div class="card lg-card" id="langCourseDetailCard">
         <div class="lg-detail-head">
           <div>
             <h2 id="langDetailTitle" class="lg-detail-title">{{ head()?.title }}</h2>
-            <div class="u-mt-2 muted" id="langDetailSub">{{ head()?.sub }}</div>
-            @if (stale()) { <div class="u-mt-6"><span class="pill pill-warn" id="langDetailStalePill">{{ stale() }}</span></div> }
+            <div class="mt-xs muted" id="langDetailSub">{{ head()?.sub }}</div>
+            @if (stale()) { <div class="mt-xs"><span class="pill pill-warn" id="langDetailStalePill">{{ stale() }}</span></div> }
           </div>
-          <span id="langDetailXpPill" class="pill u-fs-lg u-fwt-700">{{ head()?.xp }}</span>
+          <span id="langDetailXpPill" class="pill t-lg fw-7">{{ head()?.xp }}</span>
         </div>
       </div>
       <div class="card lg-card" id="langCefrCard">
-        <h2 class="u-m-0-0-4">Unidades curriculares por nivel CEFR</h2>
-        <div class="u-mb-10 lg-note">Mide unidades del árbol clasificadas por la fuente bajo cada nivel; no constituye evaluación ni certificación de competencia lingüística.</div>
+        <h2 class="m-0 mb-xs">Unidades curriculares por nivel CEFR</h2>
+        <div class="mb-md lg-note">Mide unidades del árbol clasificadas por la fuente bajo cada nivel; no constituye evaluación ni certificación de competencia lingüística.</div>
         <div id="langCefrBody">
           @let c = cefr();
           @if (typeof c === 'string') { <div class="muted">{{ c }}</div> }
@@ -53,7 +53,7 @@ function sectionRows(sections: Section[]) {
             @for (r of c; track r.key) {
               <div class="row"><div class="lg-grow">
                 <div class="lg-split"><b>{{ r.label }}</b><span><b>{{ r.units }}</b></span></div>
-                <div class="u-mt-4"><div class="bar"><i class="hist-fill" [style.width.%]="r.width"></i></div></div>
+                <div class="mt-xs"><div class="bar"><i class="hist-fill" [style.width.%]="r.width"></i></div></div>
               </div></div>
             } @empty { <div class="muted">Sin información de CEFR</div> }
           }
@@ -68,9 +68,9 @@ function sectionRows(sections: Section[]) {
             @for (s of ss; track s.key) {
               <div class="row row-sec-10"><div class="lg-grow">
                 <div class="lg-split"><b>{{ s.title }}</b><span><b>{{ s.units }}</b></span></div>
-                <div class="u-mt-6"><div class="bar"><i class="hist-fill" [style.width.%]="s.width"></i></div></div>
-                <details class="u-mt-6"><summary class="lg-note">Detalle de sección</summary>
-                  <div class="u-mt-4 muted">{{ s.meta }}</div>
+                <div class="mt-xs"><div class="bar"><i class="hist-fill" [style.width.%]="s.width"></i></div></div>
+                <details class="mt-xs"><summary class="lg-note">Detalle de sección</summary>
+                  <div class="mt-xs muted">{{ s.meta }}</div>
                 </details>
               </div></div>
             } @empty { <div class="muted">Sin secciones registradas</div> }

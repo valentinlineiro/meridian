@@ -12,15 +12,15 @@ import { GamesChange, gamesChangeView } from './games-change.model';
   selector: 'app-games-change',
   imports: [VerdictPill],
   template: `
-    <section id="changesGames" class="u-mb-16">
+    <section id="changesGames" class="mb-lg">
       @if (res.value() === null) {
-        <div class="card"><h3 class="u-m-0">Games</h3><div class="muted u-fs-sm u-mt-6">No disponible</div></div>
+        <div class="card"><h3 class="m-0">Games</h3><div class="muted t-sm mt-xs">No disponible</div></div>
       } @else if (view(); as v) {
-        <h2 class="u-m-18-0-10" id="changesGamesHeading">{{ v.heading }}</h2>
-        @if (v.summary) {<div class="muted u-fs-sm u-mb-10" id="changesGamesSummary">{{ v.summary }}</div>}
+        <h2 class="mt-lg mb-md" id="changesGamesHeading">{{ v.heading }}</h2>
+        @if (v.summary) {<div class="muted t-sm mb-md" id="changesGamesSummary">{{ v.summary }}</div>}
         @if (v.notice) {<div class="empty" id="changesGamesNotice">{{ v.notice }}</div>}
         @for (r of v.rows; track r.game) {
-          <div class="card u-mb-10 cg-row"><app-verdict [verdict]="r.verdict" /> <span class="cg-text">{{ r.text }}</span></div>
+          <div class="card mb-md cg-row"><app-verdict [verdict]="r.verdict" /> <span class="cg-text">{{ r.text }}</span></div>
         }
       }
     </section>

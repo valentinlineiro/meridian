@@ -2,11 +2,10 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { provideRouter, Router, UrlSegment, withComponentInputBinding } from '@angular/router';
+import { provideRouter, UrlSegment, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { StatsService } from '../../core/stats.service';
-import { CHESS_LEGACY, Chess } from './chess';
-import { Compare } from './components/compare';
+import { Chess } from './chess';
 import { MatchesService } from './services/matches.service';
 import { EngineProfile, Profile } from './components/engine-profile';
 import { chessMatcher, routes } from '../../app.routes';
@@ -62,10 +61,10 @@ export const chessApi = (over: Api = {}): Api => {
 @Component({ template: '' })
 class Elsewhere {}
 
-export const setupChess = async (opts: { legacy?: boolean } = {}) => {
+export const setupChess = async () => {
   localStorage.clear();
   TestBed.configureTestingModule({
-    providers: [{ provide: CHESS_LEGACY, useValue: opts.legacy ?? true }, provideRouter([{ matcher: chessMatcher, component: Chess }, routes.find((r) => r.path === 'profile')!, { path: ':other', component: Elsewhere }], withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideRouter([{ matcher: chessMatcher, component: Chess }, routes.find((r) => r.path === 'profile')!, { path: ':other', component: Elsewhere }], withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
   });
   const http = TestBed.inject(HttpTestingController);
   const harness = await RouterTestingHarness.create();
@@ -101,553 +100,12 @@ describe('Chess', () => {
   let t: Awaited<ReturnType<typeof setupChess>>;
   beforeEach(async () => { t = await setupChess(); });
 
-  describe('stats bundle', () => {
-    it('shouldAskForTheBundleOnceAndNotForTheSevenRoutesWhenThePageOpens', async () => {
-      await t.harness.navigateByUrl('/chess');
-      const urls = t.pending().map((r) => r.request.url);
-      expect(urls.filter((u) => u === '/api/stats/bundle')).toHaveLength(1);
-      for (const r of ['summary', 'results', 'color', 'opponents', 'opponent-elo', 'timeline', 'recent']) expect(urls).not.toContain('/api/stats/' + r);
-      expect(urls).toEqual(expect.arrayContaining(['/api/stats/openings', '/api/stats/phases', '/api/stats/mates', '/api/stats/threats']));
-    });
-
-    it('shouldNotFireTheSevenPerRouteReadsWhenTheBundleAnswers5xxBecauseThatOnlyOverloadsTheBackendMore', async () => {
-      const asked: string[] = [];
-      await t.harness.navigateByUrl('/chess');
-      const api = chessApi({ '/api/stats/bundle': FAIL });
-      for (let i = 0; i < 4; i++) { for (const r of t.pending()) { if (r.cancelled) continue; asked.push(r.request.urlWithParams); t.flush(r, api[r.request.url]); } TestBed.tick(); await new Promise((r) => setTimeout(r)); }
-      for (const r of ['/api/stats/summary', '/api/stats/results', '/api/stats/color', '/api/stats/opponents', '/api/stats/opponent-elo', '/api/stats/timeline', '/api/stats/recent?limit=50'])
-        expect(asked).not.toContain(r);
-      expect(asked.filter((u) => u === '/api/stats/bundle')).toHaveLength(1);
-    });
-
-    it('shouldFallBackToEachRouteOnceAndKeepRenderingWhenTheBundleRouteIsMissing', async () => {
-      const asked: string[] = [];
-      await t.harness.navigateByUrl('/chess');
-      const api = chessApi({ '/api/stats/bundle': MISSING });
-      for (let i = 0; i < 4; i++) { for (const r of t.pending()) { asked.push(r.request.urlWithParams); t.flush(r, api[r.request.url]); } TestBed.tick(); await new Promise((r) => setTimeout(r)); }
-      await t.harness.fixture.whenStable();
-      for (const r of ['/api/stats/summary', '/api/stats/results', '/api/stats/color', '/api/stats/opponents', '/api/stats/opponent-elo', '/api/stats/timeline', '/api/stats/recent?limit=50'])
-        expect(asked.filter((u) => u === r)).toHaveLength(1);
-      expect(t.text('colDiff')).toBe('Blancas 70,0 % · Negras 45,0 % → +25,0 puntos de % (entre +3,8 y +43,3)');
-    });
-  });
-
-  describe('layout (tests/ux-viewport.test.ts)', () => {
-    it('shouldOrderSectionsLogicallyAndKeepTheOpponentEloCollapsed', async () => {
-      await t.open();
-      const ids = ['chessPeriods', 'chessGamesLink', 'chessHero', 'cg-stats', 'kpis', 'evoCard', 'formCard', 'cg-comp', 'colCard', 'oppCard', 'cg-evo', 'resCard', 'eloDetails'];
-      const els = ids.map((id) => t.el().querySelector('#' + id)!);
-      expect(els.every(Boolean)).toBe(true);
-      for (let i = 1; i < els.length; i++) expect(els[i - 1].compareDocumentPosition(els[i]) & Node.DOCUMENT_POSITION_FOLLOWING, ids[i]).toBeTruthy();
-      expect((t.el().querySelector('#eloDetails') as HTMLDetailsElement).open).toBe(false);
-      expect(t.el().querySelector('#kpiSub, .kpi-sub')).toBeNull();
-    });
-  });
-
-  describe('layout', () => {
-    it('shouldStartWithEveryDetailBlockClosedOnAnyScreen', async () => {
-      await t.open();
-      const isOpen = (id: string) => (t.el().querySelector('#' + id) as HTMLDetailsElement).open;
-      expect(['cg-stats', 'cg-comp', 'cg-open', 'cg-evo', 'chessEngineProfileDetails'].map(isOpen)).toEqual([false, false, false, false, false]);
-    });
-  });
-
-  describe('hero', () => {
-    it('shouldSayTheEloChangeIsAgainstTheFirstSnapshot', async () => {
-      await t.open();
-      expect(t.text('chessHeroElo')).toBe('1000');
-      expect(t.text('chessHeroEloSub')).toBe('ELO · +100 vs primera lectura (1 oct)'); // the first reading says when it was
-      expect(t.text('chessHeroMeta')).toBe('100 partidas disputadas · ELO observado en sincronizaciones');
-      expect(t.text('kpis')).not.toContain('vs primera lectura'); // the hero is the one place for the ELO change
-    });
-
-    it('shouldShowTheRecentRateWithItsWindowAndTheHistoryInTheHero', async () => {
-      await t.open(chessApi({ '/api/stats/summary': { games: 1683, wins: 1046, losses: 505, draws: 132, winRate: 0.6216, scoreRate: 0.6, currentElo: 908, firstElo: 992 },
-        '/api/stats/opponents': { macro: [{ key: 'bot', games: 1650 }, { key: 'pvp', games: 33 }] } }));
-      expect(t.text('chessHeroWrLabel')).toBe('50,0 % de victorias en las últimas 50 partidas');
-      expect(t.text('chessHeroDistMeta')).toBe('25 victorias · 20 derrotas · 5 tablas');
-      expect(t.text('chessHeroHist')).toBe('Historial: 62,2 % de victorias'); // the whole-history rate sits in «Estadísticas»
-      expect(t.text('chessHeroGames')).toBe('1650 de 1683 partidas contra bots');
-      expect(t.text('chessHeroEloSub')).toBe('ELO · −84 vs primera lectura (1 oct)');
-      expect(t.el().querySelector<HTMLElement>('#chessHeroDist .bar-win')!.style.width).toBe('50%');
-    });
-
-    it('shouldKeepOnlyTheEloTheStreakAndTheRecentResultsInTheHero', async () => {
-      await t.open();
-      const hero = t.text('chessHero');
-      for (const gone of ['partidas disputadas', 'contra bots', 'Historial']) expect(hero, gone).not.toContain(gone);
-      expect(t.el().querySelector('#cg-stats #chessHeroMeta')).not.toBeNull(); // the scope of the data moved into «Estadísticas»
-    });
-
-    it('shouldColourTheStreakPillByItsKind', async () => {
-      await t.open();
-      expect(t.el().querySelector('#chessHeroStreak')!.className.replace(/ ?u-\S+/g, '').trim()).toBe('pill pill-loss');
-      expect(t.text('chessHeroStreak')).toBe('3 derrotas consecutivas');
-    });
-
-    it('shouldKeepTheStreakPillNeutralWhenOnlyOneOrTwoLossesInARow', async () => {
-      await t.open(chessApi({ '/api/stats/summary': { ...summary, currentStreak: 1, currentStreakKind: 'loss' } }));
-      expect(t.el().querySelector('#chessHeroStreak')!.className.replace(/ ?u-\S+/g, '').trim()).toBe('pill');
-      expect(t.text('chessHeroStreak')).toBe('1 derrota consecutiva');
-    });
-
-    it('shouldUseSingularAndTheWinColourForAStreakOfOneWin', async () => {
-      await t.open(chessApi({ '/api/stats/summary': { ...summary, currentStreak: 1, currentStreakKind: 'win' } }));
-      expect(t.el().querySelector('#chessHeroStreak')!.className.replace(/ ?u-\S+/g, '').trim()).toBe('pill pill-win');
-      expect(t.text('chessHeroStreak')).toBe('1 victoria consecutiva'); // no flame: a streak is read, not cheered
-      expect(t.text('streak')).toContain('Resultados seguidos: 1 victoria');
-    });
-
-    it('shouldSaySinRachaActivaWhenThereIsNoStreak', async () => {
-      await t.open(chessApi({ '/api/stats/summary': { ...summary, currentStreak: 0, currentStreakKind: null } }));
-      expect(t.el().querySelector('#chessHeroStreak')!.className.replace(/ ?u-\S+/g, '').trim()).toBe('pill');
-      expect(t.text('chessHeroStreak')).toBe('Sin racha activa');
-    });
-
-    it('shouldShowTheWindowCountsNotZerosInTheChessHeroWhenTheSummaryCarriesNoCounts', async () => {
-      await t.open(chessApi({ '/api/stats/summary': { games: 3, winRate: 0.5 } }));
-      expect(t.text('chessHeroDistMeta')).toBe('25 victorias · 20 derrotas · 5 tablas'); // the last-50 counts, never invented zeros
-      expect(t.text('res')).toBe('—');
-    });
-
-    it('shouldSayThereIsNoComparableHistoryWhenThereIsOneSnapshot', async () => {
-      await t.open(chessApi({ '/api/stats/timeline': { snapshots: [{ createdAt: '2026-10-08T10:00:00Z', elo: 1000 }] } }));
-      expect(t.text('chessHeroEloSub')).toBe('ELO · sin histórico comparable');
-    });
-
-    it('shouldShowBlocksAndNoValuesWhenNothingHasAnsweredYet', async () => {
-      await t.harness.navigateByUrl('/chess');
-      expect(t.el().querySelector('#chessHeroElo')).toBeNull(); // no dashes that read as values
-      expect(t.el().querySelector('#chessTab .sk')).not.toBeNull();
-      expect(t.el().querySelector('#chessLegacy > [role=status].sr-only')!.textContent).toBe('Cargando tu ajedrez');
-      expect(t.text('kpis')).toBe('');
-      expect(t.el().querySelector('#chessLegacy > p.muted')).toBeNull(); // the long-wait line comes after 3 s
-    });
-
-    it('shouldSayItIsStillLoadingAfterThreeSeconds', async () => {
-      vi.useFakeTimers();
-      try {
-        await t.harness.navigateByUrl('/chess');
-        vi.advanceTimersByTime(3100);
-        TestBed.tick();
-        expect(t.el().querySelector('#chessLegacy > p.muted')!.textContent).toBe('Cargando tu ajedrez…');
-      } finally { vi.useRealTimers(); }
-    });
-  });
-
-  describe('kpis, streak and form', () => {
-    it('shouldLabelTheWindowWithTheGamesObservedNotTheRequestedLimit', async () => { // tests/epistemicWording.test.ts
-      const rec = { ...(chessApi()['/api/stats/recent'] as object), limit: 50, games: 12, wins: 6, losses: 6, draws: 0, decided: 12 };
-      await t.open(chessApi({ '/api/stats/recent': rec }));
-      expect(t.text('form')).toContain('Últimas 12');
-      expect(t.text('form')).not.toContain('Últimas 50');
-    });
-
-    it('shouldNotRepeatEloAndWinRateInTheKpis', async () => {
-      await t.open();
-      const kpis = [...t.el().querySelectorAll('#kpis m-kpi')].map((k) => k.textContent);
-      expect(kpis).toEqual(['Puntuación65,0 %victoria 1 · tablas 0,5']);
-    });
-
-    it('shouldShowTheCurrentBestAndWorstStreak', async () => {
-      await t.open();
-      expect(t.text('streak')).toBe('Resultados seguidos: 3 derrotas · Mejor serie: 5 victorias · Peor: 2 derrotas');
-    });
-
-    it('shouldNotShowZeroForAStreakTheSourceDidNotReport', async () => {
-      await t.open(chessApi({ '/api/stats/summary': { ...summary, currentStreak: 0, longestWin: null, longestLoss: null } }));
-      expect(t.text('streak')).toBe('Mejor serie: —');
-    });
-
-    it('shouldShowTheWindowAndTheGamesBeforeItWithTheirIntervalsAndTheDelta', async () => {
-      await t.open();
-      const form = t.text('form');
-      expect(form).toContain('Últimas 50');
-      expect(form).toContain('50,0 % [36–64] de victorias');
-      expect(form).toContain('55,0 % de puntuación · 25 victorias · 20 derrotas · 5 tablas');
-      expect(form).toContain('+2,5 puntos de % (entre −23,0 y +25,4) · sin evidencia suficiente vs anteriores');
-      expect(form).toContain('Anteriores · 50');
-      expect(form).not.toMatch(/score vs anteriores|vs\s+hist/); // the delta is against the earlier games, and only for the win rate
-      expect(form).toContain('50,0 % [40–70] de victorias');
-      expect(t.el().querySelector('#b50')!.getAttribute('aria-pressed')).toBe('true');
-    });
-
-    it('shouldShowTheLaterRecentWindowWhenAnEarlierOneAnswersLast', async () => {
-      await t.open();
-      t.el().querySelector<HTMLButtonElement>('#b20')!.click();
-      await t.tick();
-      const first = t.pending().find((r) => r.request.url === '/api/stats/recent')!;
-      expect(first.request.params.get('limit')).toBe('20');
-      t.el().querySelector<HTMLButtonElement>('#b100')!.click();
-      await t.tick();
-      expect(first.cancelled).toBe(true); // the earlier window can no longer answer into the card
-      const later = t.pending().find((r) => r.request.url === '/api/stats/recent')!;
-      expect(later.request.params.get('limit')).toBe('100');
-      later.flush({ limit: 100, games: 100, wins: 90, losses: 10, draws: 0, winRate: 0.9, scoreRate: 0.9, before: { games: 0, wins: 0, losses: 0, draws: 0, winRate: null } });
-      await t.tick();
-      expect(t.text('form')).toContain('Últimas 100');
-      expect(t.el().querySelector('#b100')!.getAttribute('aria-pressed')).toBe('true');
-      expect(t.el().querySelector('#b20')!.getAttribute('aria-pressed')).toBe('false');
-      expect(t.text('chessHeroWrLabel')).toContain('50,0 %'); // the hero keeps its own last-50 window and does not follow the selector
-    });
-
-    it('shouldSayTheWindowFailedAndKeepTheLastOneWhenARecentWindowFailsAfterOneSucceeded', async () => {
-      await t.open();
-      t.el().querySelector<HTMLButtonElement>('#b20')!.click();
-      await t.tick();
-      t.flush(t.pending().find((r) => r.request.url === '/api/stats/recent')!, FAIL);
-      await t.tick();
-      expect(t.text('form')).toContain('No pudimos cargar las últimas 20 partidas.');
-      expect(t.text('form')).toContain('Últimas 50'); // the window that loaded stays under the message
-    });
-
-    it('shouldAskForTheSameWindowAgainWhenReintentarIsPressedAfterItFailed', async () => {
-      await t.open();
-      t.el().querySelector<HTMLButtonElement>('#b20')!.click();
-      await t.tick();
-      t.flush(t.pending().find((r) => r.request.url === '/api/stats/recent')!, FAIL);
-      await t.tick();
-      t.el().querySelector<HTMLButtonElement>('#form [role=status] button')!.click();
-      await t.tick();
-      const again = t.pending().find((r) => r.request.url === '/api/stats/recent')!;
-      expect(again.request.params.get('limit')).toBe('20');
-      t.flush(again, { ...(chessApi()['/api/stats/recent'] as object), limit: 20, games: 20 });
-      await t.tick();
-      expect(t.text('form')).not.toContain('No pudimos');
-      expect(t.text('form')).toContain('Últimas 20');
-    });
-
-    it('shouldSayThereAreNoEarlierGamesWhenTheWindowLeavesNothingToCompare', async () => {
-      const rec = { ...(chessApi()['/api/stats/recent'] as object), before: null };
-      await t.open(chessApi({ '/api/stats/recent': rec }));
-      expect(t.text('form')).toContain('Aún no hay partidas anteriores a las últimas 50 con las que comparar. Elige una ventana menor.');
-    });
-
-    it('shouldSaySinDiferenciaClaraWhenTheIntervalIncludesZero', async () => {
-      await t.open(); // delta +2,5 with an interval from −23,0 to +25,4
-      expect(t.text('formVerdict')).toBe('Sin diferencia clara con las 50 partidas anteriores.');
-      expect(t.text('formDelta')).toBe('+2,5 puntos de % (entre −23,0 y +25,4) · sin evidencia suficiente vs anteriores'); // the interval stays one open away
-    });
-
-    it('shouldNameADirectionOnlyWhenTheIntervalExcludesZero', async () => {
-      const rec = (delta: object) => ({ ...(chessApi()['/api/stats/recent'] as object), delta });
-      await t.open(chessApi({ '/api/stats/recent': rec({ diff: 0.2, lower: 0.05, upper: 0.35 }) }));
-      expect(t.text('formVerdict')).toBe('Vas mejor que antes: 20,0 puntos de % más de victorias que en las 50 partidas anteriores.');
-    });
-
-    it('shouldSayVasPeorWhenTheWholeIntervalIsBelowZero', async () => {
-      const rec = { ...(chessApi()['/api/stats/recent'] as object), delta: { diff: -0.18, lower: -0.3, upper: -0.04 } };
-      await t.open(chessApi({ '/api/stats/recent': rec }));
-      expect(t.text('formVerdict')).toBe('Vas peor que antes: 18,0 puntos de % menos de victorias que en las 50 partidas anteriores.');
-    });
-
-    it('shouldShowNoDeltaWhenThereIsNone', async () => {
-      const rec = { ...(chessApi()['/api/stats/recent'] as object), delta: null };
-      await t.open(chessApi({ '/api/stats/recent': rec }));
-      expect(t.text('form')).not.toContain('vs anteriores');
-      expect(t.el().querySelector('#formVerdict')).toBeNull();
-      expect(t.text('form')).not.toContain('Blancas'); // the colour split lives in Comparativa
-    });
-  });
-
-  describe('comparativa, results, evolution and opponent ELO', () => {
-    it('shouldShowConfidenceIntervalWithEveryColorDelta', async () => {
-      await t.open();
-      expect(t.text('colDiff')).toBe('Blancas 70,0 % · Negras 45,0 % → +25,0 puntos de % (entre +3,8 y +43,3)');
-      expect(t.text('col')).toContain('Win 70,0 % [20–80]');
-      expect(t.text('form')).toMatch(/puntos de % \(entre /);
-    });
-
-    it('shouldLeaveTheColourLineEmptyWhenAColourHasNoWinRate', async () => {
-      await t.open(chessApi({ '/api/stats/color': { groups: [group({ key: 'white', winRate: 0.7 }), group({ key: 'black', winRate: null })], difference: null } }));
-      expect(t.text('colDiff')).toBe('');
-    });
-
-    it('shouldSummariseBotsAgainstPlayersAndListEverySegmentWithItsGames', async () => {
-      await t.open();
-      expect(t.text('oppMacro')).toBe('Bots: 60 (60,0 %) · PvP: 40 (40,0 %)');
-      const rows = [...t.el().querySelectorAll('#opp .row')].map((r) => r.textContent);
-      expect(rows[0]).toContain('Neural');
-      expect(rows[1]).toMatch(/^PvP7 · 7,0 %/); // the PvP sample size stays visible
-    });
-
-    it('shouldBreakDownLossesAndDrawsByHowTheGamesEnded', async () => {
-      await t.open();
-      expect(t.text('lossContext')).toBe('Derrotas: 4 mates · 2 desconexiones (10 %) · 3 rendiciones');
-      expect(t.text('drawContext')).toBe('Tablas: 1 ahogados · 2 repetición · 1 material · 1 50 jugadas');
-      expect(t.text('lossRateNote')).toBe('Sin contar desconexiones: 18 derrotas de 100 partidas (18 %)');
-      expect(t.text('res')).toMatch(/65,0 % score/);
-    });
-
-    it('shouldOpenTheFullListFilteredToTheGamesOfACountPressed', async () => {
-      await t.open();
-      Element.prototype.scrollIntoView = function () {};
-      const pressed = [...t.el().querySelectorAll<HTMLButtonElement>('#lossContext button')].find((b) => b.textContent === '3 rendiciones')!;
-      pressed.click();
-      await t.tick();
-      await t.tick();
-      const req = t.pending().filter((r) => r.request.url === '/api/matches').at(-1)!.request.params;
-      expect([req.get('result'), req.get('endCondition'), req.get('limit')]).toEqual(['loss', 'resignation', '50']);
-      expect(TestBed.inject(Router).url).toBe('/chess/partidas');
-      expect(t.el().querySelector('#allMatchesCard')).not.toBeNull();
-    });
-
-    it('shouldNotAddALossRateNoteWhenNoLossWasADisconnection', async () => {
-      await t.open(chessApi({ '/api/stats/results': { endConditions: { checkmate: { loss: 20, draw: 0 } } } }));
-      expect(t.text('lossRateNote')).toBe('');
-    });
-
-    it('shouldSayHowManyDaysOfEloThereAreAndTheirRange', async () => {
-      await t.open();
-      expect(t.text('evoNote')).toBe('2 días con ELO leído · lecturas entre 900 y 1000 · +100 desde la primera lectura');
-      expect(t.el().querySelector('#evo m-sparkline svg')).not.toBeNull();
-    });
-
-    it('shouldWriteTheOpponentEloSharesWithACommaAndASpace', async () => {
-      await t.open();
-      expect(t.text('elo')).toContain('40 con ELO');
-      expect(t.text('elo')).toContain('40,0 % de 100 · media 1000 · 700 – 1500');
-      expect(t.el().querySelectorAll('#elo .hist-row')).toHaveLength(2);
-      expect(t.text('eloSummaryMeta')).toBe('· muestra conocida: 40 (40,0 %)');
-      expect(t.text('eloNote')).toBe('40 / 100 matches have known opponent ELO');
-    });
-  });
-
-  describe('failures', () => {
-    it('shouldShowRetryAndNotClaimNoGamesWhenSummaryFails', async () => {
-      await t.open(chessApi({ '/api/stats/bundle': FAIL, '/api/stats/summary': FAIL }));
-      expect(t.text('chessError')).toContain('No pudimos cargar tus estadísticas de ajedrez.');
-      expect(t.el().querySelector('#chessError [role=alert] button')!.textContent).toBe('Reintentar');
-      expect(t.text('chessHeroElo')).toBe(''); // the hero says nothing instead of dashes that read as values
-    });
-
-    it('shouldSaySinConexionWhenTheBrowserIsOfflineAndTheLoadFailed', async () => {
-      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-      try {
-        await t.open(chessApi({ '/api/stats/bundle': FAIL, '/api/stats/summary': FAIL }));
-        expect(t.text('chessError')).toContain('Sin conexión. Pulsa Reintentar cuando vuelva la red.');
-      } finally { online.mockRestore(); }
-    });
-
-    it('shouldDisableTheRetryAndAskForAMinuteWhileTheRetryRunsAndFailsAgain', async () => {
-      await t.open(chessApi({ '/api/stats/bundle': FAIL, '/api/stats/summary': FAIL }));
-      const btn = () => t.el().querySelector<HTMLButtonElement>('#chessError [role=alert] button')!;
-      btn().click();
-      await t.tick();
-      expect(btn().disabled).toBe(true);
-      expect(btn().textContent).toBe('Cargando…');
-      await t.answer(chessApi({ '/api/stats/bundle': FAIL, '/api/stats/summary': FAIL }));
-      expect(btn().disabled).toBe(false);
-      expect(t.text('chessError')).toContain('Sigue sin cargar. Inténtalo en un minuto.');
-    });
-
-    it('shouldRefetchAndRecoverWhenRetryingAfterAFailedLoad', async () => {
-      await t.open(chessApi({ '/api/stats/bundle': FAIL, '/api/stats/summary': FAIL }));
-      t.el().querySelector<HTMLButtonElement>('#chessError [role=alert] button')!.click();
-      await t.tick();
-      const api = chessApi({ '/api/stats/summary': { ...summary, games: 7 } });
-      const again = t.pending(); // match() takes them off the controller: answer them here
-      expect(again.map((r) => r.request.url)).toContain('/api/stats/bundle'); // a retry asks the bundle again
-      for (const r of again) t.flush(r, api[r.request.url]);
-      await t.answer(api);
-      expect(t.el().querySelector('#chessError [role=alert]')).toBeNull();
-      expect(t.text('chessHeroMeta')).toMatch(/7 partidas disputadas/);
-    });
-
-    it('shouldKeepTheKpisAndSayNoDisponiblePerCardWhenTheBundleAndEveryOtherStatsRouteFail', async () => {
-      const failing = Object.fromEntries(['results', 'color', 'opponents', 'opponent-elo', 'timeline', 'recent', 'openings', 'phases'].map((r) => ['/api/stats/' + r, FAIL]));
-      await t.open(chessApi({ ...failing, '/api/stats/bundle': MISSING }));
-      expect(t.text('kpis')).toContain('Puntuación');
-      for (const id of ['col', 'opp', 'evo', 'elo', 'lossContext']) expect(t.text(id)).toBe('No disponible');
-      expect(t.text('form')).toContain('No pudimos cargar las últimas 50 partidas.');
-      expect(t.text('chessHeroEloSub')).toBe('ELO · +100 vs primera lectura'); // the summary still knows the first ELO; without the timeline there is no date to give
-    });
-
-    it('shouldIgnoreStaleResponseWhenRouteChanged', async () => {
-      await t.harness.navigateByUrl('/chess');
-      const inFlight = t.pending();
-      await t.harness.navigateByUrl('/elsewhere');
-      for (const r of inFlight) expect(r.cancelled).toBe(true);
-    });
-  });
-
-  describe('header freshness line', () => {
-    it('shouldWriteTheChessUpdateDateWhileTheChessViewIsOpenAndClearItWhenLeaving', async () => {
-      const stats = TestBed.inject(StatsService);
-      await t.open();
-      expect(stats.chessUpdated()).toMatch(/^Ajedrez · actualizado hace \d+ días$/);
-      await t.harness.navigateByUrl('/elsewhere');
-      expect(stats.chessUpdated()).toBe('');
-    });
-  });
-
-  describe('openings, phases, mates and mate threats', () => {
-    it('shouldShowOpeningsByColourAndOfferThemInTheOpeningFilter', async () => {
-      await t.open();
-      expect(t.text('openingsWhite')).toContain('Española (Ruy López)');
-      expect(t.text('openingsWhite')).not.toContain('ruy_lopez');
-      expect(t.el().querySelector<HTMLElement>('#openingsBlack')!.hidden).toBe(true);
-      t.el().querySelector<HTMLButtonElement>('#tabBtn-black')!.click();
-      await t.tick();
-      expect(t.el().querySelector<HTMLElement>('#openingsBlack')!.hidden).toBe(false);
-      expect(t.el().querySelector('#tabBtn-black')!.getAttribute('aria-pressed')).toBe('true');
-      expect(t.text('openingsBlack')).toContain('Siciliana');
-      expect(t.text('openingsPop')).toBe('Con detalle: 5 de 100 partidas');
-      await t.harness.navigateByUrl('/chess/partidas');
-      await t.tick();
-      t.el().querySelector<HTMLButtonElement>('#btnAllMatches')!.click();
-      await t.tick();
-      expect([...t.el().querySelectorAll('#fOpening option')].map((o) => (o as HTMLOptionElement).value)).toEqual(['', 'ruy_lopez', 'sicilian']);
-    });
-
-    it('shouldSayHowManyGamesHaveNoOpeningFamilyYet', async () => {
-      await t.open(chessApi({ '/api/stats/openings': { white: [], black: [], unclassified: 7, population: { hydrated: 5, totalMatches: 100 } } }));
-      expect(t.text('openingsPop')).toBe('Con detalle: 5 de 100 partidas · 7 sin clasificar');
-    });
-
-    it('shouldShowThePhasesWithTheirMedianLength', async () => {
-      await t.open();
-      expect(t.text('phasesBody')).toContain('Final');
-      expect(t.text('phasesMeta')).toBe('Las partidas suelen durar 21 jugadas · con detalle: 10 partidas');
-    });
-
-    it('shouldNotShowZeroForAMedianTheSourceDidNotReport', async () => {
-      await t.open(chessApi({ '/api/stats/phases': { phases: [], medianPlies: null, population: { hydrated: null } } }));
-      expect(t.text('phasesMeta')).toBe('Las partidas suelen durar — jugadas · con detalle: — partidas');
-    });
-
-    it('shouldKeepTheKpisAndSayNoDisponibleWhenOpeningsOrPhasesCannotBeRead', async () => {
-      await t.open(chessApi({ '/api/stats/openings': FAIL, '/api/stats/phases': FAIL }));
-      expect(t.text('kpis')).toContain('Puntuación');
-      expect(t.text('openingsWhite')).toContain('No pudimos cargar tus aperturas.');
-      expect(t.text('phasesBody')).toContain('No pudimos cargar las fases.');
-    });
-
-    it('shouldAskForOnlyTheOpeningsAgainWhenTheirReintentarIsPressed', async () => {
-      await t.open(chessApi({ '/api/stats/openings': FAIL }));
-      t.el().querySelector<HTMLButtonElement>('#openingsWhite button')!.click();
-      await t.tick();
-      const asked = t.pending();
-      expect(asked.map((r) => r.request.url)).toEqual(['/api/stats/openings']); // one request, not the page
-      t.flush(asked[0], chessApi()['/api/stats/openings']);
-      await t.tick();
-      expect(t.text('openingsWhite')).toContain('Española');
-      expect(t.text('openingsWhite')).not.toContain('No pudimos');
-    });
-
-    it('shouldListTheMatesGivenAndReceivedByTypeAndCountTheUntyped', async () => {
-      await t.open();
-      expect(t.text('matesGiven')).toContain('Mate del pasillo');
-      expect(t.text('matesReceived')).toContain('Mate ahogado');
-      expect(t.text('matesNote')).toBe('2 mates sin clasificar');
-    });
-
-    it('shouldHideTheMatesCardWhenThereIsNothingToShow', async () => {
-      await t.open(chessApi({ '/api/stats/mates': { given: [], received: [], unclassified: 0 } }));
-      expect(t.el().querySelector('#matesCard')).toBeNull();
-    });
-
-    it('shouldShowTheThreatRateWithItsDenominatorPerPhaseAndRecentAgainstTheRest', async () => {
-      await t.open();
-      expect(t.text('threatsMain')).toBe('Neutralizadas 283 de 499 (57 %) · te mataron 104 · el rival no las jugó 112');
-      expect(t.text('threatsPhases')).toBe('Apertura 53 de 74 (72 %) · Medio juego 132 de 268 (49 %) · Final 98 de 157 (62 %)');
-      expect(t.text('threatsTrend')).toBe('Últimas 100 partidas analizadas: 90 de 150 (60 %) · el resto (226): 193 de 349 (55 %)');
-      const note = t.text('threatsNote');
-      for (const s of ['Solo cuenta amenazas de mate en una jugada', 'Son cifras de tus partidas', 'sin margen de error', '12 partidas sin analizar', '2 no se pudieron reproducir', '1 con un formato que este panel no entiende'])
-        expect(note).toContain(s);
-    });
-
-    it('shouldMarkAPhaseWithNoThreatsAsNoDataInsteadOfZeroPercent', async () => {
-      const z = { faced: 0, neutralized: 0, missed: 0, unpunished: 0, rate: null };
-      await t.open(chessApi({ '/api/stats/threats': { ...THREATS, byPhase: { ...THREATS.byPhase, endgame: z } } }));
-      expect(t.text('threatsPhases')).toContain('Final sin amenazas');
-    });
-
-    it('shouldShowNothingMisleadingWhenNoThreatIsAnalysedOrFound', async () => {
-      const z = { faced: 0, neutralized: 0, missed: 0, unpunished: 0, rate: null };
-      await t.open(chessApi({ '/api/stats/threats': { ...THREATS, analysed: 0, pending: 1643, invalid: 0, unknownVersion: 0, gamesWithMissed: 0, totals: z } }));
-      expect(t.text('threatsMain')).toBe('Todavía no hay partidas analizadas; el motor las analiza solo tras cada sincronización');
-      expect(t.text('threatsNote')).toContain('1643 partidas sin analizar');
-      expect(t.el().querySelector('#threatsMissedBtn')).toBeNull();
-    });
-
-    it('shouldSayThereWereNoThreatsWhenGamesWereAnalysedButNoneHadOne', async () => {
-      const z = { faced: 0, neutralized: 0, missed: 0, unpunished: 0, rate: null };
-      await t.open(chessApi({ '/api/stats/threats': { ...THREATS, gamesWithMissed: 0, totals: z } }));
-      expect(t.text('threatsMain')).toBe('Sin amenazas de mate en 1 en las partidas analizadas');
-    });
-
-    it('shouldSayTheThreatsCouldNotBeLoadedWhenTheEndpointFails', async () => {
-      await t.open(chessApi({ '/api/stats/threats': { error: 'boom' } }));
-      expect(t.text('threatsCard')).toContain('No pudimos cargar las amenazas de mate.');
-    });
-
-    it('shouldFilterTheMatchesTableToMissedThreatsWhenTheButtonIsPressed', async () => {
-      await t.open();
-      const btn = () => t.el().querySelector<HTMLButtonElement>('#threatsMissedBtn')!;
-      expect(btn().textContent).toBe('Ver partidas donde no viste el mate (104)');
-      btn().click();
-      await t.tick();
-      const req = t.pending().find((r) => r.request.url === '/api/matches')!;
-      expect(req.request.params.get('missedThreat')).toBe('1');
-      expect(btn().textContent).toBe('Quitar el filtro de mates no vistos');
-    });
-  });
-
-  describe('a malformed section degrades alone', () => {
-    const siblingsRender = () => {
-      expect(t.text('kpis')).toContain('Puntuación');
-      expect(t.text('colDiff')).toContain('Blancas 70,0 %');
-      expect(t.text('phasesMeta')).toBe('Las partidas suelen durar 21 jugadas · con detalle: 10 partidas');
-    };
-
-    it('shouldHideTheThreatsCardWhenAPhaseIsMissing', async () => {
-      const { endgame: _gone, ...byPhase } = THREATS.byPhase;
-      await t.open(chessApi({ '/api/stats/threats': { ...THREATS, byPhase } }));
-      expect(t.el().querySelector('#threatsCard')).toBeNull();
-      siblingsRender();
-    });
-
-    it('shouldHideTheMatesCardWhenItsListsAreNotLists', async () => {
-      await t.open(chessApi({ '/api/stats/mates': { given: 'x', received: 7, unclassified: 2 } }));
-      expect(t.el().querySelector('#matesCard')).toBeNull();
-      siblingsRender();
-    });
-
-    it('shouldSayNoDisponibleWhenTheOpeningsAreNotLists', async () => {
-      await t.open(chessApi({ '/api/stats/openings': { white: 'x', black: { a: 1 }, unclassified: 0, population: { hydrated: 5, totalMatches: 100 } } }));
-      expect(t.text('openingsWhite')).toContain('No pudimos cargar tus aperturas.');
-      expect(t.text('openingsBlack')).toContain('No pudimos cargar tus aperturas.');
-      siblingsRender();
-    });
-
-    it('shouldSayNoDisponibleWhenAComparisonIsNotAList', async () => {
-      const api = chessApi({ '/api/stats/phases': { phases: 'x', medianPlies: 42, population: { hydrated: 10 } }, '/api/stats/opponents': { macro: [], segments: { a: 1 } } });
-      await t.open(api);
-      expect(t.text('phasesBody')).toBe('No disponible');
-      expect(t.text('opp')).toBe('No disponible');
-      siblingsRender();
-    });
-
-    it('shouldSayNoDisponibleWhenTheColourGroupsAreNotAList', async () => {
-      await t.open(chessApi({ '/api/stats/color': { groups: 'x', difference: null } }));
-      expect(t.text('col')).toBe('No disponible');
-      expect(t.text('kpis')).toContain('Puntuación');
-    });
-
-    it('shouldSkipMatchRowsThatAreNotObjects', async () => {
-      await t.open(chessApi({ '/api/matches': { rows: [null, 'x', { match_id: 'm1', opponent_name: 'Bot 8', result: 'win' }], total: 3 } }), '/chess/partidas');
-      expect(t.el().querySelectorAll('#mb tr')).toHaveLength(1);
-      expect(t.text('mb')).toContain('Bot 8');
-    });
-  });
-
   describe('review suggestion', () => {
     it('shouldSayTheCoverageIsUnavailableNotZeroWhenTheProfileFails', async () => {
+      Element.prototype.scrollIntoView = () => {};
       await t.open(chessApi({ '/api/stats/profile': FAIL }), '/chess/partidas');
       expect(t.text('chessPatternSuggested')).toContain('No pudimos cargar la partida sugerida.');
-      await t.harness.navigateByUrl('/chess');
-      await t.tick();
+      await t.open(chessApi({ '/api/stats/profile': FAIL }), '/profile');
       expect(t.text('profileKpis')).toContain('No pudimos cargar el análisis del motor.');
     });
 
@@ -681,14 +139,15 @@ describe('Chess', () => {
   });
 
   describe('engine profile', () => {
+    beforeEach(() => { Element.prototype.scrollIntoView = () => {}; });
     it('shouldAskForTheProfileWithTheSavedCutAndKeepProfileCutAcrossReloadWithSameStorageKey', async () => {
       localStorage.setItem('profile_since', 'cut');
-      await t.harness.navigateByUrl('/chess');
+      await t.harness.navigateByUrl('/profile');
       expect(t.pending().find((r) => r.request.url === '/api/stats/profile')!.request.urlWithParams).toBe('/api/stats/profile?since=cut');
     });
 
     it('shouldRememberTheCutAndAskAgainWhenAppliedOrCleared', async () => {
-      await t.open(chessApi({ '/api/stats/profile': PROFILE }));
+      await t.open(chessApi({ '/api/stats/profile': PROFILE }), '/profile');
       const input = t.el().querySelector<HTMLInputElement>('#profileSinceInput')!;
       input.value = '  bot|1793359067|5j8ad1m8 ';
       t.el().querySelector<HTMLButtonElement>('#profileSinceApply')!.click();
@@ -705,7 +164,7 @@ describe('Chess', () => {
     });
 
     it('shouldSendOneRequestPerCutAndNeverPaintAnOlderOneThatArrivesLate', async () => {
-      await t.open(chessApi({ '/api/stats/profile': PROFILE }));
+      await t.open(chessApi({ '/api/stats/profile': PROFILE }), '/profile');
       const input = t.el().querySelector<HTMLInputElement>('#profileSinceInput')!;
       const apply = t.el().querySelector<HTMLButtonElement>('#profileSinceApply')!;
       input.value = 'a';
@@ -730,7 +189,7 @@ describe('Chess', () => {
       const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
       const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
       try {
-        await t.open(chessApi({ '/api/stats/profile': PROFILE }));
+        await t.open(chessApi({ '/api/stats/profile': PROFILE }), '/profile');
         expect(t.text('profileKpis')).toContain('Errores graves');
         t.el().querySelector<HTMLInputElement>('#profileSinceInput')!.value = 'x';
         t.el().querySelector<HTMLButtonElement>('#profileSinceApply')!.click();
@@ -767,7 +226,6 @@ describe('Chess', () => {
       expect(asked).toHaveLength(1); // asked once, like /chess
       asked[0].flush(PROFILE);
       await t.tick();
-      expect(scrolled).toEqual([]); // not before the cards above it hold their data: they would push it out of view
       await t.answer(chessApi());
       t.http.verify();
       expect(t.el().querySelector('#chessTab')).not.toBeNull();
@@ -784,7 +242,7 @@ describe('Chess', () => {
     it('shouldKeepTheChessUpdateDateInTheHeaderOnProfileAndClearItWhenLeaving', async () => {
       const stats = TestBed.inject(StatsService);
       await t.harness.navigateByUrl('/profile');
-      await t.answer(chessApi());
+      await t.answer(chessApi({ '/api/stats/weekly': { syncedAt: new Date(Date.now() - 3 * 864e5).toISOString(), weeks: [], undated: { games: 0, w: 0, d: 0, l: 0, u: 0, disconnections: 0 } } }));
       expect(stats.chessUpdated()).toMatch(/^Ajedrez · actualizado hace \d+ días$/);
       await t.harness.navigateByUrl('/elsewhere');
       expect(stats.chessUpdated()).toBe('');
@@ -798,25 +256,6 @@ describe('Chess', () => {
   });
 
   describe('page index', () => {
-    it('shouldOpenStatisticsAndScrollToTheBlockNamedInTheUrl', async () => {
-      await t.open();
-      const scrolled: string[] = [];
-      Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id); };
-      for (const [k, id] of [['comparativa', 'cg-comp'], ['aperturas', 'cg-open'], ['evolucion', 'cg-evo']]) {
-        await t.harness.navigateByUrl('/chess?s=' + k);
-        await t.tick();
-        await t.tick();
-        expect(scrolled.at(-1), k).toBe(id);
-      }
-      expect(t.el().querySelector<HTMLDetailsElement>('#cg-stats')!.open).toBe(true);
-      expect(t.el().querySelector('nav[aria-label="Secciones de ajedrez"]')).toBeNull();
-      await t.harness.navigateByUrl('/chess?s=partidas'); // an old link lands on the games list
-      await t.tick();
-      await t.tick();
-      expect(TestBed.inject(Router).url).toBe('/chess/partidas');
-      expect(t.el().querySelector('#allMatchesCard')).not.toBeNull();
-    });
-
     it('shouldLandOnTheGamesListWhenAnOldPartidasLinkIsOpened', async () => {
       await t.open();
       Element.prototype.scrollIntoView = function () {};
@@ -826,87 +265,6 @@ describe('Chess', () => {
       expect(t.el().querySelector('#allMatchesCard')).not.toBeNull();
     });
 
-    it('shouldOpenTheBlockNamedInTheUrl', async () => {
-      await t.open();
-      Element.prototype.scrollIntoView = function () {};
-      const evo = t.el().querySelector<HTMLDetailsElement>('#cg-evo')!;
-      evo.open = false;
-      await t.harness.navigateByUrl('/chess?s=evolucion');
-      await t.tick();
-      await t.tick();
-      expect(evo.open).toBe(true);
-    });
-  });
-});
-
-// Ports of frontendWinRateCi (renderCompare) and chessDashboard P3/P4.
-describe('m-compare', () => {
-  const g = (o: object) => ({ key: 'white', games: 0, wins: 0, losses: 0, draws: 0, unknown: 0, decided: 0, winRate: null, scoreRate: null, winRateCi: null, ...o });
-  const render = async (groups: object[], total: number, cap?: number, noun?: string) => {
-    const f = TestBed.createComponent(Compare);
-    f.componentRef.setInput('groups', groups);
-    f.componentRef.setInput('total', total);
-    if (cap) f.componentRef.setInput('cap', cap);
-    if (noun) f.componentRef.setInput('noun', noun);
-    await f.whenStable();
-    return f.nativeElement as HTMLElement;
-  };
-  const widths = (el: HTMLElement) => ['win', 'loss', 'draw'].map((k) => el.querySelector<HTMLElement>('.bar-' + k)!.style.width);
-
-  it('shouldShowIntervalNextToWinRateWhenPresent', async () => {
-    const el = await render([g({ games: 20, wins: 13, losses: 7, decided: 20, winRate: 0.65, winRateCi: { lower: 0.4327, upper: 0.8188 } })], 20);
-    expect(el.textContent).toContain('Win 65,0 % [43–82]');
-  });
-
-  it('shouldShowDashWhenThereIsNoInterval', async () => {
-    const el = await render([g({ games: 3, unknown: 3 })], 3);
-    expect(el.textContent).not.toMatch(/\[\d/);
-    expect(el.textContent).toContain('Win —');
-  });
-
-  it('shouldSizeBarsOverDecidedGamesAndLeaveUnknownsOut', async () => {
-    const el = await render([g({ games: 10, wins: 2, losses: 2, draws: 1, unknown: 5, decided: 5, winRate: 0.4 })], 10);
-    expect(widths(el)).toEqual(['40%', '40%', '20%']);
-    expect(el.textContent).toContain('· barra sobre 5 decididas · 5 sin resultado');
-  });
-
-  it('shouldDrawEmptyBarsWhenNothingDecided', async () => {
-    expect(widths(await render([g({ games: 2, unknown: 2 })], 2))).toEqual(['0%', '0%', '0%']);
-  });
-
-  it('shouldSaySinDatosWhenThereAreNoGroups', async () => {
-    expect((await render([], 10)).textContent!.trim()).toBe('Sin datos');
-  });
-
-  const phase = (o: object = {}) => g({ key: 'opening', label: 'Apertura', games: 169, wins: 52, losses: 115, draws: 2, decided: 169, winRate: 0.308, winRateCi: { lower: 0.24, upper: 0.38 }, scoreRate: 0.31, disconnections: 54,
-    competitive: { games: 115, decided: 115, winRate: 0.452, winRateCi: { lower: 0.36, upper: 0.55 } }, ...o });
-  it('shouldKeepThePhaseRowAndAddTheWinRateWithoutDisconnectionsAndTheirCount', async () => {
-    const t = (await render([phase()], 1683)).textContent!;
-    expect(t).toContain('Win 30,8 %');
-    expect(t).toContain('Sin desconexiones: Win 45,2 % [36–55] en 115 decididas');
-    expect(t).toContain('· 54 derrotas por desconexión (47 % de las derrotas)');
-  });
-
-  it('shouldSaySoWhenAPhaseHasNoDisconnections', async () => {
-    expect((await render([phase({ disconnections: 0 })], 100)).textContent).toContain('Sin desconexiones en esta fase');
-  });
-
-  it('shouldLeaveOtherComparisonsUntouched', async () => {
-    expect((await render([phase({ disconnections: undefined, competitive: undefined, key: 'white' })], 100)).textContent).not.toContain('desconexi');
-  });
-
-  it('shouldShowTheFirstRowsAndKeepTheRestOneTapAwayWithoutDroppingAny', async () => {
-    const many = Array.from({ length: 43 }, (_, i) => g({ key: `o${i}`, label: `Apertura ${i}`, games: 10 + i }));
-    const el = await render(many, 1000, 8, 'aperturas');
-    expect(el.querySelectorAll(':scope > .row')).toHaveLength(8);
-    expect(el.querySelectorAll('details.more-rows .row')).toHaveLength(35);
-    expect(el.querySelector('details.more-rows summary')!.textContent).toBe('Ver 35 aperturas más');
-    expect(el.textContent).toContain('Apertura 42');
-  });
-
-  it('shouldNotAddAFoldToAShortListOrWhereNoCapIsAsked', async () => {
-    expect((await render(Array.from({ length: 8 }, () => g({ games: 1 })), 100, 8)).querySelector('.more-rows')).toBeNull();
-    expect((await render(Array.from({ length: 20 }, () => g({ games: 1 })), 100)).querySelectorAll('.row')).toHaveLength(20);
   });
 });
 
@@ -1156,12 +514,17 @@ describe('Ajedrez: the games list lives in /chess/partidas', () => {
 
   describe('without the legacy blocks (what production ships)', () => {
     let t: Awaited<ReturnType<typeof setupChess>>;
-    beforeEach(async () => { t = await setupChess({ legacy: false }); });
+    beforeEach(async () => { t = await setupChess(); });
     const asked = () => t.pending().map((r) => r.request.url);
 
-    it('shouldAskOnlyForTheWeeklyAndTheProfileWhenOnChess', async () => {
+    it('shouldAskOnlyForTheWeeklyUntilTheProfileIsOpenedWhenOnChess', async () => {
       await t.harness.navigateByUrl('/chess');
-      expect(asked().sort()).toEqual(['/api/stats/profile', '/api/stats/weekly']);
+      expect(asked().sort()).toEqual(['/api/stats/weekly']);
+      const details = t.el().querySelector<HTMLDetailsElement>('#chessEngineProfileDetails')!;
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+      TestBed.tick();
+      expect(asked()).toEqual(['/api/stats/profile']);
     });
 
     it('shouldAskForTheOpeningsButNotTheOldBundleWhenOnChessPartidas', async () => {
@@ -1191,18 +554,7 @@ describe('Ajedrez: the games list lives in /chess/partidas', () => {
       expect(el.querySelector('#allMatchesCard')).toBeNull();
       expect(el.querySelector('#chessPatternsCard')).toBeNull();
       expect(el.querySelector('#chessGamesLink')!.getAttribute('href')).toBe('/chess/partidas');
-    });
-
-    it('shouldKeepThePlayerProfileVisibleAndTheOldHeroHiddenWhenOnChess', async () => {
-      await t.open(chessApi());
-      const el = t.el();
-      const legacy = el.querySelector<HTMLElement>('#chessLegacy')!;
-      expect(legacy.hidden).toBe(true);
-      expect(legacy.querySelector('#chessHero')).not.toBeNull();
-      expect(legacy.querySelector('#cg-stats')).not.toBeNull();
-      const profile = el.querySelector('#chessEngineProfileDetails')!;
-      expect(profile).not.toBeNull();
-      expect(legacy.contains(profile)).toBe(false);
+      expect(el.querySelector('#chessEngineProfileDetails')).not.toBeNull();
     });
 
     it('shouldTagThePeriodButtonsAndTheGamesLinkForUsageCounts', async () => {
