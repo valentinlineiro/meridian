@@ -99,147 +99,33 @@ components:
 
 # Design System: Meridian
 
-## Overview
-
-**Creative North Star: "The Lab Notebook"**
-
-A quiet dark ledger the owner reads in thirty seconds at the end of a day. Status comes first (a verdict pill, one big number, the date of the data), the evidence sits one line below it, and the detail is one tap further down. One navy theme, system fonts, flat tonal surfaces and 1px rules; colour is spent on verdicts, never on decoration.
-
-It is read on a phone, often outdoors, in Spanish. Density is moderate: cards of 12 to 16px padding on a 1120px column, a sidebar on desktop and a bottom tab bar on phones. Nothing animates for attention and nothing pulls the owner back (no streaks or loss framing; see PRODUCT.md). When data is old or missing the card says so in a pill ("datos de hace 41 días") instead of showing a stale number as current.
-
-**Key Characteristics:**
-- One dark theme (`color-scheme: dark`); no light mode.
-- Flat, tonal, restrained: depth from surface tints and borders.
-- Verdict colours are a fixed vocabulary shared by chess, languages and Games.
-- Status first: verdict pill, one big number, then the evidence line.
-- Small uppercase labels over large plain numbers.
-- Staleness is shown, never hidden: a pill carries the age of the data.
-- Touch targets grow to 44px on phones; text never drops below 12px there.
-
-## Colors
-
-Deep navy ground with one saturated blue for the single primary action and active state.
-
-### Primary
-- **Signal Blue** (`#1f6feb`, hover `#1a5fd0`, 5.79:1 with white): primary buttons, the active nav item's left rule, the active tab's top rule. Never used for body text. `--accent-tint` (`color-mix` 10% Signal Blue) fills sparkline areas.
-
-### Secondary
-- **Link Periwinkle** (`#7aa7e6`): links, focus rings and secondary actions. **Info Blue** (`#58a6ff`) draws the weekly XP bars.
-
-### Neutral
-- **Night Ground** (`#0e141c`): page background. **Panel Navy** (`#131f33`): cards, header, tab bar. **Sunken Ink** (`#0d1b2a`): inputs and disclosure boxes. **Hover** (`#16263c`) and **Selected** (`#1c2d42`, line `#38577a`) mark rows and the active item.
-- **Hairline** (`#1e2e44`) for card and row dividers; **Strong Hairline** (`#2a3d56`) for emphasis; **UI Edge** (`#5b7699`) for ghost-button and field borders (at least 3:1).
-- **Text** `#e6edf3`, **Text 2** `#c8d7ea`, **Muted** `#8ea0b8` for labels and secondary copy.
-
-### Verdicts
-- **Win** green `#2ea043` bars, `#12291e` ground, `#7ee2a0` text. **Loss** `#d15a5a`, `#2a1616`, `#e89a9a`. **Draw** `#6e7a8e`, `#1e2430`, `#b9c2d0`. **Warning** `#e3b341`, `#2b2210`, `#f0c674`. **Error-weak** orange `#d98a4a` for engine-error bars.
-
-### Named Rules
-**The Verdict Vocabulary Rule.** Win, loss, draw and warning each own one triple (ground, line, text). Reuse the triple; never invent a new status colour.
-
-**The Evidence Colour Rule.** Colour marks a finding's verdict, not its category. Decorative colour is out.
-
-## Typography
-
-**Font:** the platform stack (`system-ui, -apple-system, Segoe UI, Roboto, sans-serif`), no web fonts. Buttons inherit it through a base `button{font-family:inherit}` rule.
-
-**Character:** neutral and instrumental. Hierarchy comes from size, weight and uppercase tracking, not from a second family.
-
-### Hierarchy
-- **Display** (700, 26px, 1.1): KPI numbers and the big figure of a game report (800). Exceptions: chess board piece glyphs scale fluidly (`clamp(20px, 6vw, 36px)` on `.sq`) and the Idiomas CEFR hero level uses `calc(var(--fs-display) * 2)` (`52px` on `.lv-big`).
-- **Headline** (700, 20px): brand and page `h1`.
-- **Title** (600 to 700, 14 to 16px): card titles (on Hoy and Games the card title is 16px bold, not the uppercase label), hero win rate (16px, tabular figures).
-- **Body** (400, 16px base on `body`; 13px in tables, rows and prose via `--fs-md`; 1.4): prose caps at 65ch.
-- **Label** (600, 11px, +0.06em, uppercase): KPI captions, table heads, card `h2`, group headers. Raised to 12px on phones.
-
-### Named Rules
-**The Tabular Figures Rule.** Numbers that line up in columns or compare across rows use `font-variant-numeric: tabular-nums`.
-
-## Layout
-
-Single column `main` up to 1120px (shell 1360px with a 190px sticky sidebar) centred with 16px gutters (10px under 480px). Grids: `.kpis` 4 up, 2 up under 760px; `.grid2` to one column under 860px; `.grid3` auto-fit from 280px. Gaps are 12px (8px on small phones). Under 760px the sidebar hides and a fixed 56px bottom tab bar (four sections plus "Más" sheet) takes over, with safe-area insets honoured. Data tables become one card per row under 700px, headers kept for assistive technology.
-
-## Elevation & Depth
-
-Flat and tonal. Depth is a surface tint (`bg` < `sunken` < `surface` < `hover` < `selected`) plus 1px hairlines. Shadows exist only where something overlaps, tokenized in `:root`: the sticky first column of a wide table (`--shadow-sticky`), table scroll edges (`--shadow-scroll`), the sticky mobile chess board (`--shadow-stage`), and the modal scrim (`--scrim`).
-
-### Named Rules
-**The Flat-At-Rest Rule.** Surfaces carry no shadow at rest. Overlap is shown with a scrim or an edge, not a glow.
-
-## Shapes
-
-Gentle, consistent rounding: 4px for small marks and bar tops, 8px for buttons and fields, 12px for cards and panels, full pill for status chips and progress bars. Borders are always 1px; a 3px coloured rule marks the active nav item and active tab. Legacy: `.loss-note` and `.hl` also use a 3px coloured left rule on a note; do not use that pattern for new work. The last move on the chess board is a 3px inset frame in warning yellow, not only a tint.
-
-## Components
-
-### Buttons
-- **Shape:** 8px radius, 8px 14px padding, 13px semibold; 44px minimum on phones.
-- **Primary:** Signal Blue ground, white text, lighter blue on hover, 50% opacity when disabled.
-- **Ghost:** Hairline ground, Text 2 label, 1px UI Edge border (3:1).
-- **Pressed toggle:** `aria-pressed=true` turns a button primary.
-- **Small:** `.btn-sm`, 11px, 28px high, desktop only.
-
-### Cards / Containers
-12px radius, Panel Navy, 1px Hairline, 16px padding (12px under 480px). Card `h2` is the uppercase muted label; `h3` the card title.
-
-### Inputs / Fields
-Sunken Ink ground, Text 2, 1px board-blue border, 8px radius. Focus: 2px Link outline, 1px offset. Phones: 16px text so Safari does not zoom, 44px high.
-
-### Pills and chips
-Pill radius, 11px, 1px border; verdict variants use the Verdict triples. Filter chips are buttons of 32px (44px on phones).
-
-### Navigation
-Desktop: sticky sidebar, 3px left rule on the active item. Phone: fixed tab bar, 24px stroke icons (1.8px), 11px labels, 3px top rule and Selected ground on the active tab; a bottom sheet holds the secondary links.
-
-### Status block (Hoy cards)
-A card per surface: bold 16px title, a verdict pill and a staleness pill on the same line, the big number with its unit, then one evidence sentence. Stale data turns the staleness pill warning-yellow.
-
-### Game row (Games, today first)
-A ruled ledger line, 48px high, game name left (600) and the time right (tabular, 20px bold) or "Registrar" in the link colour when empty; a drawn chevron on every row; two columns from 761px. The whole row opens the register sheet on that game, titled "Zip · hoy" with its row marked. The sheet asks for the optional average per row ("+ Media").
-
-### Register sheet
-A native `<dialog>`: bottom sheet on phones (full width, 90vh max, 12px top corners), 380px side panel on desktop. Rows are name plus two 44px centred numeric fields; an invalid field takes a loss-coloured border and a 12px message under the row; a full-width 48px primary save button closes it.
-
-### Segmented control
-Ghost buttons in a row with `aria-pressed`; the pressed one turns primary. Four periods and a caption fit one row at 390px.
-
-### Idiomas layout classes
-Named `lg-*` classes in place of utility stacks: `lg-split` (label left, value right, baseline; `lg-center`, `lg-start`, `lg-gap`, `lg-wrap` modify it), `lg-inline` (flag plus title), `lg-actions` (right-aligned button group), `lg-label` (11px uppercase muted, 0.05em; 13px on phones), `lg-note` (11px muted, 13px on phones), `lg-dim-title`, `lg-card` (12px below), `lg-grow`. At 360px and below the weekday text wraps in 92px so the bar keeps about 75px.
-
-### Disclosure
-`<details>` with a muted 600 summary, 24px minimum (44px on phones) and a "Ver criterio" / "Ocultar" hint in link colour. Used for criteria, methodology and chess groups. A page section (`Section`) puts its title in an `<h2>` inside the summary, which inherits the summary's look, so heading navigation finds every collapsible block; its side note stays outside the heading.
-
-### Notes and errors
-- **Note:** sunken box, 1px strong hairline, 8px radius. **Loss note:** warning ground with a 1px warning border. Highlights ("Qué destaca") carry their kind in the coloured label word, with no side rule.
-- **Error box:** loss ground and line, message left, retry button right; it spans the grid. Every section either loads or shows this with a retry. When only some of a page's requests fail (Idiomas), its blocks say "No disponible" and one error box at the top offers Reintentar for all of them.
-
-### Bottom sheet ("Más")
-Fixed above the tab bar, 12px top corners, 48px rows at 16px, group labels in 11px uppercase, current page in Text on Selected.
-
-### Chess board (signature)
-8x8 grid, light squares Text 2, dark `#4f6d8f`, pieces in ink `#0b1220` (3.49:1 on dark squares), file and rank coordinates in 11px bold inside the corner squares (`#0b1220` on light, `#e6edf3` on dark at 4.54:1), last move framed.
-
-### Bars and charts
-8 to 10px pill bars on a Hairline track; weekly bars with a dashed outline when a week is incomplete. SVG text uses the system stack.
-
-### Ajedrez by period
-`/chess` opens on one period selector (30 días, 90 días, 1 año, Todo; segmented control) over four blocks fed by a single weekly request: ELO with its change and a line (one reading is a sentence, not a chart), strengths and weaknesses, colour with openings and long games, and the player profile (collapsed). Strengths and weaknesses are divergent bars around the period's own average: the bar repeats what the text already says (+7 pts · 70 % · 30 partidas), so the list is its own data table. A point is called strong or weak only when its 95 % Wilson interval sits wholly on one side of the period average; the rest stay in their block unlabelled. Rows under 8 games are dimmed and say "pocas partidas" and are never ranked. Win/loss fills are the existing Verdict tokens. The games list, filters, viewer, review banner and CSV live in `/chess/partidas`.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** take colours, radii and sizes from the `:root` tokens; add a token before adding a literal.
-- **Do** keep 3:1 contrast on field and ghost-button borders and 44px targets on phones.
-- **Do** put the observation window beside every figure and show unknown as unknown, never zero.
-- **Do** honour `prefers-reduced-motion` and keep focus rings visible (2px Link).
-- **Do** lead a surface with status, then evidence, then detail; show the age of data when it is not today's.
-- **Do** use native elements (`dialog`, `details`, `button`, `a`) before custom widgets.
-- **Do** let the verdict lead: when it says "Pocos datos" or "Estable" the figure steps back (16px, muted) so a number never outweighs its evidence.
-
-### Don't:
-- **Don't** add a light theme, web fonts or decorative gradients.
-- **Don't** add shadows at rest or glows.
-- **Don't** put a thick coloured left or right border on a card or note (`.loss-note`, `.hl` are legacy).
-- **Don't** add streaks, loss framing, confetti or progress bars that exploit completion (PRODUCT.md principle 2).
-- **Don't** introduce a new status colour outside the Verdict triples.
-- **Don't** add inline `style="..."` attributes (none remain; only dynamic `[style.x]` bindings) or `!important` utility classes (legacy `u-*` utilities are retired in favour of named classes and token-backed non-`!important` layout/spacing/type helpers).
+<!-- impeccable:design-map -->
+Name: Meridian
+Colors: bg #0e141c, surface #131f33, sunken #0d1b2a, hover #16263c, selected #1c2d42, selected-line #38577a, line #1e2e44, line-strong #2a3d56, line-ui #5b7699, text #e6edf3, text-2 #c8d7ea, muted #8ea0b8, accent #1f6feb (+17 more in the frontmatter)
+Fonts: system-ui (display, headline, title, body, label)
+Type sizes: display 26px, headline 20px, title 14px, body 13px, label 11px
+Spacing: xs 6px, sm 8px, md 12px, lg 16px, xl 24px
+Radius: sm 4px, md 8px, lg 12px, pill 999px
+North Star: "The Lab Notebook"
+Rules:
+- The Verdict Vocabulary Rule. Win, loss, draw and warning each own one triple (ground, line, text).
+- The Evidence Colour Rule. Colour marks a finding's verdict, not its category.
+- The Tabular Figures Rule. Numbers that line up in columns or compare across rows use `font-variant-numeric: tabular-nums`.
+- The Flat-At-Rest Rule. Surfaces carry no shadow at rest.
+Don't:
+- Don't add a light theme, web fonts or decorative gradients.
+- Don't add shadows at rest or glows.
+- Don't put a thick coloured left or right border on a card or note (`.loss-note`, `.hl` are legacy).
+- Don't add streaks, loss framing, confetti or progress bars that exploit completion (PRODUCT.md principle 2).
+- Don't introduce a new status colour outside the Verdict triples.
+- Don't add inline `style="..."` attributes (none remain; only dynamic `[style.x]` bindings) or `!important` utility classes (legacy `u-*` utilities are retired in favour of named classes and token-backed non-`!important` layout/spacing/type helpers).
+Do:
+- Do take colours, radii and sizes from the `:root` tokens; add a token before adding a literal.
+- Do keep 3:1 contrast on field and ghost-button borders and 44px targets on phones.
+- Do put the observation window beside every figure and show unknown as unknown, never zero.
+- Do honour `prefers-reduced-motion` and keep focus rings visible (2px Link).
+- Do lead a surface with status, then evidence, then detail; show the age of data when it is not today's.
+- Do use native elements (`dialog`, `details`, `button`, `a`) before custom widgets.
+- Do let the verdict lead: when it says "Pocos datos" or "Estable" the figure steps back (16px, muted) so a number never outweighs its evidence.
+Components (11): Buttons, Pills and chips, Navigation, Register sheet, Segmented control, Idiomas layout classes, Disclosure, Bottom sheet ("Más"), Chess board (signature), Bars and charts, Ajedrez by period
+Full: .impeccable/design-full.md (read a section when you need its detail)
