@@ -323,13 +323,19 @@ app-tab-bar{display:none}
 #gamesToday .pill{text-transform:none;letter-spacing:0;font-weight:600}
 
 /* Hoy: one card per domain (big number, change, a chart with its scale, one sentence) */
-.hcs{display:grid;gap:12px}.sk{display:block;height:12px;border-radius:var(--r-sm);background:var(--line)}.sk-t{width:40%}.sk-n{width:25%;height:28px}
-.hc-wrap{display:grid;gap:8px;align-content:start}.hc-act{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hcs{display:grid;gap:12px}.sk{display:block;height:12px;border-radius:var(--r-sm);background:var(--line)}.sk-t{width:40%}.sk-n{width:25%;height:28px}.sk-c{width:100%;height:72px}.hc-sk{min-height:210px}
+.hc-hero{padding:14px 16px;margin-bottom:12px}
+@media(max-width:480px){.hc-hero{padding:10px 12px;margin-bottom:10px}}
+.hc-wrap{display:grid;gap:8px;align-content:start}.hc-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(min-width:1000px){.hcs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.hc{display:grid;gap:8px;align-content:start;padding:16px;color:inherit}a.hc:hover{background:var(--hover);text-decoration:none}
-.hc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hc{position:relative;display:grid;gap:8px;align-content:start;padding:16px;color:inherit}.hc:hover{background:var(--hover)}
+.hc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hc-h h2{margin:0;font-size:var(--fs-xl);font-weight:700;letter-spacing:0;text-transform:none;color:var(--text)}
+.hc-link{color:inherit;text-decoration:none}.hc-link:hover{text-decoration:none}.hc-link::after{content:"";position:absolute;inset:0;border-radius:var(--r-lg)}
+.hc-go{margin-top:2px;font-size:var(--fs-sm);color:var(--link)}
 .hc-n{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}.hc-big{font-size:var(--fs-display);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.hc-delta{margin-left:auto}
+.hc-weak .hc-big,.hc-stale .hc-big{font-size:var(--fs-xl);font-weight:600;color:var(--muted-bright)}
 .hc-line{margin:0;font-size:var(--fs-lg)}.hc-sub{margin:0}
+#overviewGamesSaveNote:not(:empty){margin-top:8px;font-weight:600;color:var(--text)}
 
 /* Games register: the same dialog is a bottom sheet on a phone and a side panel on a desktop */
 .lgreg{border:1px solid var(--line-strong);background:var(--surface);color:var(--text);padding:16px;max-width:none;overflow:auto}
@@ -412,8 +418,8 @@ app-tab-bar{display:none}
 .matches-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:10px}.matches-head h2{margin:0}
 @media(max-width:760px){#matchChips .cindex>.muted{flex:0 0 100%}#matchChips .cindex{margin-top:6px}}
 
-/* Chess is read on a phone outdoors: its secondary text is one step brighter (7.7:1 on the card, was 6.2:1); other pages keep --muted */
-app-chess{--muted:var(--muted-bright)}
+/* Chess and Hoy are read on a phone outdoors: secondary text is one step brighter (7.7:1 on the card, was 6.2:1) */
+app-chess,app-overview{--muted:var(--muted-bright)}
 
 /* Partidas on a phone: the three chip groups sit behind one «Filtros» button (the games come first); the full list shows them */
 .filters-toggle{display:none}
@@ -447,7 +453,7 @@ app-chess{--muted:var(--muted-bright)}
 .gc-sentence{margin:0 0 10px;max-width:65ch}
 .gc-cap,.gr-win,#gamesTab .pill{font-size:max(var(--fs-xs),12px)} /* Games reads at 12px on desktop too (the phone floor already does) */
 .lgreg-addavg{min-height:44px;text-align:center;font-size:var(--fs-md)}
-.gc .bar-loss,#gameReportFigures .bar-loss{background:var(--orange)} /* worse than the average is information, not an alarm */
+.gbars .bar-loss,#gameReportFigures .bar-loss{background:var(--orange)} /* worse than the average is information, not an alarm */
 @media(min-width:761px){.gt{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
 #gamesTab>.gh-foot{padding:0 12px;margin:16px 0}
 @media(max-width:480px){.seg{gap:4px}.seg .btn{padding-left:6px;padding-right:6px}} /* four options (Semana / 4 semanas / 3 meses / Todo) and a caption fit one row at 390px */
@@ -519,7 +525,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offs
 .pb-track::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line-ui)}
 .pb-fill{position:absolute;top:0;bottom:0;min-width:2px}.pb-up{background:var(--ok)}.pb-down{background:var(--err)}
 app-rate-rows,app-points-bars{display:block}app-rate-rows+app-rate-rows{margin-top:10px}
-.sp-wrap{position:relative}.sp-lbl{position:absolute;left:2px;font-size:var(--fs-sm);line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}.sp-max{top:0}.sp-min{bottom:0}
+.sp-wrap{position:relative}.sp-lbl{position:absolute;left:2px;font-size:var(--fs-sm);line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none;background:color-mix(in srgb,var(--surface) 85%,transparent);padding:1px 4px;border-radius:var(--r-sm)}.sp-max{top:0}.sp-min{bottom:0}
 
 /* Idiomas scoreboard: one tappable row per course */
 .lg-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}

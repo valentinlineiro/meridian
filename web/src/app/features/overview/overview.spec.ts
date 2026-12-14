@@ -137,7 +137,7 @@ describe('Overview', () => {
       api['/api/languages/xp'] = { summaries: [...xpRows(60, 33, 100)] };
       const el = await open(api);
       expect(text(el, 'overviewLangXp')).toBe('Sin datos nuevos desde hace 32 días · no se compara con tu media');
-      expect(text(el, 'overviewLangBig')).toBe('—');
+      expect(el.querySelector('#overviewLangBig')).toBeNull();
       expect(el.querySelector('#overviewLangDelta')).toBeNull();
       expect(el.querySelector('#overviewLangRow .wk')).toBeNull();
       expect(el.querySelector('#overviewLangRow')!.textContent).not.toContain('0 XP');
@@ -208,8 +208,8 @@ describe('Overview', () => {
   it('shouldShowSkeletonsNotDashesOrZerosWhileNothingHasAnsweredYet', async () => {
     await harness.navigateByUrl('/overview');
     const el = harness.routeNativeElement as HTMLElement;
-    expect(el.querySelectorAll('.hc .sk')).toHaveLength(9); // told apart from "No disponible": a slow load is not missing data
-    expect(el.querySelector('.hcs[role=status]')!.textContent).toContain('Cargando tu resumen');
+    expect(el.querySelectorAll('.hc .sk')).toHaveLength(12); // told apart from "No disponible": a slow load is not missing data
+    expect(el.querySelectorAll('.hc[role=status]')).toHaveLength(3);
     expect(el.querySelector('#overviewChessBig')).toBeNull();
     expect(el.textContent).not.toContain('0 XP');
     expect(el.textContent).not.toContain('No disponible');
@@ -225,7 +225,7 @@ describe('Overview', () => {
 
   it('shouldLinkEachRowToItsViewWhenClicked', async () => {
     const el = await open(fullApi());
-    const rows = [...el.querySelectorAll<HTMLAnchorElement>('a.hc')];
+    const rows = [...el.querySelectorAll<HTMLAnchorElement>('a.hc-link')];
     expect(rows.map((a) => a.getAttribute('href'))).toEqual(['/chess', '/languages', '/games/tango']); // Tango is the game behind the verdict
     rows[2].click();
     await harness.fixture.whenStable();
@@ -234,12 +234,12 @@ describe('Overview', () => {
 
   it('shouldLinkTheGamesRowToGamesWhenNoGameSaysAnything', async () => {
     const quiet = { ...fullApi(), '/api/me/linkedin-games/summary': { summary: { days: 57, from: '2026-09-01', to: utcDay(0), playStreak: { current: 12, max: 20 }, games: { zip: game('estable'), tango: game('estable') } } } };
-    expect((await open(quiet)).querySelector('#overviewGamesRow')!.getAttribute('href')).toBe('/games');
+    expect((await open(quiet)).querySelector('#overviewGamesRow a.hc-link')!.getAttribute('href')).toBe('/games');
   });
 
   it('shouldLinkTheGamesRowToGamesWhenTheSummaryFailed', async () => {
     const el = await open({ ...fullApi(), '/api/me/linkedin-games/summary': FAIL });
-    expect(el.querySelector('#overviewGamesRow')!.getAttribute('href')).toBe('/games');
+    expect(el.querySelector('#overviewGamesRow a.hc-link')!.getAttribute('href')).toBe('/games');
   });
 
   describe('the daily register', () => {
@@ -248,7 +248,7 @@ describe('Overview', () => {
 
     it('shouldOfferToRegisterTodayBesideTheGamesRowWhenNothingIsLoggedToday', async () => {
       const el = await open(withTo('2026-01-01'));
-      expect(button(el).textContent!.trim()).toBe('Registrar resultados');
+      expect(button(el).textContent!.trim()).toBe('Registrar Games');
       expect(el.querySelector('#overviewGamesRow')!.contains(button(el))).toBe(false); // outside the link
     });
 
@@ -259,7 +259,7 @@ describe('Overview', () => {
 
     it('shouldOfferToEditWhenTodayHasAnEntry', async () => {
       const el = await open(withTo(new Date().toLocaleDateString('sv-SE')));
-      expect(button(el).textContent!.trim()).toBe('Editar resultados');
+      expect(button(el).textContent!.trim()).toBe('Editar Games de hoy');
     });
 
     it('shouldReadTodaysRecordAndOpenTheSheetOverItWhenTheButtonIsPressed', async () => {
@@ -294,7 +294,7 @@ describe('Overview', () => {
       const api = { ...fullApi(), '/api/languages': FAIL, '/api/me/linkedin-games/summary': FAIL };
       const el = await open(api);
       expect(el.querySelectorAll('app-error-block')).toHaveLength(1);
-      expect(el.querySelector('app-error-block')!.textContent).toContain('Algunas secciones no cargaron.');
+      expect(el.querySelector('app-error-block')!.textContent).toContain('No cargaron Idiomas y Games.');
       el.querySelector<HTMLButtonElement>('app-error-block button')!.click();
       TestBed.tick();
       await new Promise((x) => setTimeout(x));

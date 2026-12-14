@@ -50,12 +50,12 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
         }
         @if (restored()) { <p id="lgRegRestored" class="muted t-sm">Recuperamos lo que habías escrito.</p> }
         <div class="lgreg-row muted t-xs" aria-hidden="true"><span></span><span>Tu tiempo</span><span>Media</span></div>
-        <div id="lgRegRows">
+        <div id="lgRegRows" role="group" aria-label="Tiempos de juegos" aria-describedby="lgRegHelp">
           @for (g of games; track g.k) {
             <div class="lgreg-row" [class.lgreg-focus]="focus() === g.k" [attr.data-game]="g.k">
               <span class="fw-7">{{ g.name }}</span>
               @if (removed().has(g.k)) {
-                <span class="lgreg-gone muted">Se quitará al guardar</span>
+                <span class="lgreg-gone muted">Se quitará</span>
                 <button type="button" class="btn btn-g" [attr.aria-label]="'Deshacer: quitar ' + g.name" (click)="undo(g.k)">Deshacer</button>
               } @else {
                 @for (f of fields; track f) {
@@ -64,7 +64,7 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
                   } @else {
                   <input type="text" inputmode="numeric" autocomplete="off" placeholder="m:ss" [id]="'lgReg-' + g.k + '-' + f"
                     [attr.aria-label]="g.name + (f === 'score' ? ': tu tiempo' : ': media de LinkedIn')"
-                    [attr.aria-describedby]="errors()[g.k]?.field === f ? 'lgReg-' + g.k + '-err lgRegHelp' : 'lgRegHelp'"
+                    [attr.aria-describedby]="errors()[g.k]?.field === f ? 'lgReg-' + g.k + '-err' : null"
                     [attr.aria-invalid]="errors()[g.k]?.field === f ? 'true' : null"
                     [value]="cell(g.k)[f]" (input)="type(g.k, f, $event)" (blur)="check(g.k, f)">
                   }
@@ -86,7 +86,7 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
         @if (discard()) {
           <div id="lgRegDiscard" class="lgreg-note" role="group" aria-label="Cambios sin guardar">
             <p class="m-0">Tienes cambios sin guardar: {{ dirtyNames() }}.</p>
-            <button id="lgRegKeep" type="button" class="btn btn-p" (click)="discard.set(false)">Seguir editando</button>
+            <button id="lgRegKeep" type="button" class="btn btn-p" (click)="keepEditing()">Seguir editando</button>
             <button id="lgRegDrop" type="button" class="btn btn-g" (click)="drop()">Descartar cambios</button>
           </div>
         }
@@ -144,6 +144,7 @@ export class GamesRegister {
   protected readonly restored = signal(false);
   protected readonly midnight = signal(false);
   protected readonly discard = signal(false);
+  private readonly pendingDate = signal<string | null>(null);
   protected readonly saving = signal(false);
   /** The game whose row was tapped (null for "Registrar resultados"): the sheet names it and marks its row. */
   protected readonly focus = signal<string | null>(null);
@@ -196,9 +197,18 @@ export class GamesRegister {
     this.message.set('');
     this.midnight.set(false);
     this.discard.set(false);
+    this.pendingDate.set(null);
     const draft = readDraft();
-    this.restored.set(!!draft && draft.date === this.date());
-    if (draft && draft.date === this.date()) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); }
+    const restorePast = !!draft && isPlayDate(draft.date) && draft.date !== today;
+    this.restored.set(!!draft && isPlayDate(draft.date));
+    if (draft && draft.date === today) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); }
+    else if (restorePast) {
+      this.date.set(draft.date);
+      this.fillFrom({});
+      this.values.set({ ...this.values(), ...draft.values });
+      this.removed.set(new Set(draft.removed));
+      this.loadDay(draft.date, true);
+    }
     const el = this.dlg().nativeElement;
     this.isOpen.set(true);
     if (!this.listening) { this.listening = true; el.addEventListener('click', (e) => { if (e.target === el) this.requestClose(); }); } // a tap on the backdrop
@@ -207,30 +217,55 @@ export class GamesRegister {
     const first = game && this.keys.includes(game) ? game : this.keys.find((k) => !this.values()[k]?.score); // typing starts at once: the keypad opens on the asked game, else on the first empty time
     if (first) el.querySelector<HTMLElement>(`#lgReg-${first}-score`)?.focus();
   }
-  /** True when a draft of today's sheet is waiting: the host reopens the sheet after a login redirect or a reload. */
-  static hasDraft(): boolean { return readDraft()?.date === localToday(); }
+  /** True when a draft for any valid date is waiting: the host reopens the sheet after a login redirect or a reload. */
+  static hasDraft(): boolean { const d = readDraft(); return !!d && isPlayDate(d.date); }
 
   protected requestClose(): void {
     if (this.saving()) return;
-    if (this.dirty().length) { this.discard.set(true); setTimeout(() => this.dlg().nativeElement.querySelector<HTMLElement>('#lgRegKeep')?.focus()); return; }
+    if (this.dirty().length) { this.pendingDate.set(null); this.discard.set(true); setTimeout(() => this.dlg().nativeElement.querySelector<HTMLElement>('#lgRegKeep')?.focus()); return; }
     this.finish();
   }
-  protected drop(): void { this.finish(); }
+  protected keepEditing(): void { this.discard.set(false); this.pendingDate.set(null); }
+  protected drop(): void {
+    const next = this.pendingDate();
+    if (next !== null) {
+      this.pendingDate.set(null);
+      this.discard.set(false);
+      clearDraft();
+      this.switchDate(next);
+      return;
+    }
+    this.finish();
+  }
   private finish(): void {
-    if (this.isToday()) clearDraft();
+    clearDraft();
     this.isOpen.set(false);
     this.discard.set(false);
+    this.pendingDate.set(null);
     const el = this.dlg().nativeElement;
     if (el.close) el.close(); else el.removeAttribute('open');
   }
   protected pasted(): void { this.finish(); this.saved.emit('Guardado.'); }
 
   protected pickDate(e: Event): void {
-    const d = (e.target as HTMLInputElement).value;
+    const el = e.target as HTMLInputElement;
+    const d = el.value;
     if (d === this.date()) return;
+    if (this.dirty().length) {
+      el.value = this.date();
+      this.pendingDate.set(d);
+      this.discard.set(true);
+      setTimeout(() => this.dlg().nativeElement.querySelector<HTMLElement>('#lgRegKeep')?.focus());
+      return;
+    }
+    this.switchDate(d);
+  }
+
+  private switchDate(d: string): void {
     this.date.set(d);
     this.midnight.set(false);
     this.discard.set(false);
+    this.pendingDate.set(null);
     this.errors.set({});
     this.restored.set(false);
     const err = dateError(d, localToday());
@@ -238,13 +273,17 @@ export class GamesRegister {
     this.message.set('');
     this.removed.set(new Set());
     this.avgAsked.set(new Set());
+    const draft = readDraft();
+    const hasDraft = !!draft && draft.date === d;
     if (this.isToday()) {
       this.pastDay.set(undefined);
       this.fillFrom(this.day() ?? {});
+      if (hasDraft) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); this.restored.set(true); }
     } else {
       this.pastDay.set(undefined);
       this.fillFrom({});
-      this.loadDay(d);
+      if (hasDraft) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); this.restored.set(true); }
+      this.loadDay(d, hasDraft);
     }
   }
 
@@ -253,28 +292,38 @@ export class GamesRegister {
     else this.loadDay(this.date());
   }
 
-  private loadDay(date: string): void {
+  private loadDay(date: string, keepDraft = false): void {
     this.api.get<{ day?: { games?: Stored }; games?: Stored }>(DAY_URL, { date }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         if (this.date() !== date || !this.isOpen()) return;
         const g = res?.day?.games ?? res?.games;
         const stored: Stored = g && typeof g === 'object' && !Array.isArray(g) ? g : {};
         this.pastDay.set(stored);
-        this.fillFrom(stored);
+        if (keepDraft) {
+          this.values.update((all) => Object.fromEntries(this.keys.map((k) => {
+            const c = all[k] ?? { score: '', avg: '' };
+            return [k, !c.score && !c.avg && stored[k] && !this.removed().has(k) ? { score: stored[k]!.score ?? '', avg: stored[k]!.avg ?? '' } : c];
+          })));
+        } else {
+          this.fillFrom(stored);
+        }
       },
       error: () => {
         if (this.date() !== date || !this.isOpen()) return;
         this.pastDay.set(null);
-        this.fillFrom({});
+        if (!keepDraft) this.fillFrom({});
       },
     });
   }
 
   protected type(k: string, f: keyof Cell, e: Event): void {
     const el = e.target as HTMLInputElement;
-    const v = maskTime(el.value);
+    const raw = el.value;
+    const pos = el.selectionStart;
+    const atEnd = pos === null || pos === raw.length;
+    const v = maskTime(raw);
     el.value = v;
-    el.setSelectionRange?.(v.length, v.length);
+    if (atEnd || v !== raw) el.setSelectionRange?.(v.length, v.length);
     this.values.update((all) => ({ ...all, [k]: { ...this.cell(k), [f]: v } }));
     if (f === 'score' && !v && this.activeDay()?.[k]) this.removed.update((s) => new Set(s).add(k)); // emptying a stored time removes the game, until Guardar
     this.touched(k);
@@ -295,7 +344,7 @@ export class GamesRegister {
     this.errors.update(({ [k]: _, ...rest }) => rest);
     if (!this.message().endsWith('se mantiene')) this.message.set('');
     this.restored.set(false);
-    if (this.isToday()) {
+    if (isPlayDate(this.date())) {
       if (this.dirty().length) writeDraft({ date: this.date(), values: this.values(), removed: [...this.removed()] });
       else clearDraft();
     }

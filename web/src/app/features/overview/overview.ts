@@ -1,9 +1,10 @@
-import { afterNextRender, ApplicationRef, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, ApplicationRef, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of } from 'rxjs';
+import { catchError, finalize, forkJoin, map, Observable, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { StatsService } from '../../core/stats.service';
+import { SyncService } from '../../core/sync.service';
 import { Langs, XpDay } from '../../core/courses';
 import { ErrorBlock } from '../../shared/error-block';
 import { ResultBars } from '../../shared/result-bars';
@@ -15,49 +16,56 @@ import { chessRow, ChessRecentIn, ChessSummaryIn, gamesRow, GamesSummaryIn, sync
 import { xpBars, xpSummary, xpWeek, xpWeekLine } from '../../core/xp-week';
 
 /**
- * Hoy: how you are doing against your own normal, one row per domain. The rows come from overview.model.ts; totals live in each domain's view.
- * Each request fails on its own into null ("No disponible"), never into an empty or zero value.
+ * Hoy: how you are doing against your own normal, one card per domain. Each domain loads independently so Ajedrez
+ * paints immediately without waiting on slower endpoints; every request fails on its own into null ("No disponible").
  */
 interface Match { played_at?: number | null }
-interface OverviewData {
-  langs: Langs | null; summaries: XpDay[] | null;
-  stats: ChessSummaryIn | null; recent: ChessRecentIn | null; timeline: TimelineIn | null; matches: Match[] | null;
-  games: GamesSummaryIn | null;
-}
+interface ChessRaw { stats: ChessSummaryIn | null; recent: ChessRecentIn | null; timeline: TimelineIn | null; matches: Match[] | null }
+interface LangRaw { langs: Langs | null; summaries: XpDay[] | null }
 
 const NA = 'No disponible';
 const orNull = <T>(o: Observable<T>) => o.pipe(catchError(() => of(null)));
+const formatToday = () => {
+  const s = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+const listEs = (items: string[]) => new Intl.ListFormat('es', { style: 'long', type: 'conjunction' }).format(items);
 
-function view(d: OverviewData, now: number) {
-  const today = new Date(now).toISOString().slice(0, 10);
-
+function chessView(d: ChessRaw, now: number) {
   const snaps = d.timeline?.snapshots ?? [];
-  // /api/stats/timeline lists the snapshots of every source: only one with an ELO reading is a chess sync (the last of any source would be a language sync)
+  // /api/stats/timeline lists snapshots of every source: only one with an ELO reading is a chess sync
   const chessSynced = snaps.filter((s) => s.elo != null).at(-1)?.createdAt ?? null;
   const c = chessRow({ recent: d.recent, summary: d.stats, timeline: d.timeline, matches: d.matches, now });
   const trend = snaps.filter((s) => s.elo != null).slice(-30).map((s) => ({ date: s.createdAt.slice(0, 10), elo: s.elo! }));
+  return { ...c, form: c.form ?? NA, trend, freshChip: syncChip(chessSynced, now) };
+}
 
-  // The sync time is the catalogue's. The XP rows' own updatedAt is only "when that day last CHANGED" (a row is rewritten only if it differs),
-  // so on a quiet stretch it would make fresh data look old.
+function langView(d: LangRaw, now: number) {
+  const today = new Date(now).toISOString().slice(0, 10);
   const xpSynced = d.langs?.updatedAt ?? null;
   const w = d.summaries ? xpWeek(d.summaries, xpSynced, now) : null;
   const xb = w?.state === 'ok' ? xpBars(w) : null;
-  const bars = xb?.bars ?? [];
-
-  let g: ReturnType<typeof gamesRow> | null = null;
-  try { g = d.games ? gamesRow(d.games) : null; } catch { g = null; } // a malformed summary is unavailable, not an empty log
-
-  const cf = syncChip(chessSynced, now), lf = syncChip(xpSynced, now);
-
   return {
-    chess: { ...c, form: c.form ?? NA, trend, freshChip: cf },
-    lang: {
-      ...(w?.state === 'ok' ? (({ big, delta, note }) => ({ big, delta, line: note }))(xpSummary(w, today))
-        : { big: '—', delta: '', line: !d.summaries ? NA : !w ? 'Sin sincronizar todavía' : xpWeekLine(w, today) }),
-      bars, aria: xb?.aria ?? '',
-      freshChip: lf,
-    },
-    games: { registered: !!d.games && d.games.to === localToday(), line: d.games ? g?.line ?? NA : NA, verdict: g?.verdict ?? null, note: g?.note ?? '', link: g?.link ?? '/games', focus: g?.focus ?? null },
+    ...(w?.state === 'ok' ? (({ big, delta, note }) => ({ big, delta, line: note }))(xpSummary(w, today))
+      : { big: '—', delta: '', line: !d.summaries ? NA : !w ? 'Sin sincronizar todavía' : xpWeekLine(w, today) }),
+    bars: xb?.bars ?? [],
+    aria: xb?.aria ?? '',
+    freshChip: syncChip(xpSynced, now),
+  };
+}
+
+function gamesView(raw: GamesSummaryIn | null, now: number) {
+  let g: ReturnType<typeof gamesRow> | null = null;
+  try { g = raw ? gamesRow(raw, now) : null; } catch { g = null; }
+  return {
+    registered: !!raw && raw.to === localToday(),
+    line: raw ? g?.line ?? NA : NA,
+    verdict: g?.verdict ?? null,
+    note: g?.note ?? '',
+    recency: g?.recency ?? null,
+    link: g?.link ?? '/games',
+    linkLabel: g?.linkLabel ?? 'Ver Games',
+    focus: g?.focus ?? null,
   };
 }
 
@@ -69,53 +77,97 @@ function view(d: OverviewData, now: number) {
 export class Overview {
   private readonly api = inject(ApiClient);
   private readonly stats = inject(StatsService);
+  protected readonly sync = inject(SyncService);
 
-  protected readonly data = rxResource<OverviewData, unknown>({ stream: () => this.load() });
-  protected readonly today = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  protected readonly v = computed(() => { const d = this.data.value(); return d ? view(d, Date.now()) : null; });
+  protected readonly chessRes = rxResource<ChessRaw, unknown>({ stream: () => this.loadChess() });
+  protected readonly langRes = rxResource<LangRaw, unknown>({ stream: () => this.loadLang() });
+  protected readonly gamesRes = rxResource<GamesSummaryIn | null, unknown>({ stream: () => this.loadGames() });
 
-  /** Any section that did not answer: one retry for the page, not one per row. */
-  protected readonly failed = computed(() => { const d = this.data.value(); return !!d && Object.values(d).some((x) => x === null); });
+  protected readonly today = signal(formatToday());
+  protected readonly chess = computed(() => { const d = this.chessRes.value(); return d ? chessView(d, Date.now()) : null; });
+  protected readonly lang = computed(() => { const d = this.langRes.value(); return d ? langView(d, Date.now()) : null; });
+  protected readonly games = computed(() => this.gamesRes.hasValue() && !this.gamesRes.isLoading() ? gamesView(this.gamesRes.value() ?? null, Date.now()) : null);
+
+  protected readonly stale = computed(() => !!(this.chess()?.freshChip?.stale || this.lang()?.freshChip?.stale));
+  protected readonly loading = computed(() => this.chessRes.isLoading() || this.langRes.isLoading() || this.gamesRes.isLoading());
+
+  /** Names the specific domains that failed to load, for one clear retry banner at the top. */
+  private readonly failedDomains = computed(() => {
+    const bad: string[] = [];
+    const c = this.chessRes.value();
+    if (c && Object.values(c).some((x) => x === null)) bad.push('Ajedrez');
+    const l = this.langRes.value();
+    if (l && Object.values(l).some((x) => x === null)) bad.push('Idiomas');
+    if (this.gamesRes.hasValue() && !this.gamesRes.isLoading() && this.gamesRes.value() === null) bad.push('Games');
+    return bad;
+  });
+  protected readonly failMessage = computed(() => {
+    const bad = this.failedDomains();
+    if (!bad.length) return '';
+    return bad.length === 1 ? `No cargó ${bad[0]}.` : `No cargaron ${listEs(bad)}.`;
+  });
+
   private readonly app = inject(ApplicationRef);
   private readonly reg = viewChild.required(GamesRegister);
   /** Today's stored games for the sheet; null when the day could not be read. */
   protected readonly day = signal<Record<string, { score?: string | null; avg?: string | null }> | null>(null);
   /** What the last save from here did, said once in a status region. */
   protected readonly note = signal('');
+  protected readonly opening = signal(false);
 
   constructor() {
-    // A sheet interrupted by a login redirect or a reload comes back by itself with what was typed.
-    afterNextRender(() => { if (GamesRegister.hasDraft()) this.openRegister(); });
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (GamesRegister.hasDraft()) this.openRegister();
+      const onVis = () => { if (document.visibilityState === 'visible') this.today.set(formatToday()); };
+      document.addEventListener('visibilitychange', onVis);
+      destroyRef.onDestroy(() => document.removeEventListener('visibilitychange', onVis));
+    });
+  }
+
+  protected reload(): void {
+    this.chessRes.reload();
+    this.langRes.reload();
+    this.gamesRes.reload();
   }
 
   /** Reads today's record, then opens the sheet over it. A failed read opens the sheet empty and says so; nothing stored is touched. */
   protected openRegister(): void {
-    this.api.get<{ day?: { games?: Record<string, { score?: string | null; avg?: string | null }> } }>('/api/me/linkedin-games', { date: localToday() }).subscribe({
-      next: (r) => this.show(r.day?.games ?? {}),
-      error: () => this.show(null),
-    });
+    if (this.opening()) return;
+    this.opening.set(true);
+    this.api.get<{ day?: { games?: Record<string, { score?: string | null; avg?: string | null }> } }>('/api/me/linkedin-games', { date: localToday() })
+      .pipe(finalize(() => this.opening.set(false)))
+      .subscribe({
+        next: (r) => this.show(r.day?.games ?? {}),
+        error: () => this.show(null),
+      });
   }
   private show(day: Record<string, { score?: string | null; avg?: string | null }> | null): void {
     this.day.set(day);
     this.app.tick(); // the sheet reads its input when it opens
     this.reg().open();
   }
-  protected saved(note: string): void { this.note.set(note); this.data.reload(); }
+  protected saved(note: string): void { this.note.set(note); this.gamesRes.reload(); }
 
-  private load(): Observable<OverviewData> {
+  private loadChess(): Observable<ChessRaw> {
     const stat = this.stats.session();
     return forkJoin({
-      langs: orNull(this.api.get<Langs>('/api/languages')),
-      xp: orNull(this.api.get<{ summaries?: XpDay[] }>('/api/languages/xp', { days: 45 })), // 7 days + 4 weeks, with room for a sync that is a few days old
       stats: orNull(stat<ChessSummaryIn>('summary', '/api/stats/summary')),
       timeline: orNull(stat<TimelineIn>('timeline', '/api/stats/timeline')),
       recent: orNull(stat<ChessRecentIn>('recent', '/api/stats/recent', { limit: 50 })),
       matches: orNull(this.api.get<{ rows?: Match[] }>('/api/matches', { limit: 100 })),
-      games: orNull(this.api.get<{ summary?: GamesSummaryIn }>('/api/me/linkedin-games/summary', { today: new Date().toLocaleDateString('sv-SE') })),
-    }).pipe(map((r): OverviewData => ({
-      langs: r.langs, summaries: r.xp ? r.xp.summaries ?? [] : null,
-      stats: r.stats, recent: r.recent, timeline: r.timeline, matches: r.matches ? r.matches.rows ?? [] : null,
-      games: r.games?.summary ?? null,
-    })));
+    }).pipe(map((r) => ({ stats: r.stats, timeline: r.timeline, recent: r.recent, matches: r.matches ? r.matches.rows ?? [] : null })));
+  }
+
+  private loadLang(): Observable<LangRaw> {
+    return forkJoin({
+      langs: orNull(this.api.get<Langs>('/api/languages')),
+      xp: orNull(this.api.get<{ summaries?: XpDay[] }>('/api/languages/xp', { days: 45 })),
+    }).pipe(map((r) => ({ langs: r.langs, summaries: r.xp ? r.xp.summaries ?? [] : null })));
+  }
+
+  private loadGames(): Observable<GamesSummaryIn | null> {
+    return orNull(this.api.get<{ summary?: GamesSummaryIn }>('/api/me/linkedin-games/summary', { today: localToday() }))
+      .pipe(map((r) => r?.summary ?? null));
   }
 }
