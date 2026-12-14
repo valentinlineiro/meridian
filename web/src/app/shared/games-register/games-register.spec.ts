@@ -48,7 +48,8 @@ describe('GamesRegister', () => {
     el.querySelector<HTMLElement>('#lgReg-zip-addavg')!.click();
     await tick();
     expect(el.querySelector('#lgReg-zip-avg')!.getAttribute('aria-label')).toBe('Zip: media de LinkedIn');
-    expect(input('zip', 'score').getAttribute('aria-describedby')).toBe('lgRegHelp');
+    expect(el.querySelector('#lgRegRows')!.getAttribute('aria-describedby')).toBe('lgRegHelp');
+    expect(input('zip', 'score').getAttribute('aria-describedby')).toBeNull();
   });
 
   it('shouldOpenTheDialogAndFillTheFieldsFromTodaysRecord', async () => {
@@ -92,7 +93,7 @@ describe('GamesRegister', () => {
   it('shouldCloseAndReportWhatWasSavedAndRemoved', async () => {
     await open({ tango: { score: '1:02', avg: null } });
     await fill('zip', 'score', '48'); await fill('tango', 'score', '');
-    expect(el.querySelector('[data-game="tango"]')!.textContent).toContain('Se quitará al guardar');
+    expect(el.querySelector('[data-game="tango"]')!.textContent).toContain('Se quitará');
     submit();
     const r = http.expectOne(URL);
     expect(r.request.body).toMatchObject({ set: [{ game: 'zip', score: '0:48' }], remove: ['tango'] });
@@ -130,7 +131,7 @@ describe('GamesRegister', () => {
     expect(el.querySelector('[data-game="zip"] .lgreg-err')!.textContent).toContain('«0:75» no es un tiempo');
     expect(el.querySelector('#lgRegMsg')!.textContent).toBe('Revisa: Zip y Queens.');
     expect(input('zip', 'score').getAttribute('aria-invalid')).toBe('true');
-    expect(input('zip', 'score').getAttribute('aria-describedby')).toBe('lgReg-zip-err lgRegHelp');
+    expect(input('zip', 'score').getAttribute('aria-describedby')).toBe('lgReg-zip-err');
     expect(isOpen()).toBe(true);
   });
 

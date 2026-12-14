@@ -20,7 +20,7 @@ const W = 520, H = 90, PAD = 10;
       </div>
     } @else {
       @let c = chart()!;
-      <div class="sp-wrap">
+      <div class="sp-wrap" role="img" [attr.aria-label]="c.aria">
         <svg class="block" aria-hidden="true" [attr.viewBox]="'0 0 ' + W + ' ' + H" width="100%" height="96">
           <path [attr.d]="c.area" fill="var(--accent-tint)" stroke="none" />
           <path [attr.d]="c.line" fill="none" stroke="var(--info)" stroke-width="1.8" stroke-linejoin="round" />
@@ -28,7 +28,7 @@ const W = 520, H = 90, PAD = 10;
         <!-- html, not svg text: svg text scaled with the width (6.6px on a phone, 19px on a desktop) -->
         <span class="sp-lbl sp-max" aria-hidden="true">{{ c.max }}</span><span class="sp-lbl sp-min" aria-hidden="true">{{ c.min }}</span>
       </div>
-      <div class="muted split"><span>{{ axis(ps[0].date) }}</span><span>{{ axis(ps[ps.length - 1].date) }}</span></div>
+      <div class="muted split" aria-hidden="true"><span>{{ axis(ps[0].date) }}</span><span>{{ axis(ps[ps.length - 1].date) }}</span></div>
     }
   `,
 })
@@ -53,6 +53,7 @@ export class Sparkline {
     const y = (v: number) => H - PAD - ((v - min) / span) * (H - PAD * 2);
     const line = ps.map((p, i) => (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + y(p.elo).toFixed(1)).join(' ');
     const area = `${line} L${xs[xs.length - 1].toFixed(1)} ${H - PAD} L${xs[0].toFixed(1)} ${H - PAD} Z`;
-    return { line, area, min, max };
+    const aria = `Evolución de ELO del ${this.axis(ps[0].date)} al ${this.axis(ps[ps.length - 1].date)}: mínimo ${min}, máximo ${max}.`;
+    return { line, area, min, max, aria };
   });
 }

@@ -85,9 +85,9 @@ function focusOf(k: string, g: GameIn): GamesFocus | null {
   if (typeof m !== 'number' || !Number.isFinite(m)) return null;
   return { big: `${sign(Math.round((m - 1) * 100))} %`, cap: `${gameName(k)} · ${m > 1 ? 'más rápido' : m < 1 ? 'más lento' : 'igual'} que la media`, bars: resultBars(g.series ?? []) };
 }
-export function gamesRow(s: GamesSummaryIn, now = Date.now()): { verdict: Verdict | null; name: string | null; link: string; line: string; note: string; focus: GamesFocus | null } {
+export function gamesRow(s: GamesSummaryIn, now = Date.now()): { verdict: Verdict | null; name: string | null; link: string; linkLabel: string; line: string; note: string; recency: string | null; focus: GamesFocus | null } {
   const keys = attentionOrder(s.games);
-  if (!keys.length) return { verdict: null, name: null, link: '/games', line: 'Sin partidas registradas aún', note: '', focus: null };
+  if (!keys.length) return { verdict: null, name: null, link: '/games', linkLabel: 'Ver Games', line: 'Sin partidas registradas aún', note: '', recency: null, focus: null };
   const vs = keys.map((k) => verdictFor(s.games[k]!.interpretation));
   const head = vs[0]!.state === 'confirmed' || vs[0]!.state === 'possible';
   const rest = head ? vs.slice(1) : vs; // the head is said once, not counted again
@@ -95,13 +95,17 @@ export function gamesRow(s: GamesSummaryIn, now = Date.now()): { verdict: Verdic
   const counts = [count((v) => v.dir === 'up', 'mejorando'), count((v) => v.dir === 'down', 'bajando'),
     count((v) => v.state === 'no-signal', 'sin cambios'), count((v) => v.state === 'few-data', 'con pocos datos')].filter(Boolean);
   const cur = s.playStreak?.current ?? 0;
+  const todayIso = new Date(now).toISOString().slice(0, 10);
+  const recency = s.to ? (s.to === todayIso ? 'registrado hoy' : `último: ${shortDate(s.to, now)}`) : null;
   return {
     verdict: vs[0]!,
     name: gameName(keys[0]!),
     link: head ? `/games/${keys[0]}` : '/games',
+    linkLabel: head ? `Ver ${gameName(keys[0]!)}` : 'Ver Games',
     focus: head ? focusOf(keys[0]!, s.games[keys[0]!]!) : null,
     line: head ? `${gameName(keys[0]!)}: ${vs[0]!.label}` + (counts.length ? ` · además ${counts.join(', ')}` : '') : counts.join(' · '),
-    note: cur > 0 ? '' : s.to ? `Último registro: ${shortDate(s.to, now)} · registro manual` : '',
+    note: cur > 0 ? '' : s.to ? `Último registro: ${shortDate(s.to, now)}` : '',
+    recency,
   };
 }
 
