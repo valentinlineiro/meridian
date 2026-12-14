@@ -15,7 +15,7 @@ colors:
   text-2: "#c8d7ea"
   muted: "#8ea0b8"
   accent: "#1f6feb"
-  accent-hover: "#2a7bff"
+  accent-hover: "#1a5fd0"
   link: "#7aa7e6"
   info: "#58a6ff"
   ok: "#2ea043"
@@ -31,7 +31,7 @@ colors:
   draw-fg: "#b9c2d0"
   warn-bg: "#2b2210"
   warn-fg: "#f0c674"
-  board-dark: "#5b7a9e"
+  board-dark: "#4f6d8f"
 typography:
   display:
     fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
@@ -121,7 +121,7 @@ It is read on a phone, often outdoors, in Spanish. Density is moderate: cards of
 Deep navy ground with one saturated blue for the single primary action and active state.
 
 ### Primary
-- **Signal Blue** (`#1f6feb`, hover `#2a7bff`): primary buttons, the active nav item's left rule, the active tab's top rule. Never used for body text.
+- **Signal Blue** (`#1f6feb`, hover `#1a5fd0`, 5.79:1 with white): primary buttons, the active nav item's left rule, the active tab's top rule. Never used for body text. `--accent-tint` (`color-mix` 10% Signal Blue) fills sparkline areas.
 
 ### Secondary
 - **Link Periwinkle** (`#7aa7e6`): links, focus rings and secondary actions. **Info Blue** (`#58a6ff`) draws the weekly XP bars.
@@ -146,7 +146,7 @@ Deep navy ground with one saturated blue for the single primary action and activ
 **Character:** neutral and instrumental. Hierarchy comes from size, weight and uppercase tracking, not from a second family.
 
 ### Hierarchy
-- **Display** (700, 26px, 1.1): KPI numbers and the big figure of a game report (800).
+- **Display** (700, 26px, 1.1): KPI numbers and the big figure of a game report (800). Exceptions: chess board piece glyphs scale fluidly (`clamp(20px, 6vw, 36px)` on `.sq`) and the Idiomas CEFR hero level uses `calc(var(--fs-display) * 2)` (`52px` on `.lv-big`).
 - **Headline** (700, 20px): brand and page `h1`.
 - **Title** (600 to 700, 14 to 16px): card titles (on Hoy and Games the card title is 16px bold, not the uppercase label), hero win rate (16px, tabular figures).
 - **Body** (400, 16px base on `body`; 13px in tables, rows and prose via `--fs-md`; 1.4): prose caps at 65ch.
@@ -161,7 +161,7 @@ Single column `main` up to 1120px (shell 1360px with a 190px sticky sidebar) cen
 
 ## Elevation & Depth
 
-Flat and tonal. Depth is a surface tint (`bg` < `sunken` < `surface` < `hover` < `selected`) plus 1px hairlines. Shadows exist only where something overlaps: the sticky first column of a wide table (`2px 0 4px rgba(0,0,0,.25)`), table scroll edges, and the modal scrim (`rgba(5,10,18,.75)`).
+Flat and tonal. Depth is a surface tint (`bg` < `sunken` < `surface` < `hover` < `selected`) plus 1px hairlines. Shadows exist only where something overlaps, tokenized in `:root`: the sticky first column of a wide table (`--shadow-sticky`), table scroll edges (`--shadow-scroll`), the sticky mobile chess board (`--shadow-stage`), and the modal scrim (`--scrim`).
 
 ### Named Rules
 **The Flat-At-Rest Rule.** Surfaces carry no shadow at rest. Overlap is shown with a scrim or an edge, not a glow.
@@ -217,13 +217,13 @@ Named `lg-*` classes in place of utility stacks: `lg-split` (label left, value r
 Fixed above the tab bar, 12px top corners, 48px rows at 16px, group labels in 11px uppercase, current page in Text on Selected.
 
 ### Chess board (signature)
-8x8 grid, light squares Text 2, dark `#5b7a9e`, pieces in ink `#0b1220`, file and rank coordinates in 11px bold inside the corner squares, last move framed.
+8x8 grid, light squares Text 2, dark `#4f6d8f`, pieces in ink `#0b1220` (3.49:1 on dark squares), file and rank coordinates in 11px bold inside the corner squares (`#0b1220` on light, `#e6edf3` on dark at 4.54:1), last move framed.
 
 ### Bars and charts
 8 to 10px pill bars on a Hairline track; weekly bars with a dashed outline when a week is incomplete. SVG text uses the system stack.
 
 ### Ajedrez by period
-`/chess` opens on one period selector (30 días, 90 días, 1 año, Todo; segmented control) over four blocks fed by a single weekly request: ELO with its change and a line (one reading is a sentence, not a chart), strengths and weaknesses, colour with openings and long games, and the player profile (collapsed). Strengths and weaknesses are divergent bars around the period's own average: the bar repeats what the text already says (+7 pts · 70 % · 30 partidas), so the list is its own data table. A point is called strong or weak only when its 95 % Wilson interval sits wholly on one side of the period average; the rest stay in their block unlabelled. Rows under 8 games are dimmed and say "pocas partidas" and are never ranked. Win/loss fills are the existing Verdict tokens. The games list, filters, viewer, review banner and CSV live in `/chess/partidas`. The old hero and "Estadísticas" stay in the DOM inside a hidden wrapper until the Umami review (2026-12-15) removes them.
+`/chess` opens on one period selector (30 días, 90 días, 1 año, Todo; segmented control) over four blocks fed by a single weekly request: ELO with its change and a line (one reading is a sentence, not a chart), strengths and weaknesses, colour with openings and long games, and the player profile (collapsed). Strengths and weaknesses are divergent bars around the period's own average: the bar repeats what the text already says (+7 pts · 70 % · 30 partidas), so the list is its own data table. A point is called strong or weak only when its 95 % Wilson interval sits wholly on one side of the period average; the rest stay in their block unlabelled. Rows under 8 games are dimmed and say "pocas partidas" and are never ranked. Win/loss fills are the existing Verdict tokens. The games list, filters, viewer, review banner and CSV live in `/chess/partidas`.
 
 ## Do's and Don'ts
 
@@ -242,4 +242,4 @@ Fixed above the tab bar, 12px top corners, 48px rows at 16px, group labels in 11
 - **Don't** put a thick coloured left or right border on a card or note (`.loss-note`, `.hl` are legacy).
 - **Don't** add streaks, loss framing, confetti or progress bars that exploit completion (PRODUCT.md principle 2).
 - **Don't** introduce a new status colour outside the Verdict triples.
-- **Don't** add inline `style="..."` attributes (none remain; only dynamic `[style.x]` bindings); add or extend a named class. The ~80 `u-*` utilities are `!important` and legacy: use them sparingly and retire them when a surface is touched. Idiomas has retired its layout and label utilities (196 uses down to 93); what remains there are one-off margins and type steps, and the phone font-size rules still key on `u-fs-*`.
+- **Don't** add inline `style="..."` attributes (none remain; only dynamic `[style.x]` bindings) or `!important` utility classes (legacy `u-*` utilities are retired in favour of named classes and token-backed non-`!important` layout/spacing/type helpers).

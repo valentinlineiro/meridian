@@ -12,10 +12,10 @@ import { StatsService } from '../core/stats.service';
   template: `
     <a class="skip" href="#main" (click)="skip($event)">Saltar al contenido</a>
     <header><div class="h-left"><p class="brand"><a routerLink="/overview">Meridian</a></p>@if (stats.chessUpdated(); as m) {<small id="syncMeta">{{ m }}</small>}</div></header>
-    <main class="shell" id="main" tabindex="-1" #main>
+    <div class="shell">
       <nav app-side-nav></nav>
-      <div class="content"><router-outlet /></div>
-    </main>
+      <main class="content" id="main" tabindex="-1" #main><router-outlet /></main>
+    </div>
     <app-tab-bar />
   `,
 })

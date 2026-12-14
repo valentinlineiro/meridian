@@ -133,11 +133,13 @@ function view(b: Profile, cut: string) {
         const bl = b.blocks ?? [];
         if (!Array.isArray(bl)) throw new TypeError('blocks');
         const maxB = Math.max(0, ...bl.map((x) => opt(x.ratePer100) || 0));
+        const cols = bl.map((x, i) => ({
+          partial: !!x.partial, h: maxB > 0 && x.ratePer100 != null ? Math.max(3, Math.round(100 * x.ratePer100 / maxB)) : 0,
+          title: `Partidas ${i * 50 + 1}–${i * 50 + num(x.games)}: ${per100(x.ratePer100)} por 100 jugadas (${num(x.serious)} de ${num(x.moves)} jugadas)` + (x.partial ? ' · bloque incompleto' : ''),
+        }));
         return bl.length > 1 ? {
-          cols: bl.map((x, i) => ({
-            partial: !!x.partial, h: maxB > 0 && x.ratePer100 != null ? Math.max(3, Math.round(100 * x.ratePer100 / maxB)) : 0,
-            title: `Partidas ${i * 50 + 1}–${i * 50 + num(x.games)}: ${per100(x.ratePer100)} por 100 jugadas (${num(x.serious)} de ${num(x.moves)} jugadas)` + (x.partial ? ' · bloque incompleto' : ''),
-          })),
+          cols,
+          aria: `Errores graves por 100 jugadas en ${bl.length} bloques de 50 partidas: ` + cols.map((c) => c.title).join('; ') + '.',
           first: 'Primeras partidas · ' + per100(bl[0].ratePer100),
           last: 'Últimas · ' + per100(bl[bl.length - 1].ratePer100) + (bl[bl.length - 1].partial ? ' (incompleto)' : ''),
         } : null;
@@ -191,6 +193,6 @@ export class EngineProfile {
   protected readonly v = computed(() => this.viewed() ?? null);
   protected readonly reviewShown = REVIEW_SHOWN;
 
-  protected open(e: Event, id: string): void { e.preventDefault(); this.matches.open(id); }
+  protected open(id: string): void { this.matches.open(id); }
   protected apply(value: string): void { this.cutChange.emit(value.trim()); }
 }

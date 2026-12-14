@@ -22,9 +22,9 @@
   @let h = hero();
   <div class="hero-card gh" id="gamesHero">
     <div class="gh-head"><h2 id="gamesHeroToday">{{ todayTitle() }}</h2>@if (h.since) {<span id="gamesHeroSince" class="pill">{{ h.since }}</span>}</div>
-    @if (summary() === undefined) { <p class="muted u-mt-14" role="status">Cargando tus juegos…</p> }
+    @if (summary() === undefined) { <p class="muted mt-md" role="status">Cargando tus juegos…</p> }
     @else {
-      <div class="gh-actions u-mt-14">
+      <div class="gh-actions mt-md">
         <button id="gamesRegisterOpen" type="button" [class]="'btn ' + (noneDone() ? 'btn-p' : 'btn-g')" (click)="reg.open()">{{ allDone() ? 'Editar resultados' : 'Registrar resultados' }}</button>
         @if (draftWaiting()) { <button id="gamesDraftResume" type="button" class="btn btn-g" (click)="draftWaiting.set(false); reg.open()">Continuar lo que escribías</button> }
       </div>
@@ -52,7 +52,7 @@
       <p>«Estable»: con estos datos no hay un cambio medible. «Pocos datos»: faltan partidas para valorar.</p>
     </app-help>
   </app-section>
-  <details id="gamesDetail" class="card u-mt-12">
+  <details id="gamesDetail" class="card mt-md">
     <summary class="dsum dsum-main" data-umami-event="games-weekday">Ver detalle: por día de la semana</summary>
     @if (loss(); as l) {
       <p class="loss-note" id="gamesLossNote">{{ l.sentence }}</p>

@@ -180,22 +180,22 @@ export function evaluationCards(evals: readonly unknown[], findingFor: (e: Evalu
   template: `
     <ng-template #body let-c>
       @if (c.finding) {
-        <div class="u-fs-md u-fwt-600 u-c-text-2 u-mb-6">{{ c.finding.claim }}</div>
-        <div class="muted u-fs-sm"><strong>Evidencia:</strong> {{ c.finding.evidence }}</div>
+        <div class="t-md fw-6 c-text-2 mb-xs">{{ c.finding.claim }}</div>
+        <div class="muted t-sm"><strong>Evidencia:</strong> {{ c.finding.evidence }}</div>
       } @else {
-        @if (c.observed) {<div class="u-fs-md u-c-text-2 u-mb-4"><strong>Observado:</strong> {{ c.observed }}</div>}
-        @if (c.color; as cc) {<div class="evcolor u-fs-sm u-c-text-2 u-mb-4">{{ cc.line1 }}<br>{{ cc.line2 }}</div>}
-        @if (c.indicio) {<div class="u-fs-md u-fwt-600 u-c-text-2 u-mb-4">{{ c.indicio }}</div>}
-        <ul class="muted ul-ind u-fs-sm u-m-0">@for (r of c.reasons; track $index) {<li>{{ r }}</li>}</ul>
+        @if (c.observed) {<div class="t-md c-text-2 mb-xs"><strong>Observado:</strong> {{ c.observed }}</div>}
+        @if (c.color; as cc) {<div class="evcolor t-sm c-text-2 mb-xs">{{ cc.line1 }}<br>{{ cc.line2 }}</div>}
+        @if (c.indicio) {<div class="t-md fw-6 c-text-2 mb-xs">{{ c.indicio }}</div>}
+        <ul class="muted ul-ind t-sm m-0">@for (r of c.reasons; track $index) {<li>{{ r }}</li>}</ul>
       }
     </ng-template>
     @for (c of cards(); track $index) {
       @if (c.na) {
-        <div class="card u-mb-10"><h3 class="u-m-0">{{ c.title }}</h3><div class="muted u-fs-sm u-mt-6">No disponible</div></div>
+        <div class="card mb-md"><h3 class="m-0">{{ c.title }}</h3><div class="muted t-sm mt-xs">No disponible</div></div>
       } @else if (c.collapsed) {
-        <details class="card evcard u-mb-10"><summary><span class="evhead"><h3 class="u-m-0">{{ c.title }}</h3><app-verdict [verdict]="c.verdict" /></span><span class="muted evmsg">{{ c.summary }}</span></summary><div class="u-mt-8"><span class="pill pill-scope">{{ c.scope }}</span></div><div class="u-mt-8"><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /></div><div class="muted u-fs-xs u-mt-6">{{ c.foot }}</div></details>
+        <details class="card evcard mb-md"><summary><span class="evhead"><h3 class="m-0">{{ c.title }}</h3><app-verdict [verdict]="c.verdict" /></span><span class="muted evmsg">{{ c.summary }}</span></summary><div class="mt-sm"><span class="pill pill-scope">{{ c.scope }}</span></div><div class="mt-sm"><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /></div><div class="muted t-xs mt-xs">{{ c.foot }}</div></details>
       } @else {
-        <div class="card u-mb-10"><div class="u-d-flex u-jc-space-between u-ai-center u-gap-8 u-mb-6"><h3 class="u-m-0">{{ c.title }}</h3><span><app-verdict [verdict]="c.verdict" />&ngsp;<span class="pill pill-scope">{{ c.scope }}</span></span></div><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /><div class="muted u-fs-xs u-mt-6">{{ c.foot }}</div></div>
+        <div class="card mb-md"><div class="split-center mb-xs"><h3 class="m-0">{{ c.title }}</h3><span><app-verdict [verdict]="c.verdict" />&ngsp;<span class="pill pill-scope">{{ c.scope }}</span></span></div><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /><div class="muted t-xs mt-xs">{{ c.foot }}</div></div>
       }
     }
   `,

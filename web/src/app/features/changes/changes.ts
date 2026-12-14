@@ -31,7 +31,6 @@ const isObj = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.i
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** A count as legacy concatenated it; anything that is not a number is unavailable, never "NaN"/"null". */
 const n = (v: unknown) => fin(v) ? String(v) : '—';
-const signed = (v: unknown) => fin(v) ? (v > 0 ? '+' + v : String(v)) : '—';
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 /** An instant in the owner's own time: "hoy 15:05", "ayer 22:10", "3 oct 09:30" (with the year when it is not this one). */
 export const fmtWhen = (iso: unknown) => {
@@ -102,7 +101,7 @@ function evaluationsView(d: Rec) {
 type Row = { label: string; value: string; pill?: string };
 /** The activity card: context for the evaluations above, not more insights (what an evaluation states is not repeated). */
 function activityView(d: Rec, catalog: Course[]) {
-  const c: Rec = isObj(d['chess']) ? d['chess'] : {}, l: Rec = isObj(d['languages']) ? d['languages'] : {}, s: Rec = isObj(d['streak']) ? d['streak'] : {};
+  const c: Rec = isObj(d['chess']) ? d['chess'] : {}, l: Rec = isObj(d['languages']) ? d['languages'] : {};
   const xp = l['xpGained'];
   // a course outside the catalogue (Duolingo's own chess course, CHESS_CH) says nothing here: show names, never raw ids
   const courseName = (id: unknown) => { const x = catalog.find((k) => k.courseId === id); return x ? String(x.title || id) : null; };
@@ -119,11 +118,6 @@ function activityView(d: Rec, catalog: Course[]) {
       { label: 'Sesiones completadas', value: n(l['sessionsCount']) },
       { label: 'Tiempo invertido', value: fin(l['totalSessionMinutes']) ? l['totalSessionMinutes'] + ' min' : '—' },
       ...(courseText ? [{ label: 'Curso activo', value: courseText }] : [])] },
-    { title: 'Racha', rows: [
-      { label: 'Racha actual', value: '🔥 ' + n(s['currentStreak']) },
-      { label: 'Racha anterior', value: n(s['baselineStreak']) },
-      { label: 'Cambio en la racha', value: signed(s['streakDelta']) },
-      { label: 'Estado', value: typeof s['status'] === 'string' ? s['status'] : '—', pill: s['status'] === 'active' ? 'pill pill-win' : 'pill pill-loss' }] },
   ];
   return blocks;
 }
@@ -151,32 +145,32 @@ function bodyView(b: Body, w: Win) {
   template: `
     @let v = view();
     <section id="changesTab">
-      <div class="u-mb-16" id="changesHeader">@if (v) {
-        <div class="hero-card u-mb-12">
-          <div class="u-d-flex u-jc-space-between u-ai-center u-wrap-wrap u-gap-8">
+      <div class="mb-lg" id="changesHeader">@if (v) {
+        <div class="hero-card mb-md">
+          <div class="split-center">
             <div>
               <h1>¿Qué ha cambiado?</h1>
-              <div class="muted u-fs-sm u-mt-2">{{ v.header.sub }}</div>
+              <div class="muted t-sm mt-xs">{{ v.header.sub }}</div>
             </div>
             @if (v.header.canMark) {<button type="button" class="btn btn-p" id="btnMarkSeen" [disabled]="saving()" (click)="markSeen()">{{ markFailed() ? 'No se pudo guardar; reintenta' : 'Marcar como visto' }}</button>}
           </div>
-          @if (v.header.canMark) {<div class="muted u-fs-xs u-mt-6">Marcar como visto fija este momento como el punto de partida de la próxima comparación.</div>}
-          @if (v.header.markNote) {<div class="muted u-fs-xs u-mt-6">Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.</div>}
-          <app-segmented class="u-d-block u-mt-12" label="Periodo" [options]="windows" [value]="v.header.value" (picked)="choose($event)" />
+          @if (v.header.canMark) {<div class="muted t-xs mt-xs">Marcar como visto fija este momento como el punto de partida de la próxima comparación.</div>}
+          @if (v.header.markNote) {<div class="muted t-xs mt-xs">Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.</div>}
+          <app-segmented class="block mt-md" label="Periodo" [options]="windows" [value]="v.header.value" (picked)="choose($event)" />
         </div>
       }</div>
       @if (v?.header?.history) {<app-trajectory /><app-games-change [until]="nowIso" />} @else {
       @let b = v?.body;
       @if (b?.empty || retrying()) {<app-error-block id="changesEmpty" [message]="errorText()" [loading]="retrying()" [again]="retried()" (retry)="retry()" />}
-      <div class="u-mb-16" id="changesFindings">@if (b?.findings; as f) {
+      <div class="mb-lg" id="changesFindings">@if (b?.findings; as f) {
         @if (f === 'na') {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Evaluaciones' }" />} @else {
-          <h2 class="u-m-18-0-10">{{ f.head }}</h2>
-          @if (f.legend) {<div class="muted u-fs-sm u-mb-10">Qué se observó, con qué criterio y qué no se puede afirmar todavía.</div>}
+          <h2 class="mt-lg mb-md">{{ f.head }}</h2>
+          @if (f.legend) {<div class="muted t-sm mb-md">Qué se observó, con qué criterio y qué no se puede afirmar todavía.</div>}
           @if (f.evalsNa) {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Evaluaciones' }" />}
           @if (f.evals.length) {<m-evaluation-cards [evaluations]="f.evals" [findingFor]="f.findingFor" [win]="f.win" />}
           @for (e of f.events; track $index) {
             @if ('na' in e) {<ng-container *ngTemplateOutlet="na; context: { $implicit: e.title }" />} @else {
-              <div class="card u-mb-10"><div class="u-d-flex u-jc-space-between u-ai-center u-mb-6"><h3 class="u-m-0">{{ e.title }}</h3><span><span class="pill pill-win">EVENTO</span>&ngsp;<span class="pill pill-scope">{{ e.category }}</span></span></div><div class="u-fs-md u-fwt-600 u-c-text-2 u-mb-6">{{ e.claim }}</div><div class="muted u-fs-sm"><strong>Evidencia:</strong> {{ e.evidence }}</div></div>
+              <div class="card mb-md"><div class="split-center mb-xs"><h3 class="m-0">{{ e.title }}</h3><span><span class="pill pill-win">EVENTO</span>&ngsp;<span class="pill pill-scope">{{ e.category }}</span></span></div><div class="t-md fw-6 c-text-2 mb-xs">{{ e.claim }}</div><div class="muted t-sm"><strong>Evidencia:</strong> {{ e.evidence }}</div></div>
             }
           }
           @if (f.findingsNa) {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Hallazgos' }" />}
@@ -185,11 +179,11 @@ function bodyView(b: Body, w: Win) {
       @if (v?.win; as w) {<app-games-change [since]="w.since" [until]="w.until" />}
       <div id="changesActivity">@if (b?.activity; as a) {
         <app-section title="Actividad en la ventana" [open]="false">
-          @if (a === 'na') {<div class="muted u-fs-sm">No disponible</div>} @else {
-            <div class="muted u-fs-sm u-mb-10">Datos que contextualizan las evaluaciones.</div>
+          @if (a === 'na') {<div class="muted t-sm">No disponible</div>} @else {
+            <div class="muted t-sm mb-md">Datos que contextualizan las evaluaciones.</div>
             <div class="grid-auto-240">
               @for (k of a; track k.title) {
-                <div><div class="muted u-fs-xs u-ls-p05em u-tt-uppercase u-mb-4">{{ k.title }}</div>
+                <div><div class="muted t-cap mb-xs">{{ k.title }}</div>
                   @for (r of k.rows; track r.label) {
                     <div class="row"><span class="muted">{{ r.label }}</span>@if (r.pill) {<span [class]="r.pill">{{ r.value }}</span>} @else {<b>{{ r.value }}</b>}</div>
                   }
@@ -199,11 +193,11 @@ function bodyView(b: Body, w: Win) {
           }
         </app-section>
       } @else if (b?.quiet) {
-        <app-section title="Actividad en la ventana" [open]="false"><div class="muted u-fs-sm">{{ b!.quiet }}</div></app-section>
+        <app-section title="Actividad en la ventana" [open]="false"><div class="muted t-sm">{{ b!.quiet }}</div></app-section>
       }</div>
       }
     </section>
-    <ng-template #na let-title><div class="card u-mb-10"><h3 class="u-m-0">{{ title }}</h3><div class="muted u-fs-sm u-mt-6">No disponible</div></div></ng-template>
+    <ng-template #na let-title><div class="card mb-md"><h3 class="m-0">{{ title }}</h3><div class="muted t-sm mt-xs">No disponible</div></div></ng-template>
   `,
 })
 export class Changes {

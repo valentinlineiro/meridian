@@ -66,7 +66,7 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
       }
     </div>
     @if (!m.compact()) {
-      <div class="filters u-d-flex" id="matchFilters">
+      <div class="filters" id="matchFilters">
         <input id="q" aria-label="Buscar rival" placeholder="Buscar rival" [value]="f.q" (input)="m.onSearch(val($event))">
         <select id="fOpp" aria-label="Rival" (change)="m.setFilter('opp', val($event))"><option value="" [selected]="f.opp === ''">Rival: Todos</option><option value="bot" [selected]="f.opp === 'bot'">Bots: Todos</option>
           @for (s of segments; track s[0]) { <option [value]="'seg:' + s[0]" [selected]="f.opp === 'seg:' + s[0]">{{ s[1] }}</option> }</select>
@@ -90,7 +90,7 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
           <tr role="row" [class.gamerow]="!!r.id" [attr.data-umami-event]="r.id ? 'chess-game-open' : null" [attr.title]="r.id ? 'Ver partida' : null" (click)="r.id && m.open(r.id)">
             <td role="cell" data-l="Fecha" [attr.title]="r.fullDate">{{ r.date }}</td>
             <td role="cell" data-l="Rival">@if (r.id) {<button type="button" class="rowbtn" [attr.aria-label]="(r.named ? 'Ver partida vs ' + r.opp : 'Ver partida') + ', ' + r.date" (click)="$event.stopPropagation(); m.open(r.id)">{{ r.opp }}</button><span class="chev" aria-hidden="true">›</span>} @else {{{ r.opp }}}@if (r.seg) {<span class="pill pill-sub">{{ r.seg }}</span>}</td>
-            <td role="cell" data-l="Tipo"><span class="pill" [style.border-color]="r.pvp ? 'var(--info)' : null" [style.color]="r.pvp ? 'var(--link)' : null">{{ r.type }}</span>@if (r.opening) {<span class="pill pill-sub">{{ r.opening }}</span>}@if (r.phase) {<span class="pill pill-sub">{{ r.phase }}</span>}</td>
+            <td role="cell" data-l="Tipo"><span class="pill" [class.pill-info]="r.pvp">{{ r.type }}</span>@if (r.opening) {<span class="pill pill-sub">{{ r.opening }}</span>}@if (r.phase) {<span class="pill pill-sub">{{ r.phase }}</span>}</td>
             @if (showElo()) {<td role="cell" data-l="ELO">{{ r.elo }}</td>}
             <td role="cell" data-l="Color">{{ r.color }}</td>
             <td role="cell" data-l="Resultado"><span [class]="r.res.cls">{{ r.res.label }}</span></td>
@@ -100,12 +100,12 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
         }
       </tbody></table>
     @if (m.failed()) { <app-error-block id="empty" role="status" message="No pudimos cargar las partidas." [loading]="m.loading()" (retry)="m.retry()" /> }
-    @else if (empty(); as e) { <div id="empty" class="empty u-d-block">{{ e }}@if (hasFilters()) { <button class="btn btn-g" type="button" (click)="clear()">Limpiar filtros</button> }</div> }
+    @else if (empty(); as e) { <div id="empty" class="empty">{{ e }}@if (hasFilters()) { <button class="btn btn-g" type="button" (click)="clear()">Limpiar filtros</button> }</div> }
     @if (!m.compact()) {
-      <div class="pager u-d-flex" id="matchPager"><button class="btn btn-g" type="button" id="prev" [disabled]="m.failed() || m.offset() === 0" (click)="m.page(-1)">‹ Anterior</button><span class="muted" id="mc" role="status" aria-live="polite">{{ counter() }}</span><button class="btn btn-g" type="button" id="next" [disabled]="m.failed() || m.offset() + m.pageSize() >= m.total()" (click)="m.page(1)">Siguiente ›</button></div>
+      <div class="pager" id="matchPager"><button class="btn btn-g" type="button" id="prev" [disabled]="m.failed() || m.offset() === 0" (click)="m.page(-1)">‹ Anterior</button><span class="muted" id="mc" role="status" aria-live="polite">{{ counter() }}</span><button class="btn btn-g" type="button" id="next" [disabled]="m.failed() || m.offset() + m.pageSize() >= m.total()" (click)="m.page(1)">Siguiente ›</button></div>
     } @else {
-      <button class="btn btn-g u-mt-10" type="button" id="btnAllMatches" (click)="expand()">Ver todas y filtrar</button>
-      <a class="btn btn-g u-mt-10" href="/api/export/matches.csv" data-umami-event="chess-export-csv" download>Exportar CSV</a>
+      <button class="btn btn-g mt-md" type="button" id="btnAllMatches" (click)="expand()">Ver todas y filtrar</button>
+      <a class="btn btn-g mt-md" href="/api/export/matches.csv" data-umami-event="chess-export-csv" download>Exportar CSV</a>
     }
   `,
 })

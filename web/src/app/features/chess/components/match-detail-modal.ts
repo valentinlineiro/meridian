@@ -33,19 +33,19 @@ const MISSING = 'Esta partida no tiene jugadas guardadas.';
           <div id="gErr" class="muted" role="status">{{ error() }}@if (showRetry()) {<app-error-block message="No pudimos cargar la partida." [loading]="loading()" [again]="retried()" (retry)="retry()" />}</div>
           @if (game(); as g) {
             @let n = ply();
-            <div class="u-d-block" id="gBody">
+            <div id="gBody">
               <div class="gamegrid">
                 <div class="gamestage"><m-chess-board id="gBoard" [fen]="n ? g.plies[n - 1].fen : g.startFen" [flip]="g.userColor === 'black'" [prevFen]="n ? (n > 1 ? g.plies[n - 2].fen : g.startFen) : null" [caption]="n ? 'tras la jugada ' + n + ', ' + g.plies[n - 1].san : 'inicial'" />
                   <div class="gamectl"><button class="btn btn-g" id="gPrev" type="button" [disabled]="n === 0" (click)="step(-1)" aria-label="Jugada anterior">‹</button><span class="muted" id="gPos" role="status" aria-live="polite">{{ n ? 'Jugada ' + n + ' de ' + g.plies.length + ': ' + g.plies[n - 1].san : 'Posición inicial' }}</span><button class="btn btn-g" id="gNext" type="button" [disabled]="n === g.plies.length" (click)="step(1)" aria-label="Jugada siguiente">›</button></div>
                 </div>
                 <div class="gameside">
-                  <div id="gMissed" class="muted u-mt-8">@for (k of g.missedPlies ?? []; track k) {<div><button type="button" class="linkbtn" (click)="go($event, k - 1)">Jugada {{ k }} ({{ g.plies[k - 1]?.san ?? '' }}): el rival tenía mate en 1 y lo jugó</button></div>}</div>
-                  <div id="gErrors" class="muted u-mt-8">
+                  <div id="gMissed" class="muted mt-sm">@for (k of g.missedPlies ?? []; track k) {<div><button type="button" class="linkbtn" (click)="go($event, k - 1)">Jugada {{ k }} ({{ g.plies[k - 1]?.san ?? '' }}): el rival tenía mate en 1 y lo jugó</button></div>}</div>
+                  <div id="gErrors" class="muted mt-sm">
                 @if (g.engineSummary; as sm) {<div>Según el motor: {{ sm.serious }} {{ noun(sm.serious, 'error grave', 'errores graves') }} en {{ sm.moves }} {{ noun(sm.moves, 'jugada tuya', 'jugadas tuyas') }}{{ sm.acpl === null || sm.acpl === undefined ? '' : ' · pérdida media ' + pawns(sm.acpl) + ' peones por jugada' }}{{ g.engineWorst?.length && sm.serious > g.engineWorst!.length ? (g.engineWorst!.length === 1 ? ' · se muestra la peor' : ' · se muestran las ' + g.engineWorst!.length + ' peores') : '' }}</div>}
                 @for (x of g.engineWorst ?? []; track x.ply) {<div><button type="button" class="linkbtn" (click)="go($event, x.ply - 1)">Jugada {{ x.ply }} ({{ g.plies[x.ply - 1]?.san ?? '' }}): pierdes {{ pawns(x.loss) }} peones; el motor prefería {{ x.bestSan || x.best }}</button></div>}
               </div>
                   <div id="gMoves" class="moves">@for (p of g.plies; track $index; let i = $index) {@if (i % 2 === 0) {<span class="muted">{{ i / 2 + 1 }}.</span>{{ ' ' }}}<button type="button" class="gm" [class.on]="i + 1 === n" [class.err]="worst(g).has(i + 1)" [attr.aria-current]="i + 1 === n ? 'step' : null" [attr.aria-label]="'Jugada ' + (i + 1) + ', ' + p.san + (worst(g).has(i + 1) ? ', error grave' : '')" (click)="go($event, i + 1)">{{ p.san }}</button>{{ ' ' }}}</div>
-                  <div class="u-mt-8"><a class="btn btn-g" id="gPgn" download [href]="'/api/me/matches/' + enc(id) + '/game.pgn'">Descargar PGN</a></div>
+                  <div class="mt-sm"><a class="btn btn-g" id="gPgn" download [href]="'/api/me/matches/' + enc(id) + '/game.pgn'">Descargar PGN</a></div>
                 </div>
               </div>
             </div>

@@ -1,148 +1,21 @@
-<!-- Port of <section id="chessTab"> (src/frontend.ts:142–288). -->
-@let h = hero();
-@let x = v();
 <section id="chessTab">
   @if (isGames()) {
   <h1 class="sr-only">Partidas · Ajedrez</h1>
   <a id="chessGamesBack" routerLink="/chess" class="muted gr-back">← Ajedrez</a>
-  <div class="card u-mt-12" id="chessPatternsCard"><app-review-suggestion [profile]="profile()" [loading]="profileLoading()" (retry)="retryProfile()" /></div>
-  <div class="card u-mt-14" id="allMatchesCard" #allMatches>
-    <app-matches-table [openings]="d()?.op ?? null" />
+  <div class="card mt-md" id="chessPatternsCard"><app-review-suggestion [profile]="profile()" [loading]="profileLoading()" (retry)="retryProfile()" /></div>
+  <div class="card mt-md" id="allMatchesCard" #allMatches>
+    <app-matches-table [openings]="openings()" />
   </div>
   } @else {
   <h1 class="sr-only">Ajedrez</h1>
   <app-chess-periods />
-  <a class="hc card u-mt-12" id="chessGamesLink" routerLink="/chess/partidas" data-umami-event="chess-games-open">
+  <a class="hc card mt-md" id="chessGamesLink" routerLink="/chess/partidas" data-umami-event="chess-games-open">
     <div class="hc-h"><b>Partidas</b></div>
     <p class="muted hc-sub">Revisar partidas, filtrar y exportar CSV</p>
   </a>
-  <app-section sectionId="chessEngineProfileDetails" title="Tu perfil de jugador" event="chess-profile" [open]="false" #engineDetails>
+  <app-section sectionId="chessEngineProfileDetails" title="Tu perfil de jugador" event="chess-profile" [open]="false" (toggled)="onProfileToggle($event)" #engineDetails>
     <div id="chessEngineProfileContent"><app-engine-profile [profile]="profile()" [cut]="cut()" [loading]="profileLoading()" (cutChange)="setCut($event)" (retry)="retryProfile()" /></div>
   </app-section>
-  @if (legacy) {
-  <div id="chessLegacy" hidden>
-  @if (loadingFirst()) {
-    <span class="sr-only" role="status">Cargando tu ajedrez</span>
-    <div class="hero-card" aria-hidden="true"><i class="sk sk-t"></i><i class="sk sk-n"></i><i class="sk"></i></div>
-    @if (slow()) { <p class="muted u-mt-12" aria-hidden="true">Cargando tu ajedrez…</p> }
-  } @else {
-  <div class="hero-card" id="chessHero">
-    <div class="u-d-flex u-jc-space-between u-ai-flex-start u-wrap-wrap u-gap-12">
-      <div>
-        <div class="muted u-fs-xs u-tt-uppercase u-ls-p05em">Ajedrez · Nivel actual</div>
-        <div class="u-d-flex u-ai-baseline u-gap-8 u-mt-2">
-          <span id="chessHeroElo" class="hc-big">{{ h.elo }}</span>
-          <span id="chessHeroEloSub" class="muted u-fs-sm">{{ h.sub }}</span>
-        </div>
-      </div>
-      <span class="u-fs-sm u-fwt-600" id="chessHeroStreak" [class]="h.pill">{{ h.streak }}</span>
-    </div>
-    <div class="u-mt-14">
-      <div class="u-d-flex u-jc-space-between u-ai-baseline u-wrap-wrap u-gap-12 u-mb-6">
-        <span class="hero-wr" id="chessHeroWrLabel">{{ h.wr }}</span>
-        <span id="chessHeroDistMeta" class="muted u-fs-xs">{{ h.distMeta }}</span>
-      </div>
-      <div class="distribution-bar" id="chessHeroDist" aria-hidden="true">
-        @if (h.dist; as b) {
-          <i class="bar-win" [style.width.%]="b.wP" [title]="'Victorias: ' + b.w"></i>
-          <i class="bar-loss" [style.width.%]="b.lP" [title]="'Derrotas: ' + b.l"></i>
-          <i class="bar-draw" [style.width.%]="b.dP" [title]="'Tablas: ' + b.d"></i>
-        }
-      </div>
-    </div>
-  </div>
-  }
-  <div id="chessError">
-    @if (failed() || (retried() && data.isLoading())) {
-      <app-error-block [message]="failMessage()" [loading]="data.isLoading()" [again]="retried()" (retry)="retryPage()" />
-    }
-  </div>
-  @if (!failed()) {
-  <app-section sectionId="cg-stats" title="Estadísticas" [open]="false" #cgStats>
-  <div class="muted u-mb-8" id="chessScope">
-    <div id="chessHeroMeta">{{ h.meta }}</div><div id="chessHeroGames">{{ h.games }}</div><div id="chessHeroHist">{{ h.hist }}</div>
-  </div>
-  <section class="kpis" id="kpis">
-    @if (x) { @for (k of x.kpis; track k.label) { <m-kpi [label]="k.label" [value]="k.value" [sub]="k.sub" /> } }
-  </section>
-  <div class="card u-mt-12" id="evoCard"><h2>Evolución · ELO</h2><div class="muted u-fs-xs">ELO observado en sincronizaciones</div>
-    <div id="evo">@if (x) {@if (x.evo; as e) {<m-sparkline [points]="e.points" />} @else {<div class="muted">No disponible</div>}}</div>
-    <div class="muted u-mt-6" id="evoNote">{{ x?.evo?.note }}</div></div>
-  <div class="card u-mt-12" id="formCard"><h2>Forma actual</h2>
-    <div class="u-d-flex u-gap-6 u-ai-center u-wrap-wrap u-mb-10">
-      <app-segmented label="Últimas partidas" caption="Últimas" idPrefix="b" [options]="recentOptions" [value]="'' + (recentN() ?? 50)" (picked)="setRecent(+$event)" />
-      <span class="muted u-ml-6" id="formMeta"></span></div>
-    <div id="form">
-      @let f = form();
-      @if (formFailed()) {
-        <app-error-block role="status" [message]="formMessage()" [loading]="recentLoading()" (retry)="retryForm()" />
-      }
-      @if (formShort(); as short) {
-        <p>{{ short }}</p>
-      }
-      @if (f) {
-        <div class="form-split">
-          <div>
-            <div class="muted u-fs-xs u-ls-p04em u-tt-uppercase">{{ f.now.head }}</div>
-            <div class="u-fwt-700">{{ f.now.wr }}</div>
-            <div class="muted">{{ f.now.detail }}</div>
-          </div>
-          <div>
-            <div class="muted u-fs-xs u-ls-p04em u-tt-uppercase">{{ f.before.head }}</div>
-            <div class="u-fwt-700">{{ f.before.wr }}</div>
-            <div class="muted">{{ f.before.detail }}</div>
-          </div>
-        </div>
-        @if (f.verdict) {
-          <p class="form-verdict" id="formVerdict">{{ f.verdict }}</p>
-          <details class="u-mt-4"><summary class="dsum">Detalle del intervalo</summary><div class="muted u-mt-6" id="formDelta">{{ f.delta }}</div></details>
-        }
-      }
-    </div>
-    <div class="muted u-mt-10" id="streak">@if (x) {@if (x.streakNow) {<b>{{ x.streakNow }}</b> · }{{ x.streakBest }}}</div>
-  </div>
-
-  <app-section sectionId="cg-comp" title="Comparativa por color y oponente" [open]="false" #cgComp>
-    <div class="grid2">
-      <div class="card" id="colCard"><h2>Rendimiento por color</h2><div id="colDiff" class="muted u-mb-8">{{ x?.colDiff }}</div>
-        <div id="col">@if (x) {@if (x.col; as g) {<m-compare [groups]="g" [total]="x.total" />} @else {<div class="muted">No disponible</div>}}</div></div>
-      <div class="card" id="oppCard"><h2>Oponentes por familia</h2><div class="muted u-fs-xs u-mb-6">Las diferencias por familia de oponente no aíslan la dificultad del rival.</div><div id="oppMacro" class="muted u-mb-8">{{ x?.oppMacro }}</div>
-        <div id="opp">@if (x) {@if (x.opp; as g) {<m-compare [groups]="g" [total]="x.total" />} @else {<div class="muted">No disponible</div>}}</div></div>
-    </div>
-  </app-section>
-
-  <app-section sectionId="cg-open" title="Repertorio de aperturas y fases" [open]="false" #cgOpen>
-    <app-openings [openings]="x ? d()!.op : undefined" [phases]="x ? d()!.ph : undefined" [matesStats]="x ? d()!.mt : undefined" [threatStats]="x ? d()!.th : undefined" [total]="x?.total ?? 1" [retrying]="retrying()" (retry)="retryBlock($event)" />
-  </app-section>
-
-  <app-section sectionId="cg-evo" title="Evolución y detalle" [open]="false" #cgEvo>
-    <div class="card" id="resCard"><h2>Resultados</h2>
-        <div id="res">@if (x) {@if (x.counts; as c) {<m-donut [wins]="c.w" [losses]="c.l" [draws]="c.d" />} @else {<div class="muted">—</div>}}</div>
-        <div class="muted u-mt-8" id="lossContext">{{ x?.res?.na }}@if (x?.res?.loss?.length) {Derrotas: @for (i of x!.res.loss; track i.end; let last = $last) {<button type="button" class="linkbtn" (click)="showEnding(i.result, i.end)">{{ i.t }}</button>@if (!last) { · }}}</div><div class="muted u-mt-4" id="lossRateNote">{{ x?.res?.rate }}</div><div class="muted u-mt-4" id="drawContext">@if (x?.res?.draw?.length) {Tablas: @for (i of x!.res.draw; track i.end; let last = $last) {<button type="button" class="linkbtn" (click)="showEnding(i.result, i.end)">{{ i.t }}</button>@if (!last) { · }}}</div></div>
-    <details id="eloDetails" class="card u-mt-12">
-      <summary class="dsum">ELO del rival <span id="eloSummaryMeta" class="muted u-fwt-400 u-tt-none">{{ x?.elo?.meta }}</span></summary>
-      <div class="u-mt-12" id="eloCard">
-        <div id="elo">@if (x) {@if (x.elo; as e) {
-          <div class="u-d-flex u-gap-12 u-wrap-wrap u-ai-baseline"><span class="u-fs-h u-fwt-700">{{ e.known }} <span class="muted u-fs-md u-fwt-400">con ELO</span></span><span class="muted">{{ e.share }}</span></div>
-          <div class="hist">@for (b of e.hist; track b.k) {<div class="hist-row"><span>{{ b.k }}</span><div class="bar"><i class="hist-fill" [style.width]="b.w"></i></div><span class="hist-n">{{ b.v }}</span></div>}</div>
-        } @else {<div class="muted">No disponible</div>}}</div>
-        <div class="muted u-mt-6" id="eloNote">{{ x?.elo?.note }}</div>
-      </div>
-    </details>
-  </app-section>
-
-  <details class="methodology-disclosure u-mt-16 u-mb-16" id="chessMethodology">
-    <summary class="dsum">¿Cómo sabemos esto?</summary>
-    <div class="prose-sm">
-      <p class="u-m-6-0"><b>Victoria, derrota o tablas:</b> cada partida se clasifica con el resultado que da Duolingo, y la causa del final (jaque mate, abandono, tiempo, ahogado, repetición, material insuficiente, regla de las 50 jugadas) es siempre una de esas.</p>
-      <p class="u-m-6-0"><b>Bots y personas:</b> los rivales se separan por su identificador (bots como Neural o Stockfish, o jugadores reales). Cuando hay pocas partidas, como contra personas, se dice cuántas son para no sacar conclusiones con prisa.</p>
-      <p class="u-m-6-0"><b>Tu ELO y las fechas:</b> el ELO es el que Duolingo mostraba cada vez que sincronizamos, no uno calculado aquí. Las fechas son las de la partida o, si falta, la de la primera vez que la vimos.</p>
-    </div>
-  </details>
-  </app-section>
-  }
-  </div>
-  }
   }
 </section>
 <app-match-detail-modal />
