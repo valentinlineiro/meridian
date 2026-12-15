@@ -2,10 +2,6 @@
   @if (game(); as g) {
     <a routerLink="/games" class="muted gr-back">← Todos los juegos</a>
     <h1 class="page-title mt-xs">{{ gameName(g) }}</h1>
-    @if (summary() !== undefined) {
-      <button id="gameRegisterOpen" type="button" class="btn btn-p" (click)="regG.open(g)">Registrar {{ gameName(g) }}</button>
-      <app-games-register #regG [day]="dayGames()" (saved)="saved($event)" (reread)="data.reload()" />
-    }
     @if (summary() === null) {
       <app-error-block message="No pudimos cargar tus juegos." [loading]="data.isLoading()" (retry)="data.reload()" />
     } @else if (summary(); as s) {
@@ -17,35 +13,23 @@
       }
     }
   } @else {
-  <h1 class="page-title">Games</h1>
-  @if (summary() === null) { <app-error-block message="No pudimos cargar tus juegos." [loading]="data.isLoading()" (retry)="data.reload()" /> }
-  @let h = hero();
-  <div class="hero-card gh" id="gamesHero">
-    <div class="split-center">
-      <div class="gh-head"><h2 id="gamesHeroToday">{{ todayTitle() }}</h2>@if (h.since) {<span id="gamesHeroSince" class="pill">{{ h.since }}</span>}</div>
-      @if (summary() !== undefined) {
-        <div class="gh-actions">
-          <button id="gamesRegisterOpen" type="button" [class]="'btn ' + (noneDone() ? 'btn-p' : 'btn-g')" (click)="reg.open()">{{ allDone() ? 'Editar resultados' : 'Registrar resultados' }}</button>
-          @if (draftWaiting()) { <button id="gamesDraftResume" type="button" class="btn btn-g" (click)="draftWaiting.set(false); reg.open()">Continuar borrador</button> }
-        </div>
+    <h1 class="page-title">Games</h1>
+    @if (summary() === null) { <app-error-block message="No pudimos cargar tus juegos." [loading]="data.isLoading()" (retry)="data.reload()" /> }
+    <app-segmented groupId="gamesRange" label="Periodo de análisis" caption="Periodo" idPrefix="gr-" event="games-period" [options]="ranges" [value]="range()" (picked)="pickRange($event)" />
+    <div id="gamesNow" class="gcs mt-md">
+      @for (r of rows(); track r.k) {
+        <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n < 3" [routerLink]="['/games', r.k]">
+          <span class="gc-name">
+            <b>{{ r.name }}</b>
+            <app-verdict [verdict]="r.verdict" />
+          </span>
+          <span class="gc-n">
+            <span class="gc-stat">{{ r.big }}</span>
+            <span class="gc-cap muted">{{ r.cap }}</span>
+          </span>
+          @if (r.n >= 3) { <app-result-bars [data]="r.bars" /> }
+        </a>
       }
     </div>
-    @if (summary() === undefined) { <p class="muted mt-sm" role="status">Cargando tus juegos…</p> }
-    <div id="gamesNote" role="status">{{ saveNote() || note() }}</div>
-    <app-games-register #reg [day]="dayGames()" (saved)="saved($event)" (reread)="data.reload()" />
-  </div>
-  <app-segmented groupId="gamesRange" label="Periodo de análisis" caption="Periodo" idPrefix="gr-" event="games-period" [options]="ranges" [value]="range()" (picked)="pickRange($event)" />
-  <div id="gamesNow" class="gcs mt-md">
-    @for (r of rows(); track r.k) {
-      <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n < 3" [routerLink]="['/games', r.k]">
-        <span class="gc-name"><b>{{ r.name }}</b></span>
-        <span class="gc-n"><span class="gc-big">{{ r.big }}</span><span class="gc-cap muted">{{ r.cap }}</span></span>
-        @if (r.n >= 3) { <app-result-bars [data]="r.bars" /> }
-        @if (r.delta) { <span class="gc-delta muted">{{ r.delta }}</span> }
-        @if (r.beat) { <span class="gc-beat muted">{{ r.beat }}</span> }
-      </a>
-    }
-  </div>
-  <div class="gh-foot muted"><span id="gamesHeroDays">{{ h.days }}</span><span id="gamesHeroMeta">{{ h.meta }}</span><a id="gamesExport" data-umami-event="games-export" href="/api/me/linkedin-games/export.csv" download>Descargar CSV</a></div>
   }
 </section>

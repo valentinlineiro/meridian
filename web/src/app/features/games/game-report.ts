@@ -3,6 +3,7 @@ import { fmtDate } from '../../core/format';
 import { safe } from '../../core/guard';
 import { verdictFor } from '../../core/words';
 import { resultBars, ResultBars } from '../../shared/result-bars';
+import { VerdictPill } from '../../shared/verdict';
 import { fmtClock } from '../../core/format';
 import { diagnosisBlock, evidenceLines, evolutionFacts, extraLines, levelRows, normalRange, reportSentence, resultSplit, secondsWeeks, weekdayReport, weekdayWins, weeklyBeat, weeklyTimes } from './game-report.model';
 import { figures, formLines, interpretationLines, Range, RANGE_NAMES, Summary, trajectory } from './games.model';
@@ -16,7 +17,7 @@ type Wk = NonNullable<ReturnType<typeof weeklyTimes>>[number];
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-game-report',
-  imports: [ResultBars],
+  imports: [ResultBars, VerdictPill],
   templateUrl: './game-report.html',
 })
 export class GameReport {

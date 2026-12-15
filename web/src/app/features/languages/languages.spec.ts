@@ -150,20 +150,13 @@ describe('Languages', () => {
       await tick();
       await answer(langApi());
       expect(q('#langPartial')).toBeNull();
-      expect(text('langSummary')).not.toBe('No disponible');
+      expect(q('#langCoursesList')).not.toBeNull();
       http.verify();
     });
 
-
-
-
-
-
-
-
     it('shouldShowTheEmptyStateWhenThereIsNoLanguageDataAtAll', async () => {
       await open('/languages', { '/api/languages': NOT_FOUND, '/api/stats/lang': NOT_FOUND });
-      expect(text('langEmpty')).toBe('Aún no hay datos de Idiomas. Pulsa Sincronizar para traerlos.');
+      expect(text('langEmpty')).toBe('Aún no hay datos de Idiomas. Sincroniza desde Acciones para traerlos.');
       expect(q('#langContent')).toBeNull();
       http.verify();
     });
@@ -174,7 +167,7 @@ describe('Languages', () => {
       q('#langEmpty button')!.click();
       await tick();
       await answer(langApi());
-      expect(q('#langSummary')).not.toBeNull();
+      expect(q('#langCoursesList')).not.toBeNull();
       http.verify();
     });
 
@@ -182,10 +175,6 @@ describe('Languages', () => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-09T12:00:00Z') }); // "ayer" / "hace 2 días" are read against the clock: pinned, not the machine's
       const legacy = { createdAt: iso(DAY), totalXp: 1500, streak: 3, totals: { days: 3, activeDays: 2 }, summaries: [{ date: 1782345600 }, { date: nowSec() }], courseProgressIndex: [{ capturedAt: iso(2 * DAY) }] };
       await open('/languages', { '/api/languages': { courses: [] }, '/api/stats/lang': legacy });
-      expect(text('langAccountXp')).toBe('1500 XP'); // es-ES groups from five digits
-      expect(q('#langAccountStreak')).toBeNull();
-      expect(text('langAccountDays')).toBe('2 de 3 días');
-      expect(text('langAccountDaysSub')).toBe('con XP · registro desde 25 jun 2026');
       expect(text('langSyncMeta')).toBe(`Sincronizado ayer · Actividad hasta ${fmtDate(utcDay(0))} · Unidades leídas hace 2 días`);
       http.verify();
     });
@@ -209,19 +198,19 @@ describe('Languages', () => {
       expect(text('langDetailTitle')).toBe('Demo Beta');
       expect(q('#langDetailTitle svg.lg-globe')).not.toBeNull();
       expect(text('langDetailSub')).toBe('EN → XB');
-      expect(text('langDetailXpPill')).toBe('94.000 XP');
+      expect(q('#langDetailXpPill')).toBeNull();
       expect(text('langCefrBody')).toBe('Nivel A1 (1 sección)3 / 10 unidades');
       expect(text('langSectionsList')).toContain('SECCIÓN 1: A1.23 / 10 unidades');
       expect(text('langSectionsList')).toContain('Última observación: 2026-11-05');
       expect(text('langSectionsList')).not.toContain('ID de sección');
       expect(router.url).toBe('/languages/XB_EN');
-      expect(asked('/api/languages/courses/XB_EN')).toHaveLength(1); // the selected course's detail was read with the page, not again
+      expect(asked('/api/languages/courses/XB_EN')).toHaveLength(1);
 
       q('#btnBackToLanguages')!.click();
       await tick();
       expect(router.url).toBe('/languages');
       expect(q('#langDetailView')).toBeNull();
-      expect(q('#langSummary')).not.toBeNull();
+      expect(q('#langCoursesList')).not.toBeNull();
       http.verify();
     });
 
@@ -268,11 +257,10 @@ describe('Languages', () => {
     });
 
 
-    it('shouldLabelTheCefrCardAsCurricularUnitsNotProficiency', async () => { // tests/uxPhase0.test.ts
+    it('shouldShowTheCefrCardHeading', async () => {
       await open();
       await clickRow('XB_EN');
-      expect(text('langCefrCard')).toContain('Unidades curriculares por nivel CEFR');
-      expect(text('langCefrCard')).toMatch(/no constituye evaluación ni certificación/i);
+      expect(text('langCefrCard')).toContain('Nivel CEFR');
     });
 
 
@@ -304,13 +292,15 @@ describe('Languages', () => {
     const withCourses = (courses: unknown[]) => langApi({ '/api/languages/analytics': { ...analyticsBody(), curriculum: { totalCourses: 2, courses, recentDeltas: [] } } });
     const row = (id: string) => (q('#langRow-' + id)?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-    it('shouldListOneRowPerCourseWithLevelCompletenessAndXp', async () => {
+    it('shouldListOneRowPerCourseWithLevelAndUnitsWithoutXpOrPeriodSelector', async () => {
       await open('/languages', withCourses([cur('XB_EN', [['A1', 10, 10], ['A2', 5, 10]]), cur('XC_ES', [['A1', 5, 20]])]));
+      expect(q('#langPeriod')).toBeNull();
+      expect(q('#langSummary')).toBeNull();
       expect(row('XB_EN')).toContain('Demo Beta');
       expect(row('XB_EN')).toContain('Nivel A2');
       expect(row('XB_EN')).toContain('75,0 %');
       expect(row('XB_EN')).toContain('15 de 20 unidades');
-      expect(row('XB_EN')).toContain('94.000 XP');
+      expect(row('XB_EN')).not.toContain('XP');
     });
 
     it('shouldShowTheUnitsAndNoLevelWhenTheCourseHasNoLevel', async () => {
@@ -342,40 +332,14 @@ describe('Languages', () => {
       expect(asked('/api/languages/courses/XC_ES')).toHaveLength(0);
     });
 
-    it('shouldSummariseTheAccountXpOfThePeriodAndChangeThePeriodWithoutAskingAgain', async () => {
-      await open();
-      expect(text('langSummary')).toContain('Últimos 30 días, toda la cuenta: 5072 XP · 1 día con actividad');
-      q('#lp-7')!.click();
-      await tick();
-      expect(text('langSummary')).toContain('Últimos 7 días');
-      expect(asked('/api/languages/xp')).toHaveLength(1);
-    });
-
-    it('shouldSayNoDisponibleInsteadOfZeroWhenTheXpRequestFails', async () => {
-      await open('/languages', langApi({ '/api/languages/xp': FAIL }));
-      expect(text('langSummary')).toBe('No disponible');
-      expect(q('#langPartial')).not.toBeNull();
-    });
-
-    it('shouldSaySinActividadWhenTheXpRecordIsReallyEmpty', async () => {
-      await open('/languages', langApi({ '/api/languages/xp': { summaries: [] } }));
-      expect(text('langSummary')).toBe('Sin actividad registrada.');
-    });
-
-    it('shouldShowTheCourseXpAsDashWhenItIsNull', async () => {
-      await open('/languages', langApi({ '/api/languages': { ...langsBody(), courses: [{ ...XB, xp: null }, XC] } }));
-      expect(row('XB_EN')).toContain('— XP');
-    });
-
     it('shouldEscapeCourseTitles', async () => {
       await open('/languages', langApi({ '/api/languages': { ...langsBody(), courses: [{ ...XB, title: HOSTILE }, XC] } }));
       expect(q('#langCoursesList img')).toBeNull();
       expect(row('XB_EN')).toContain(HOSTILE);
     });
 
-    it('shouldTagThePeriodChooserAndEachRowForUmami', async () => {
+    it('shouldTagEachRowForUmami', async () => {
       await open();
-      expect(q('#lp-30')!.getAttribute('data-umami-event')).toBe('languages-period');
       expect(q('#langRow-XB_EN')!.getAttribute('data-umami-event')).toBe('languages-course-open');
     });
   });

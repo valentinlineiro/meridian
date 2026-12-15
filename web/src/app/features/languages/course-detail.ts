@@ -41,12 +41,10 @@ function sectionRows(sections: Section[]) {
             <div class="mt-xs muted" id="langDetailSub">{{ head()?.sub }}</div>
             @if (stale()) { <div class="mt-xs"><span class="pill pill-warn" id="langDetailStalePill">{{ stale() }}</span></div> }
           </div>
-          <span id="langDetailXpPill" class="pill t-lg fw-7">{{ head()?.xp }}</span>
         </div>
       </div>
       <div class="card lg-card" id="langCefrCard">
-        <h2 class="m-0 mb-xs">Unidades curriculares por nivel CEFR</h2>
-        <div class="mb-md lg-note">Mide unidades del árbol clasificadas por la fuente bajo cada nivel; no constituye evaluación ni certificación de competencia lingüística.</div>
+        <h2 class="m-0 mb-sm">Nivel CEFR</h2>
         <div id="langCefrBody">
           @let c = cefr();
           @if (typeof c === 'string') { <div class="muted">{{ c }}</div> }

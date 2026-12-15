@@ -3,21 +3,8 @@
 @let g = games();
 <section id="overviewTab">
   <div class="stub-head" id="overviewHero">
-    <div class="split-center">
-      <div>
-        <h1 class="page-title m-0">Hoy</h1>
-        <p class="muted t-sm m-0" id="overviewDate">{{ today() }}</p>
-      </div>
-      <div class="hc-act">
-        <button id="overviewGamesRegister" data-umami-event="overview-games-register" type="button" [disabled]="opening()"
-          [class]="'btn ' + (g && !g.registered ? 'btn-p' : 'btn-g')" (click)="openRegister()">{{ opening() ? 'Abriendo…' : g?.registered ? 'Editar Games de hoy' : 'Registrar Games' }}</button>
-        @if (stale()) {
-          <button id="overviewSyncBtn" type="button" class="btn btn-g mobile-only" [disabled]="sync.busy()" title="Sincroniza Ajedrez e Idiomas. Games es registro manual." (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
-        }
-      </div>
-    </div>
-    <p id="overviewGamesSaveNote" class="muted hc-sub m-0" role="status">{{ note() }}</p>
-    @if (sync.note(); as sn) { <p class="muted hc-sub m-0" role="status">{{ sn }}</p> }
+    <h1 class="page-title m-0">Hoy</h1>
+    <p class="muted t-sm m-0" id="overviewDate">{{ today() }}</p>
   </div>
 
   @if (failMessage(); as err) {
@@ -26,54 +13,79 @@
 
   <div class="hcs">
     @if (!c) {
-      <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Ajedrez</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i><i class="sk" aria-hidden="true"></i></div>
+      <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Ajedrez</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i></div>
     } @else {
-      <article class="hc card" id="overviewChessRow" [class.hc-stale]="!!c.freshChip?.stale">
+      <article class="hc card" id="overviewChessRow">
         <div class="hc-h">
           <h2><a class="hc-link" routerLink="/chess">Ajedrez</a></h2>
           @if (c.freshChip; as f) {<span id="overviewChessFresh" class="pill" [class.pill-warn]="f.stale">{{ f.text }}</span>}
         </div>
-        <div class="hc-n"><span class="hc-big" id="overviewChessBig">{{ c.elo ?? '—' }}</span><span class="muted">ELO</span>@if (c.eloChange) {<span class="hc-delta muted" id="overviewChessElo">{{ c.eloChange }}</span>}</div>
+        <div class="hc-n">
+          <span class="hc-big" id="overviewChessBig">{{ c.elo ?? '—' }}</span>
+          <span class="muted">ELO</span>
+          @if (c.eloChange) {<span class="hc-delta muted" id="overviewChessElo">{{ c.eloChange }}</span>}
+        </div>
         @if (c.trend.length > 1) {<m-sparkline [points]="c.trend" />}
-        <p class="hc-line" id="overviewChessForm">{{ c.form }}</p>
-        @if (c.lastGame; as lg) {<p class="muted hc-sub" id="overviewChessLast">{{ lg }}</p>}
-        <span class="hc-go" aria-hidden="true">Ver Ajedrez ›</span>
+        <p class="hc-line" id="overviewChessGlobal">{{ c.global }}</p>
+        @if (c.recent) {<p class="muted hc-sub" id="overviewChessRecent">{{ c.recent }}</p>}
+        <span class="hc-go" aria-hidden="true">Ver ELO en el tiempo ›</span>
       </article>
     }
 
     @if (!l) {
-      <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Idiomas</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i><i class="sk" aria-hidden="true"></i></div>
+      <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Idiomas</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i></div>
     } @else {
-      <article class="hc card" id="overviewLangRow" [class.hc-stale]="!!l.freshChip?.stale || l.big === '—'">
+      <article class="hc card" id="overviewLangRow">
         <div class="hc-h">
           <h2><a class="hc-link" routerLink="/languages">Idiomas</a></h2>
           @if (l.freshChip; as f) {<span id="overviewLangFresh" class="pill" [class.pill-warn]="f.stale">{{ f.text }}</span>}
         </div>
-        @if (l.big !== '—') {
-          <div class="hc-n"><span class="hc-big" id="overviewLangBig">{{ l.big }}</span><span class="muted">XP · 7 días</span>@if (l.delta) {<span class="hc-delta muted" id="overviewLangDelta">{{ l.delta }}</span>}</div>
+        @if (l.failed) {
+          <p class="muted hc-sub" id="overviewLangEmpty">No disponible</p>
+        } @else if (!l.rows.length) {
+          <p class="muted hc-sub" id="overviewLangEmpty">Aún sin cursos sincronizados</p>
+        } @else {
+          <ul class="ov-list" id="overviewLangList">
+            @for (r of l.rows; track r.id) {
+              <li class="ov-item">
+                <div class="split-center">
+                  <span class="fw-7">{{ r.title }}</span>
+                  <span class="lg-row-level">{{ r.level ?? '—' }}</span>
+                </div>
+                @if (r.pct !== null) { <span class="progress-bar"><span class="pf-info" [style.width.%]="r.pct"></span></span> }
+                <span class="muted t-xs">{{ r.units }}</span>
+              </li>
+            }
+          </ul>
         }
-        @if (l.bars.length) {<div class="wk" role="img" [attr.aria-label]="l.aria">@for (b of l.bars; track $index) {<div><i [style.height.px]="b.h"></i><span>{{ b.letter }}</span></div>}</div>}
-        <p class="hc-line" id="overviewLangXp">{{ l.line }}</p>
         <span class="hc-go" aria-hidden="true">Ver Idiomas ›</span>
       </article>
     }
 
     @if (!g) {
-      <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Games</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i><i class="sk" aria-hidden="true"></i></div>
+      <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Games</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i></div>
     } @else {
       <article class="hc card" id="overviewGamesRow">
         <div class="hc-h">
-          <h2><a class="hc-link" [routerLink]="g.link">Games</a></h2>
+          <h2><a class="hc-link" routerLink="/games">Games</a></h2>
         </div>
-        @if (g.focus; as f) {
-          <div class="hc-n"><span class="hc-big" id="overviewGamesBig">{{ f.big }}</span><span class="muted" id="overviewGamesCap">{{ f.cap }}</span></div>
-          <app-result-bars [data]="f.bars" />
+        @if (g.failed) {
+          <p class="muted hc-sub" id="overviewGamesEmpty">No disponible</p>
+        } @else if (!g.rows.length) {
+          <p class="muted hc-sub" id="overviewGamesEmpty">Aún sin partidas registradas</p>
+        } @else {
+          <ul class="ov-list" id="overviewGamesList">
+            @for (r of g.rows; track r.key) {
+              <li class="row ov-game-row">
+                <span class="fw-7">{{ r.name }}</span>
+                <span class="muted t-sm">{{ r.global }}</span>
+                <span [class]="r.trendCls">{{ r.trendLabel }}</span>
+              </li>
+            }
+          </ul>
         }
-        <p class="hc-line" id="overviewGamesLine">{{ g.line }}</p>
-        <span class="hc-go" aria-hidden="true">{{ g.linkLabel }} ›</span>
+        <span class="hc-go" aria-hidden="true">Ver Games ›</span>
       </article>
     }
   </div>
-
-  <app-games-register [day]="day()" (saved)="saved($event)" />
 </section>

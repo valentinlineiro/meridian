@@ -812,6 +812,7 @@ app-tab-bar{display:none}
 .gc-name{display:grid;justify-items:start;gap:4px}
 .gc-n{display:grid;justify-items:end}
 .gc-big{font-family:var(--font-display);font-size:var(--fs-subfig);font-weight:700;line-height:1;color:var(--carbon);font-variant-numeric:tabular-nums}
+.gc-stat{font-family:var(--font-display);font-size:var(--fs-h);font-weight:700;line-height:1.1;color:var(--carbon);font-variant-numeric:tabular-nums}
 .gc-cap{font-size:var(--fs-xs);text-align:right}
 .gc .gbars{height:40px;gap:2px}.gc-weak .gbars{opacity:.55}
 .gc-delta,.gc-beat,.gc-why{grid-column:1/-1;font-size:max(var(--fs-xs),12px)}
@@ -1076,4 +1077,8 @@ details.card>summary.dsum-main:focus-visible{outline:2px solid var(--carbon);out
 .cg-text{font-size:var(--fs-md)}
 @media(min-width:761px){.mobile-only{display:none}}
 @media(pointer:coarse){.desktop-only{display:none}}
+.ov-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ov-item{display:grid;gap:4px}
+.ov-game-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+#chessPeriods .spark{height:110px}
 #overviewChessForm,#overviewChessSentence,#chessNoDiff{text-wrap:pretty}

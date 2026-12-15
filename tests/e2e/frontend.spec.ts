@@ -49,8 +49,8 @@ test.describe('Frontend E2E Integration Suite', () => {
 
     // Verify side menu sections
     const sideGroups = page.locator('.side-group');
-    await expect(sideGroups.nth(0)).toHaveText('Resumen');
-    await expect(sideGroups.nth(1)).toHaveText('Dominios');
+    await expect(sideGroups.nth(0)).toHaveText('Consulta');
+    await expect(sideGroups.nth(1)).toHaveText('Edición');
     await expect(sideGroups.nth(2)).toHaveText('Cuenta');
 
     expect(pageErrors).toEqual([]);

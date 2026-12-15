@@ -13,11 +13,11 @@ test.describe('Games past day registration', () => {
     const pastExisting = localDateOffset(-5);
     const future = localDateOffset(1);
 
-    await page.goto('/login?next=%2Fgames');
+    await page.goto('/login?next=%2Factions');
     await page.fill('input[name="email"]', 'owner@localhost');
     await page.fill('input[name="password"]', 'local-dev-password-123');
     await page.click('button[type="submit"]');
-    await expect(page).toHaveURL(/\/games/);
+    await expect(page).toHaveURL(/\/actions/);
 
     // Seed a past day with Zip 0:48 / 0:53 so we verify choosing a past day loads stored times,
     // and ensure `past` starts empty so the test is idempotent across runs.
@@ -33,13 +33,11 @@ test.describe('Games past day registration', () => {
     expect(clearRes.ok()).toBe(true);
     await page.reload();
 
-    const openBtn = page.locator('#gamesRegisterOpen');
+    const openBtn = page.locator('#actionsGamesBtn');
     await expect(openBtn).toBeVisible();
-    await expect(openBtn).toHaveText(/^(Registrar resultados|Editar resultados)$/);
-    await expect(openBtn).not.toContainText(/hoy/i);
+    await expect(openBtn).toHaveText(/^(Registrar Games|Editar Games de hoy)$/);
     const todayBtnBefore = await openBtn.textContent();
-    const todayTitleBefore = await page.locator('#gamesHeroToday').textContent();
-    const heroDaysBefore = await page.locator('#gamesHeroDays').textContent();
+    const todayCountBefore = await page.locator('#actionsGamesCount').textContent();
 
     await openBtn.click();
     const sheet = page.locator('#gamesRegister');
@@ -89,11 +87,9 @@ test.describe('Games past day registration', () => {
     await page.locator('#lgRegSave').click();
 
     await expect(sheet).toBeHidden();
-    await expect(page.locator('#gamesNote')).toContainText(`Guardado: Zip ${score}.`);
+    await expect(page.locator('#actionsGamesNote')).toContainText(`Guardado: Zip ${score}.`);
     await expect(openBtn).toHaveText(todayBtnBefore!);
-    await expect(page.locator('#gamesHeroToday')).toHaveText(todayTitleBefore!);
-    await expect(page.locator('#gamesHeroDays')).not.toHaveText(heroDaysBefore!);
-    await expect(page.locator('#gamesNow')).toContainText('Zip');
+    await expect(page.locator('#actionsGamesCount')).toHaveText(todayCountBefore!);
 
     // Verify CSV export contains past date and not today
     const csvRes = await page.request.get('/api/me/linkedin-games/export.csv');
@@ -107,6 +103,10 @@ test.describe('Games past day registration', () => {
     await expect(sheet).toBeVisible();
     await dateInput.fill(past);
     await expect(page.locator('#lgReg-zip-score')).toHaveValue(score);
+
+    // Verify /games reflects Zip in the grid
+    await page.goto('/games');
+    await expect(page.locator('#gamesNow')).toContainText('Zip');
   });
 
   for (const vp of [
@@ -116,13 +116,13 @@ test.describe('Games past day registration', () => {
   ]) {
     test(`shouldFitWithoutHorizontalScrollOn${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/login?next=%2Fgames');
+      await page.goto('/login?next=%2Factions');
       await page.fill('input[name="email"]', 'owner@localhost');
       await page.fill('input[name="password"]', 'local-dev-password-123');
       await page.click('button[type="submit"]');
-      await expect(page).toHaveURL(/\/games/);
+      await expect(page).toHaveURL(/\/actions/);
 
-      await page.locator('#gamesRegisterOpen').click();
+      await page.locator('#actionsGamesBtn').click();
       const sheet = page.locator('#gamesRegister');
       await expect(sheet).toBeVisible();
 

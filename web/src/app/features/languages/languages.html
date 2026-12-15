@@ -2,37 +2,25 @@
 <section id="langTab">
   <h1 class="page-title">Idiomas</h1>
   @if (s?.kind === 'empty') {
-    <div id="langEmpty" class="empty">Aún no hay datos de Idiomas. Pulsa Sincronizar para traerlos.</div>
+    <div id="langEmpty" class="empty">Aún no hay datos de Idiomas. Sincroniza desde Acciones para traerlos.</div>
   } @else if (s?.kind === 'failed') {
     <div id="langEmpty" class="err-box" role="alert"><span>No se pudieron cargar los datos de Idiomas.</span>&ngsp;<button class="btn btn-p" type="button" (click)="data.reload()">Reintentar</button></div>
   } @else if (s?.kind === 'legacy') {
     @let acc = account();
     <div id="langContent" class="card lg-card">
-      <div class="kpis">
-        <div class="kpi"><span class="kl">Total XP</span><b id="langAccountXp">{{ acc?.xp ?? '—' }}</b></div>
-        <div class="kpi"><span class="kl">Días con actividad</span><b id="langAccountDays">{{ acc?.days ?? '—' }}</b>@if (acc?.daysSub) {<small id="langAccountDaysSub">{{ acc?.daysSub }}</small>}</div>
-      </div>
-      <p class="mt-md muted" id="langSyncMeta">{{ acc?.sync }}</p>
+      <p class="muted m-0" id="langSyncMeta">{{ acc?.sync }}</p>
     </div>
   } @else if (showDetail()) {
     <app-course-detail [detail]="detail()" [course]="selectedCourse()" [stale]="staleAge()" (back)="back()" />
   } @else {
-    <div id="langContent" [class.lg-stale]="!!staleAge()">
+    <div id="langContent">
       @if (partial()) {
         <div id="langPartial" class="err-box mb-md" role="alert"><span>Parte de los datos de Idiomas no se pudo cargar.</span>&ngsp;<button class="btn btn-p" type="button" (click)="data.reload()">Reintentar</button></div>
       }
-      <app-segmented groupId="langPeriod" label="Periodo" caption="Periodo" idPrefix="lp-" event="languages-period" [options]="periods" [value]="period()" (picked)="pickPeriod($event)" />
-      @let sm = summary();
-      <div class="split-center mt-md">
-        <p class="m-0" id="langSummary">{{ sm?.text }}</p>
-        @if (staleAge(); as age) {
-          <div class="sync-row">
-            <span class="pill pill-warn" id="langStalePill">{{ age }}</span>
-            <button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
-          </div>
-        }
+      <div class="split-center mb-sm">
+        <h2 class="rate-title m-0" id="langCoursesTitle">Tus idiomas</h2>
+        @if (staleAge(); as age) { <span class="pill pill-warn" id="langStalePill">{{ age }}</span> }
       </div>
-      <h2 class="rate-title" id="langCoursesTitle">Tus cursos</h2>
       @let rs = rows();
       @if (rs === null) { <div class="muted" id="langCoursesList">{{ NA }}</div> }
       @else {
@@ -40,7 +28,7 @@
           @for (r of rs; track r.id) { <li><ng-container *ngTemplateOutlet="row; context: { $implicit: r }" /></li> } @empty { <li class="muted">Ningún curso en marcha.</li> }
         </ul>
         @if (restRows().length) {
-          <details id="langRest" class="mt-md"><summary class="dsum dsum-main">Cursos completados o sin empezar ({{ restRows().length }})</summary>
+          <details id="langRest" class="mt-md"><summary class="dsum dsum-main">Completados o sin empezar ({{ restRows().length }})</summary>
             <ul class="lg-rows">@for (r of restRows(); track r.id) { <li><ng-container *ngTemplateOutlet="row; context: { $implicit: r }" /></li> }</ul>
           </details>
         }
@@ -54,6 +42,6 @@
   <button type="button" class="lg-row card" data-umami-event="languages-course-open" [id]="'langRow-' + r.id" (click)="openDetail(r.id)">
     <span class="lg-row-head">@if (r.flag === '🌐') {<svg class="lg-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.5 7.5h13M5.5 16.5h13" /></svg>} @else {<span class="lg-flag" aria-hidden="true">{{ r.flag }}</span>}<b class="lg-row-title">{{ r.title }}</b>@if (r.level) { <span class="lg-row-level"><span class="sr-only">Nivel </span>{{ r.level }}</span> }<span class="lg-row-chev" aria-hidden="true">›</span></span>
     @if (r.pct !== null) { <span class="progress-bar"><span class="pf-info" [style.width.%]="r.pct"></span></span> }
-    <span class="lg-row-meta muted">@if (r.pctText) {{{ r.pctText }} · }{{ r.units }}@if (r.change) { · {{ r.change }} } · {{ r.xp }}</span>
+    <span class="lg-row-meta muted">@if (r.pctText) {{{ r.pctText }} · }{{ r.units }}@if (r.change) { · {{ r.change }} }</span>
   </button>
 </ng-template>

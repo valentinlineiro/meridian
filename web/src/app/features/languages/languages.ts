@@ -9,7 +9,7 @@ import { SyncService } from '../../core/sync.service';
 import { Course, CourseDetail, es, Langs, resolveSelectedCourseId, SELECTED_COURSE_KEY, XpDay } from '../../core/courses';
 import { list, safe } from '../../core/guard';
 import { calendarDaysAgo, isStale } from '../../core/xp-week';
-import { Choice, Segmented } from '../../shared/segmented';
+import { Choice } from '../../shared/segmented';
 import { CourseDetailView } from './course-detail';
 import {
   account, accountActivity, Analytics, concentration, Detail, intensity, LangData, legacyAccount, LegacyLang, Load, NA, staleLabel, weekdays,
@@ -30,7 +30,7 @@ const ok = <T>(v: T | typeof NONE | null): v is T => v !== null && v !== NONE &&
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-languages',
-  imports: [CourseDetailView, NgTemplateOutlet, Segmented],
+  imports: [CourseDetailView, NgTemplateOutlet],
   templateUrl: './languages.html',
 })
 export class Languages {

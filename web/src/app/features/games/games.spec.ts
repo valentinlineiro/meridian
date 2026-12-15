@@ -56,7 +56,6 @@ describe('Games', () => {
     await answer(games === FAIL || (games as any)?.ok !== undefined ? games : summaryOf(games as Record<string, unknown>, summaryExtra), day);
     return el;
   };
-  const text = (id: string) => el.querySelector('#' + id)!.textContent!.trim();
   const click = async (sel: string) => { el.querySelector<HTMLElement>(sel)!.click(); await tick(); };
   const setRange = (r: string) => click('#gr-' + r);
 
@@ -84,13 +83,10 @@ describe('Games', () => {
       return el;
     };
 
-    it('shouldOfferToRegisterTheGameFromItsOwnReport', async () => {
+    it('shouldKeepTheReportPureConsultationWithoutRegisterButton', async () => {
       await openReport({ queens: game(), zip: game() });
-      expect(el.querySelector('#gameRegisterOpen')!.textContent).toContain('Registrar Queens');
-      expect(el.querySelector('#gameRegisterOpen')!.textContent).not.toMatch(/hoy/i);
-      await click('#gameRegisterOpen');
-      expect(el.querySelector('#gamesRegister')!.hasAttribute('open')).toBe(true);
-      expect(el.querySelector('#lgRegTitle')!.textContent).toContain('Queens · hoy');
+      expect(el.querySelector('#gameRegisterOpen')).toBeNull();
+      expect(el.querySelector('#gamesRegister')).toBeNull();
     });
 
     it('shouldShowTheReportOfTheGameInsteadOfTheListWhenTheRouteHasAGame', async () => {
@@ -142,11 +138,11 @@ describe('Games', () => {
       fixture = TestBed.createComponent(Games);
       el = fixture.nativeElement;
       await tick();
-      const reqs = pending(); // match() takes them off the queue: answer these same ones
+      const reqs = pending();
       expect(reqs.filter((r) => r.request.url === '/api/me/linkedin-games/summary')).toHaveLength(1);
       await answer(summaryOf({ zip: game() }), undefined, reqs);
       http.verify();
-      expect(text('gamesHeroDays')).toContain('registrados');
+      expect(el.querySelectorAll('#gamesNow .gc')).toHaveLength(1);
     });
 
     it('shouldFetchSummaryAndTodayWhenTheGamesTabOpens', async () => {
@@ -176,89 +172,13 @@ describe('Games', () => {
       }
     });
 
-    it('shouldRenderTheHero', async () => {
+    it('shouldBePureConsultationWithoutHeroRegisterOrExport', async () => {
       await open({ zip: game({ beatAvgRate: 0.84 }), tango: game() });
-      expect(el.querySelector('#gamesHeroDist')).toBeNull(); // no pooled "beats the average" across games
-      expect(el.querySelector('#gamesHeroSince')).toBeNull(); // no pill while the log is current
-      expect(text('gamesHeroMeta')).toBe('');
-      expect(el.textContent).not.toMatch(/seguidos|récord|racha/i); // a log is not a score
-      expect(text('gamesHeroDays')).toBe('170 días registrados · 17 may 2026 → 3 nov 2026');
+      expect(el.querySelector('#gamesHero')).toBeNull();
+      expect(el.querySelector('#gamesRegisterOpen')).toBeNull();
+      expect(el.querySelector('#gamesExport')).toBeNull();
       expect(el.querySelector('#gamesTab')!.classList.contains('tab-panel')).toBe(false);
       expect(el.querySelector('#gamesTab')!.hasAttribute('hidden')).toBe(false);
-    });
-
-    it('shouldSayLastRecordInTheHeroWhenThePlayStreakIsZero', async () => {
-      await open({ zip: game() }, undefined, { playStreak: { current: 0, max: 122 } });
-      expect(text('gamesHeroSince')).toMatch(/^Último registro: 3 nov( 2026)?$/);
-      expect(el.querySelector('#gamesHeroSince')!.classList.contains('pill-warn')).toBe(false); // a gap in the log is a note, not an alert
-      expect(el.querySelector('#gamesHero .gh-head')!.contains(el.querySelector('#gamesHeroSince'))).toBe(true); // beside the title, not in the footer
-      expect(text('gamesHeroMeta')).toBe('registro manual');
-    });
-
-    it('shouldExposeTodayAsAHeadingWhenTheHubLoads', async () => {
-      await open({ zip: game() });
-      expect(el.querySelector('h2#gamesHeroToday')).not.toBeNull();
-    });
-
-    it('shouldCountTodaysRecordedGamesInTheHeroTitle', async () => {
-      await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08' }, tango: { score: '0:20' } } } });
-      expect(text('gamesHeroToday')).toBe('Registro de hoy · 2 registrados');
-    });
-
-    it('shouldKeepTheRegisterToOneLineAndAButtonWithNoPerGameRowsWhenTheHubLoads', async () => {
-      await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08' } } } });
-      expect(el.querySelector('#gamesToday')).toBeNull();
-      expect(el.querySelector('[id^="gamesToday-"]')).toBeNull();
-      expect(text('gamesHeroToday')).toBe('Registro de hoy · 1 registrado');
-      expect(el.querySelector('#gamesRegisterOpen')).not.toBeNull();
-    });
-
-    it('shouldKeepTheButtonWhenTodayCouldNotBeRead', async () => {
-      await open({ zip: game() }, FAIL);
-      expect(text('gamesHeroToday')).toBe('Registro de hoy');
-      expect(el.querySelector('#gamesRegisterOpen')).not.toBeNull();
-      expect(el.textContent).not.toContain('Sin registrar');
-    });
-
-    it('shouldPutTodayBeforeTheTrendOfTheGames', async () => {
-      await open({ zip: game() });
-      const before = (a: string, b: string) => el.querySelector(a)!.compareDocumentPosition(el.querySelector(b)!) & Node.DOCUMENT_POSITION_FOLLOWING;
-      expect(before('#gamesHeroToday', '#gamesNow')).toBeTruthy();
-    });
-
-    it('shouldNotCountWhenTodayCouldNotBeReadSoItNeverClaimsZero', async () => {
-      await open({ zip: game() }, FAIL);
-      expect(text('gamesHeroToday')).toBe('Registro de hoy');
-      await open({ zip: game() }, { ok: true, day: { games: 'x' } });
-      expect(text('gamesHeroToday')).toBe('Registro de hoy');
-      await open({ zip: game() }, { ok: true, day: { games: ['zip'] } }); // an array is not the object of recorded games
-      expect(text('gamesHeroToday')).toBe('Registro de hoy');
-      await open({ zip: game() }, { ok: true, day: { games: null } });
-      expect(text('gamesHeroToday')).toBe('Registro de hoy');
-    });
-
-    it('shouldOfferToRegisterTodayAndOpenTheDialogFilledWithTodaysRecord', async () => {
-      await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08', avg: '0:09' } } } });
-      expect(text('gamesRegisterOpen')).toBe('Registrar resultados');
-      await click('#gamesRegisterOpen');
-      expect(el.querySelector('#gamesRegister')!.hasAttribute('open')).toBe(true);
-      expect((el.querySelector('#lgReg-zip-score') as HTMLInputElement).value).toBe('0:08');
-      expect((el.querySelector('#lgReg-zip-avg') as HTMLInputElement).value).toBe('0:09');
-      expect((el.querySelector('#lgReg-tango-score') as HTMLInputElement).value).toBe('');
-    });
-
-    it('shouldSayEditWhenAllSixGamesAreRecorded', async () => {
-      const six = Object.fromEntries(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend'].map((k) => [k, { score: '0:30' }]));
-      await open({ zip: game() }, { ok: true, day: { games: six } });
-      expect(text('gamesRegisterOpen')).toBe('Editar resultados');
-      expect(text('gamesHeroToday')).toBe('Registro de hoy · todo registrado');
-    });
-
-    it('shouldMakeRegistrarHoyThePrimaryButtonOnlyWhileNothingIsLogged', async () => {
-      await open({ zip: game() });
-      expect(el.querySelector('#gamesRegisterOpen')!.className).toContain('btn-p');
-      await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08' } } } });
-      expect(el.querySelector('#gamesRegisterOpen')!.className).toContain('btn-g');
     });
 
     it('shouldKeepTheCardsInTheRegistersOrderNotTheTrendOrder', async () => {
@@ -267,63 +187,21 @@ describe('Games', () => {
       expect(names).toEqual(['Zip', 'Queens', 'Wend']);
     });
 
-    it('shouldOfferToContinueAWaitingDraftInsteadOfOpeningTheSheet', async () => {
-      const d = new Date(), pad = (n: number) => String(n).padStart(2, '0');
-      sessionStorage.setItem('meridian.gamesRegisterDraft', JSON.stringify({ date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, values: { zip: { score: '0:48', avg: '' } }, removed: [] }));
-      await open({ zip: game() });
-      expect(el.querySelector('#gamesRegister')!.hasAttribute('open')).toBe(false);
-      await click('#gamesDraftResume');
-      expect(el.querySelector('#gamesRegister')!.hasAttribute('open')).toBe(true);
-      expect((el.querySelector('#lgReg-zip-score') as HTMLInputElement).value).toBe('0:48');
-      sessionStorage.clear();
-    });
-
-    it('shouldOfferTheWholeHistoryAsCsvFromTheFooter', async () => {
-      await open({ zip: game() });
-      const a = el.querySelector<HTMLAnchorElement>('.gh-foot #gamesExport')!;
-      expect(a.getAttribute('href')).toBe('/api/me/linkedin-games/export.csv');
-      expect(a.hasAttribute('download')).toBe(true);
-    });
-
-    it('shouldSayTheDayCouldNotBeLoadedInsteadOfShowingNothingRecordedWhenTodayFails', async () => {
-      await open({ zip: game() }, FAIL);
-      expect(text('gamesNote')).toBe('No se pudo cargar el día.');
-      expect(el.querySelector('#gamesRegisterOpen')).not.toBeNull(); // still the way to log a result
-      expect(text('gamesHeroDays')).toContain('registrados');
-    });
-
-    it('shouldSayThereIsNoDataYetWhenTheSummaryIsEmpty', async () => {
+    it('shouldRenderNoCardsWhenTheSummaryIsEmpty', async () => {
       await open({});
-      expect(text('gamesHeroMeta')).toBe('Aún no hay datos.');
-      expect(el.querySelector('#gamesHeroSince')).toBeNull();
-      expect(el.querySelectorAll('#gamesRows tr, #gamesHead th, #gamesList > section')).toHaveLength(0);
+      expect(el.querySelectorAll('#gamesNow .gc')).toHaveLength(0);
     });
 
     it('shouldSayTheSummaryCouldNotBeLoadedWhenTheRequestFails', async () => {
       await open(FAIL);
       expect(el.querySelector('app-error-block')!.textContent).toContain('No pudimos cargar tus juegos.');
       expect(el.querySelector('app-error-block button')!.textContent).toBe('Reintentar');
-      expect(text('gamesHeroMeta')).toBe('—'); // never "Aún no hay datos."
-      expect(el.querySelectorAll('#gamesList > section')).toHaveLength(0);
+      expect(el.querySelectorAll('#gamesNow .gc')).toHaveLength(0);
     });
 
     it('shouldSayTheSummaryCouldNotBeLoadedWhenTheBodyHasNoGames', async () => {
       await open({ ok: true, summary: { days: 3 } });
       expect(el.querySelector('app-error-block')!.textContent).toContain('No pudimos cargar tus juegos.');
-    });
-  });
-
-  describe('a malformed part degrades alone', () => {
-    it('shouldShowTheHeroAsUnavailableWhenItsFieldsAreMalformed', async () => {
-      await open({ zip: game() }, undefined, { days: { bad: 1 } });
-      expect(text('gamesHeroMeta')).toBe('No disponible');
-      expect(el.querySelectorAll('#gamesNow .gc')).toHaveLength(1);
-    });
-
-    it('shouldKeepTheRegisterButtonWhenTheDayBodyIsMalformed', async () => {
-      await open({ zip: game() }, { ok: true, day: { games: 'x' } });
-      expect(text('gamesRegisterOpen')).toBe('Registrar resultados');
-      expect(text('gamesHeroToday')).toBe('Registro de hoy'); // unknown is never said as zero
     });
   });
 
@@ -379,23 +257,12 @@ describe('Games', () => {
     it('shouldShowTheBigNumberOfEachGameAsOneCompactRow', async () => {
       await open({ zip: game(), tango: game() });
       const zip = rowOf('Zip');
-      expect(zip.querySelector('.gc-big')!.textContent!.trim()).toBe('+13 %');
+      expect(zip.querySelector('.gc-name b')!.textContent!.trim()).toBe('Zip');
+      expect(zip.querySelector('app-verdict')).not.toBeNull();
+      expect(zip.querySelector('.gc-stat')!.textContent!.trim()).toBe('+13 %');
       expect(zip.querySelector('.gc-cap')!.textContent!.trim()).toBe('más rápido que la media');
-    });
-
-    it('shouldShowTheChangeAgainstThePreviousPeriodOnEachCard', async () => {
-      await open({ zip: game() });
-      expect(rowOf('Zip').querySelector('.gc-delta')!.textContent!.trim()).toBe('−13 % frente al periodo anterior');
-    });
-
-    it('shouldShowHowOftenYouBeatTheAverageOnEachCard', async () => {
-      await open({ zip: game() });
-      expect(rowOf('Zip').querySelector('.gc-beat')!.textContent!.trim()).toBe('Le ganas a la media en el 65 % de las partidas');
-    });
-
-    it('shouldNotShowTheBeatRateWhenThereIsTooLittleData', async () => {
-      await open({ tango: game({ interpretation: interp({ label: 'insuficiente', reason: 'pocos_datos' }), windows: { ...game().windows, '28': { ...win28(), eff: { median: 1.2, nEff: 4 } } } }) });
-      expect(rowOf('Tango').querySelector('.gc-beat')).toBeNull();
+      expect(zip.querySelector('.gc-delta')).toBeNull();
+      expect(zip.querySelector('.gc-beat')).toBeNull();
     });
 
     it('shouldTagThePeriodChooserAndEachCardForUmami', async () => {
@@ -412,14 +279,9 @@ describe('Games', () => {
 
     it('shouldShowTheNumberOfGamesInsteadOfAPercentageWhenThereIsTooLittleData', async () => {
       await open({ zip: game(), tango: game({ interpretation: interp({ label: 'insuficiente', reason: 'pocos_datos' }), windows: { ...game().windows, '28': { ...win28(), eff: { median: 1.2, nEff: 4 } } } }) });
-      expect(rowOf('Tango').querySelector('.gc-big')!.textContent!.trim()).toBe('4');
+      expect(rowOf('Tango').querySelector('.gc-stat')!.textContent!.trim()).toBe('4');
       expect(rowOf('Tango').querySelector('.gc-cap')!.textContent!.trim()).toBe('partidas');
-      expect(rowOf('Zip').querySelector('.gc-big')!.textContent!.trim()).toBe('+13 %');
-    });
-
-    it('shouldShowTheSaveNoteInsideTheTodayCard', async () => {
-      await open({ zip: game() }, FAIL);
-      expect(el.querySelector('#gamesHero')!.contains(el.querySelector('#gamesNote'))).toBe(true);
+      expect(rowOf('Zip').querySelector('.gc-stat')!.textContent!.trim()).toBe('+13 %');
     });
 
     it('shouldSayMoreSlowAndShowADashWhenTheMedianSpeedIsBelowOrMissing', async () => {
@@ -428,9 +290,9 @@ describe('Games', () => {
       const none = game();
       (none.windows['28'] as any).eff = { median: null, nEff: 0 };
       await open({ zip: slow, tango: none });
-      expect(rowOf('Zip').querySelector('.gc-big')!.textContent!.trim()).toBe('−6 %');
+      expect(rowOf('Zip').querySelector('.gc-stat')!.textContent!.trim()).toBe('−6 %');
       expect(rowOf('Zip').querySelector('.gc-cap')!.textContent!.trim()).toBe('más lento que la media');
-      expect(rowOf('Tango').querySelector('.gc-big')!.textContent!.trim()).toBe('—');
+      expect(rowOf('Tango').querySelector('.gc-stat')!.textContent!.trim()).toBe('—');
     });
 
     it('shouldDrawTheLast14ResultsAsBarsWhoseHeightIsTheDistanceToTheAverage', async () => {
