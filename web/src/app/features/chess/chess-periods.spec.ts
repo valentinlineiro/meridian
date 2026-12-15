@@ -126,9 +126,10 @@ describe('ChessPeriods', () => {
     expect(el.querySelector('#chessEloSince')).toBeNull();
   });
 
-  it('shouldPublishTheSyncTimeInTheHeaderWhenWeeklyCarriesIt', async () => {
-    await mount({ weeks: [week(0, 8, 2, 925)], undated: { games: 0, ...T() }, syncedAt: '2026-11-19T10:00:00Z' });
-    expect(TestBed.inject(StatsService).chessUpdated()).toMatch(/^Ajedrez · actualizado hace \d+ días$/);
+  it('shouldShowTheSyncAgeInTheCardWithoutMutatingTheGlobalHeader', async () => {
+    const el = await mount({ weeks: [week(0, 8, 2, 925)], undated: { games: 0, ...T() }, syncedAt: '2026-11-19T10:00:00Z' });
+    expect(el.querySelector('#chessAge')!.textContent).toMatch(/^sincronizado hace \d+ días$/);
+    expect(TestBed.inject(StatsService).chessUpdated()).toBe('');
   });
 
   it('shouldLeaveTheHeaderAloneWhenWeeklyHasNoSyncTime', async () => {

@@ -221,7 +221,8 @@ describe('Languages', () => {
       await open('/languages', langApi({ '/api/languages/courses/XB_EN': { course: XB, sections: [{ ...section({}), lastSeenAt: 5 }] } }));
       await clickRow('XB_EN');
       expect(text('langSectionsList')).toBe('No disponible');
-      expect(text('langDetailTitle')).toBe('🌐 Demo Beta');
+      expect(text('langDetailTitle')).toBe('Demo Beta');
+      expect(q('#langDetailTitle svg.lg-globe')).not.toBeNull();
     });
   });
 
@@ -230,7 +231,8 @@ describe('Languages', () => {
       await open('/languages');
       await clickRow('XB_EN');
       expect(q('#langContent')).toBeNull();
-      expect(text('langDetailTitle')).toBe('🌐 Demo Beta');
+      expect(text('langDetailTitle')).toBe('Demo Beta');
+      expect(q('#langDetailTitle svg.lg-globe')).not.toBeNull();
       expect(text('langDetailSub')).toBe('EN → XB');
       expect(text('langDetailXpPill')).toBe('94.000 XP');
       expect(text('langCefrBody')).toBe('Nivel A1 (1 sección)3 / 10 unidades');
@@ -256,7 +258,8 @@ describe('Languages', () => {
       expect(asked('/api/languages/courses/XC_ES')).toHaveLength(1);
       await answer(langApi());
       expect(asked('/api/languages/courses/XC_ES')).toHaveLength(1);
-      expect(text('langDetailTitle')).toBe('🌐 Demo Gamma');
+      expect(text('langDetailTitle')).toBe('Demo Gamma');
+      expect(q('#langDetailTitle svg.lg-globe')).not.toBeNull();
       http.verify();
     });
 

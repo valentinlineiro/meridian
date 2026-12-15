@@ -110,6 +110,11 @@ export class MatchDetailModal {
     if (!this.m.openId()) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); this.step(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); this.step(1); }
+    else if (e.key === 'Home') { e.preventDefault(); this.ply.set(0); }
+    else if (e.key === 'End') {
+      const g = this.game();
+      if (g) { e.preventDefault(); this.ply.set(g.plies.length); }
+    }
   }
 
   /** Engine losses are said in pawns, as the profile says them (the API sends centipawns). */

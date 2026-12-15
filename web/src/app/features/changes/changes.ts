@@ -145,17 +145,22 @@ function bodyView(b: Body, w: Win) {
   template: `
     @let v = view();
     <section id="changesTab">
+      <h1 class="page-title">Qué cambió</h1>
       <div class="mb-lg" id="changesHeader">@if (v) {
         <div class="hero-card mb-md">
           <div class="split-center">
-            <div>
-              <h1>¿Qué ha cambiado?</h1>
-              <div class="muted t-sm mt-xs">{{ v.header.sub }}</div>
-            </div>
-            @if (v.header.canMark) {<button type="button" class="btn btn-p" id="btnMarkSeen" [disabled]="saving()" (click)="markSeen()">{{ markFailed() ? 'No se pudo guardar; reintenta' : 'Marcar como visto' }}</button>}
+            <div class="muted t-sm">{{ v.header.sub }}</div>
+            @if (v.header.canMark) {<button type="button" class="btn btn-p" id="btnMarkSeen" [disabled]="saving()" (click)="markSeen()">{{ markFailed() ? 'Reintentar' : 'Marcar como visto' }}</button>}
           </div>
-          @if (v.header.canMark) {<div class="muted t-xs mt-xs">Marcar como visto fija este momento como el punto de partida de la próxima comparación.</div>}
-          @if (v.header.markNote) {<div class="muted t-xs mt-xs">Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.</div>}
+          @if (markFailed()) {<p id="markSeenErr" class="field-error t-sm mt-xs m-0" role="alert">No se pudo guardar. Inténtalo de nuevo.</p>}
+          @if (markedNotice(); as m) {
+            <div id="markSeenStatus" class="split-center mt-xs" role="status">
+              <span class="muted t-sm">Marcado como visto hasta {{ fmtWhen(m.until) }}.</span>
+              @if (m.prev) {<button type="button" class="linkbtn" [disabled]="saving()" (click)="undoMarkSeen()">Deshacer</button>}
+            </div>
+          }
+          @if (v.header.canMark) {<div class="muted t-sm mt-xs">Marcar como visto fija este momento como el punto de partida de la próxima comparación.</div>}
+          @if (v.header.markNote) {<div class="muted t-sm mt-xs">Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.</div>}
           <app-segmented class="block mt-md" label="Periodo" [options]="windows" [value]="v.header.value" (picked)="choose($event)" />
         </div>
       }</div>
@@ -215,9 +220,12 @@ export class Changes {
   });
   /** The instant the whole-history view reads Games' current state at. */
   protected readonly nowIso = new Date().toISOString();
+  protected readonly fmtWhen = fmtWhen;
   protected readonly saving = signal(false);
-  /** The save failed: the button says so until another window is shown. */
+  /** The save failed: an alert is shown until another window is chosen or a retry succeeds. */
   protected readonly markFailed = linkedSignal({ source: this.choice, computation: () => false });
+  /** Confirmation banner after marking as seen, with previous anchor for one-tap Undo. */
+  protected readonly markedNotice = signal<{ until: string; prev: string | null } | null>(null);
 
   // One anchor read per visit, shared by every window choice (and cancelled with the view); a successful mark replaces it with the PUT's answer.
   private anchor$: Observable<Anchor> = this.loadAnchor().pipe(takeUntilDestroyed(), shareReplay(1));
@@ -269,6 +277,7 @@ export class Changes {
   }
   protected choose(k: string): void {
     this.retried.set(false);
+    this.markedNotice.set(null);
     const history = k === 'all';
     this.history.set(history);
     if (!history) this.choice.set({ days: k === '7' ? 7 : k === '30' ? 30 : 0 });
@@ -278,13 +287,30 @@ export class Changes {
   protected markSeen(): void {
     const until = this.shownUntil();
     if (!until || this.saving()) return;
+    const prevAnchor = this.state.hasValue() ? this.state.value().win.anchor : null;
     this.saving.set(true);
+    this.markFailed.set(false);
     this.put(until).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((r) => {
       this.saving.set(false);
       if (!r.ok) { this.markFailed.set(true); return; }
+      this.markedNotice.set({ until: r.seenThrough ?? until, prev: prevAnchor });
       this.anchor$ = of({ anchor: r.seenThrough, readable: true });
       this.choice.set({ days: 0 });
       void this.router.navigate([], { queryParams: { w: null }, queryParamsHandling: 'merge' });
+    });
+  }
+
+  protected undoMarkSeen(): void {
+    const notice = this.markedNotice();
+    if (!notice?.prev || this.saving()) return;
+    this.saving.set(true);
+    this.markFailed.set(false);
+    this.put(notice.prev).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((r) => {
+      this.saving.set(false);
+      if (!r.ok) { this.markFailed.set(true); return; }
+      this.markedNotice.set(null);
+      this.anchor$ = of({ anchor: r.seenThrough, readable: true });
+      this.choice.set({ days: 0 });
     });
   }
 

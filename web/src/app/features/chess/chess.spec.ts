@@ -239,11 +239,11 @@ describe('Chess', () => {
       expect(scrolled).toEqual([]);
     });
 
-    it('shouldKeepTheChessUpdateDateInTheHeaderOnProfileAndClearItWhenLeaving', async () => {
+    it('shouldKeepTheGlobalHeaderCleanOnProfile', async () => {
       const stats = TestBed.inject(StatsService);
       await t.harness.navigateByUrl('/profile');
       await t.answer(chessApi({ '/api/stats/weekly': { syncedAt: new Date(Date.now() - 3 * 864e5).toISOString(), weeks: [], undated: { games: 0, w: 0, d: 0, l: 0, u: 0, disconnections: 0 } } }));
-      expect(stats.chessUpdated()).toMatch(/^Ajedrez · actualizado hace \d+ días$/);
+      expect(stats.chessUpdated()).toBe('');
       await t.harness.navigateByUrl('/elsewhere');
       expect(stats.chessUpdated()).toBe('');
     });

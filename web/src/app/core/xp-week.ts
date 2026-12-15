@@ -16,6 +16,8 @@ export const calendarDaysAgo = (iso: string, now: number): number => {
 
 /** 'hoy' / 'ayer' / 'hace N días': the one phrase for how old a moment is. */
 export const agoLabel = (iso: string, now = Date.now()): string => { const n = calendarDaysAgo(iso, now); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
+/** Uniform stale-pill phrasing shared by Hoy, Ajedrez and Idiomas. */
+export const syncAgeLabel = (iso: string, now = Date.now()): string => `sincronizado ${agoLabel(iso, now)}`;
 
 export const shift = (date: string, days: number) => new Date(Date.parse(date + 'T00:00:00Z') + days * DAY).toISOString().slice(0, 10);
 /** '3 nov' within the current year, '3 nov 2025' otherwise. */

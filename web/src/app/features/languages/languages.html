@@ -1,7 +1,7 @@
 <!-- Port of src/frontend.ts <section id="langTab"> (lines 289–471). Until the data answers, the legacy placeholders ("—") show; never 0. -->
 @let s = state();
 <section id="langTab">
-  <h1 class="sr-only">Idiomas</h1>
+  <h1 class="page-title">Idiomas</h1>
   @if (s?.kind === 'empty') {
     <div id="langEmpty" class="empty">Aún no hay datos de Idiomas. Pulsa Sincronizar para traerlos.</div>
   } @else if (s?.kind === 'failed') {
@@ -18,7 +18,7 @@
   } @else if (showDetail()) {
     <app-course-detail [detail]="detail()" [course]="selectedCourse()" [stale]="staleAge()" (back)="back()" />
   } @else {
-    <div id="langContent">
+    <div id="langContent" [class.lg-stale]="!!staleAge()">
      @if (partial()) {
       <div id="langPartial" class="err-box mb-md" role="alert"><span>Parte de los datos de Idiomas no se pudo cargar.</span>&ngsp;<button class="btn btn-p" type="button" (click)="data.reload()">Reintentar</button></div>
      }
@@ -109,7 +109,7 @@
 </section>
 <ng-template #row let-r>
   <button type="button" class="lg-row card" data-umami-event="languages-course-open" [id]="'langRow-' + r.id" (click)="openDetail(r.id)">
-    <span class="lg-row-head"><span class="lg-flag" aria-hidden="true">{{ r.flag }}</span><b class="lg-row-title">{{ r.title }}</b>@if (r.level) { <span class="lg-row-level"><span class="sr-only">Nivel </span>{{ r.level }}</span> }</span>
+    <span class="lg-row-head">@if (r.flag === '🌐') {<svg class="lg-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.5 7.5h13M5.5 16.5h13" /></svg>} @else {<span class="lg-flag" aria-hidden="true">{{ r.flag }}</span>}<b class="lg-row-title">{{ r.title }}</b>@if (r.level) { <span class="lg-row-level"><span class="sr-only">Nivel </span>{{ r.level }}</span> }<span class="lg-row-chev muted" aria-hidden="true">›</span></span>
     @if (r.pct !== null) { <span class="progress-bar"><span class="pf-info" [style.width.%]="r.pct"></span></span> }
     <span class="lg-row-meta muted">@if (r.pctText) {{{ r.pctText }} · }{{ r.units }}@if (r.change) { · {{ r.change }} } · {{ r.xp }}</span>
   </button>

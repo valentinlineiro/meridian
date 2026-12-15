@@ -47,13 +47,13 @@ describe('GameReport', () => {
     expect(text('gameReportSentence')).toContain('Se pierde más los lunes');
   });
 
-  it('shouldNameTheWindowOfEachFigureAndKeepWeekdaysAndSplitInsideMasDetalle', async () => {
+  it('shouldNameTheWindowOfEachFigureAndKeepWeekdaysAndSplitInsideCuando', async () => {
     await open(summary({ queens: queens() }));
     expect(el.querySelector('#gameReportFigures')!.textContent).toContain('de siempre');
     expect(el.querySelector('#gameReportFigures')!.textContent).toContain('en total');
-    const more = el.querySelector('#gameReportMore')!;
-    expect(more.contains(el.querySelector('#gameChartWeekdays'))).toBe(true);
-    expect(more.contains(el.querySelector('#gameChartSplit'))).toBe(true);
+    const when = el.querySelector('#gameReportWhen')!;
+    expect(when.contains(el.querySelector('#gameChartWeekdays'))).toBe(true);
+    expect(when.contains(el.querySelector('#gameChartSplit'))).toBe(true);
     expect(el.querySelector('#gameChartWeekdays')!.textContent).toContain('todo el histórico');
     expect(el.querySelector('#gameChartEvolution')).not.toBeNull(); // the main chart stays in view
   });
@@ -119,12 +119,12 @@ describe('GameReport', () => {
       expect(el.querySelector('#gameSplitBar')!.getAttribute('aria-label')).toBe('Resultados de las últimas 4 semanas (3 partidas con media): 1 por encima, 1 en línea y 1 por debajo.');
     });
 
-    it('shouldKeepTheDetailsClosedUnderMasDetalle', async () => {
+    it('shouldKeepDetailSectionsClosedAtLevelTwo', async () => {
       await open(summary({ queens: queens({ series }) }));
-      const more = el.querySelector<HTMLDetailsElement>('#gameReportMore')!;
-      expect(more.open).toBe(false);
-      expect(more.querySelector('#gameReportHero')).not.toBeNull();
-      expect(more.querySelector('#gameReportWeekdaysNote')).not.toBeNull();
+      const when = el.querySelector<HTMLDetailsElement>('#gameReportWhen')!;
+      expect(when.open).toBe(false);
+      expect(el.querySelector('#gameReportHero')).not.toBeNull();
+      expect(el.querySelector('#gameReportWeekdaysNote')).not.toBeNull();
     });
   });
 

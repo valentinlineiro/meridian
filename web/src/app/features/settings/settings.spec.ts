@@ -110,7 +110,7 @@ describe('Settings', () => {
     s.save.click(); s.f.detectChanges();
     http.expectOne(URL).flush({ ok: false, error: 'unauthorized' }, { status: 401, statusText: 'Unauthorized' });
     s.f.detectChanges();
-    expect(s.status()).toBe('No se pudo guardar: unauthorized');
+    expect(s.status()).toBe('No se pudo guardar el objetivo. Inténtalo de nuevo.');
     expect(s.input.value).toBe('60'); // the typed value stays
   });
 
@@ -120,7 +120,7 @@ describe('Settings', () => {
     s.save.click(); s.f.detectChanges();
     http.expectOne(URL).flush({ ok: false, error: 'bad' });
     s.f.detectChanges();
-    expect(s.status()).toBe('No se pudo guardar: bad');
+    expect(s.status()).toBe('No se pudo guardar el objetivo. Inténtalo de nuevo.');
   });
 
   it('shouldSayCouldNotSaveWhenTheNetworkFails', () => {
@@ -129,7 +129,7 @@ describe('Settings', () => {
     s.save.click(); s.f.detectChanges();
     http.expectOne(URL).error(new ProgressEvent('error'));
     s.f.detectChanges();
-    expect(s.status()).toBe('No se pudo guardar.');
+    expect(s.status()).toBe('Sin conexión. Comprueba la red e inténtalo de nuevo.');
   });
 
   it('shouldNotSubmitTwiceWhileSaving', () => {

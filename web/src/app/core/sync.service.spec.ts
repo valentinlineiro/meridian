@@ -48,10 +48,14 @@ describe('SyncService', () => {
     expect(sync.note()).toBe('Sincronización completada.');
     expect(sync.busy()).toBe(false);
     expect(localStorage.getItem('meridian.syncRun')).toBeNull();
+    expect(sync.completed()).toBe(true);
     expect(location.reload).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(800);
+    expect(location.reload).not.toHaveBeenCalled(); // explicit reload via banner, never abrupt auto-reload
+    sync.reload();
     expect(location.reload).toHaveBeenCalledOnce();
+    expect(sync.completed()).toBe(false);
     http.verify();
   });
 

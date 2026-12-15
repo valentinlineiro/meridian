@@ -156,7 +156,10 @@ export function summaryRows(s: Summary, range: Range) {
     const verdict = verdictOf(x), rate = x.windows[range].beat.rate;
     // with too little data the card shows the game count only: no percentage beside "Pocos datos"
     const beat = verdict.state === 'few-data' || rate == null ? '' : `Le ganas a la media en el ${Math.round(rate * 100)} % de las partidas`;
-    return { k, name: gameName(k), verdict, bars: resultBars(x.series), beat, ...figures(x, range) };
+    // Scope the bar strip to the active period's count so 0 partidas never sits beside filled bars and 1 partida shows 1 bar.
+    const nEff = x.windows[range].eff.nEff;
+    const series = nEff > 0 ? x.series.slice(-Math.min(nEff, 14)) : [];
+    return { k, name: gameName(k), verdict, bars: resultBars(series), beat, ...figures(x, range) };
   }
 }
 
