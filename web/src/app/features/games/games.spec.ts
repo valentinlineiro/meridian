@@ -56,7 +56,6 @@ describe('Games', () => {
     await answer(games === FAIL || (games as any)?.ok !== undefined ? games : summaryOf(games as Record<string, unknown>, summaryExtra), day);
     return el;
   };
-  const text = (id: string) => el.querySelector('#' + id)!.textContent!.trim();
   const click = async (sel: string) => { el.querySelector<HTMLElement>(sel)!.click(); await tick(); };
   const setRange = (r: string) => click('#gr-' + r);
 
