@@ -95,14 +95,14 @@ export class Games {
   });
   protected readonly noneDone = computed(() => this.todayGames().every((g) => !g.done));
   protected readonly allDone = computed(() => this.todayGames().length > 0 && this.todayGames().every((g) => g.done));
-  /** "Hoy · 2 registrados" (never "N de 6" or a count of what is left: a log is not a to-do list); just "Hoy" while nothing is logged or the day could not be read: unknown is never said as zero. */
+  /** "Registro de hoy · 2 registrados" (never "N de 6" or a count of what is left: a log is not a to-do list); just "Registro de hoy" while nothing is logged or the day could not be read: unknown is never said as zero. */
   protected readonly todayTitle = computed(() => {
     const games = this.todayGames(), done = this.recorded();
     if (!games.length) return '';
-    if (!done) return 'Hoy';
+    if (!done) return 'Registro de hoy';
     const left = games.filter((g) => !g.done).length;
     const n = games.length - left;
-    return n === 0 ? 'Hoy' : left ? `Hoy · ${n} registrado${n === 1 ? '' : 's'}` : 'Hoy · todo registrado';
+    return n === 0 ? 'Registro de hoy' : left ? `Registro de hoy · ${n} registrado${n === 1 ? '' : 's'}` : 'Registro de hoy · todo registrado';
   });
   protected readonly loss = computed(() => { const s = this.summary(); return s ? safe(() => lossRows(s) ?? null, null) : undefined; });
   /** Cards keep the register's order, so a game is always in the same place; the overview sentence still names the worst first. */
@@ -111,7 +111,7 @@ export class Games {
     return s ? safe(() => summaryRows(s, range).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k)).map((r) => {
       const n = s.games[r.k]!.windows[range].eff.nEff, few = r.verdict.state === 'few-data';
       // too few games to judge: the number is how many have an average in the period, never a big percentage beside "Pocos datos"
-      return { ...r, big: few ? String(n) : r.big, cap: few ? (n === 1 ? 'partida' : 'partidas') : r.cap };
+      return { ...r, n, big: few ? String(n) : r.big, cap: few ? (n === 1 ? 'partida' : 'partidas') : r.cap };
     }), []) : [];
   });
   protected readonly overview = computed(() => safe(() => overview(this.rows()), null));

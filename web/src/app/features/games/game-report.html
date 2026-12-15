@@ -15,8 +15,7 @@
   @if (verdict(); as v) {<p class="m-0 mt-md" id="gameReportVerdictSentence">{{ v.sentence }}</p>}
 </div>
 
-<div class="gr-charts mt-md">
-<div class="card" id="gameChartEvolution">
+<div class="card mt-md" id="gameChartEvolution">
   <div class="split"><h2 class="m-0">Tu tiempo y la media</h2><span class="muted t-sm">menos es mejor</span></div>
   @if (evo(); as e) {
     <svg viewBox="0 0 330 120" width="100%" role="img" [attr.aria-label]="e.aria" class="gr-svg">
@@ -30,10 +29,7 @@
   } @else {<p class="muted m-0">No disponible</p>}
 </div>
 
-</div>
-
-<app-section title="Más detalle" event="report-more" sectionId="gameReportMore" [open]="false">
-<div class="hero-card" id="gameReportHero">
+<div class="hero-card mt-md" id="gameReportHero">
   @if (sentence().length) {<p class="grow-line" id="gameReportSentence">{{ sentence().join('. ') }}.</p>}
   <app-help label="Cómo se calcula">@for (l of how(); track $index) {<p>{{ l }}</p>}
     @if (weekdays(); as d) {
@@ -73,7 +69,7 @@
 </div>
 
 @if (diag(); as b) {
-  <app-section title="Qué destaca" sectionId="gameReportHighlights">
+  <app-section title="Qué destaca" [level]="3" sectionId="gameReportHighlights">
     @for (h of b.highlights; track $index) {<p class="hl" [attr.data-kind]="h.kind"><b>{{ h.kind === 'fortaleza' ? 'Va bien' : 'Para vigilar' }}</b> · {{ h.text }}</p>}
     @if (!b.stale && !b.highlights.length && !b.notes.length) {<p class="muted">Nada destaca por ahora.</p>}
     @if (b.watch; as w) {<p class="muted" id="gameReportWatch">{{ w.text }}. Es una pista exploratoria, no un hallazgo.</p>}
@@ -85,7 +81,7 @@
 </app-section>
 
 <app-section title="Cómo de regular" event="report-regular" sectionId="gameReportRegular" [open]="false">
-<app-section title="Regularidad" sectionId="gameReportRegularity">
+<app-section title="Regularidad" [level]="3" sectionId="gameReportRegularity">
   <div id="gameReportRange">
     @if (nr(); as r) {
       <p class="m-0 mb-xs"><b>Tu rango normal</b> <span class="muted">(la mitad central de tus partidas, {{ rangeName() }}, n = {{ r.n }})</span></p>
@@ -103,7 +99,7 @@
   } @else {<p class="muted" id="gameReportWeeksWindow">No disponible</p>}
 </app-section>
 
-<app-section title="Nivel" sectionId="gameReportLevelSection">
+<app-section title="Nivel" [level]="3" sectionId="gameReportLevelSection">
   @if (level(); as rows) {
     <div class="tblwrap" tabindex="0" role="region" aria-label="Nivel por periodo (desplazable)">
       <table class="gtable gweek gstack" id="gameReportLevel"><caption class="sr-only">Nivel por periodo</caption>
@@ -117,7 +113,7 @@
 
 <app-section title="Cuánto confiar" event="report-trust" sectionId="gameReportTrust" [open]="false">
 @if (!few()) {
-  <app-section title="Evolución" sectionId="gameReportEvolution">
+  <app-section title="Evolución" [level]="3" sectionId="gameReportEvolution">
     @if (traj(); as t) {
       <div class="card"><app-games-chart [buckets]="t.buckets" /></div>
       <p class="muted">{{ t.note }}</p>
@@ -140,12 +136,10 @@
   </app-section>
 }
 
-<app-section title="Qué sabemos y qué no" sectionId="gameReportEvidence">
+<app-section title="Qué sabemos y qué no" [level]="3" sectionId="gameReportEvidence">
   <p class="muted m-0 mb-xs"><b class="c-text">Evidencia</b> (lo que muestran los datos)</p>
   <ul class="ul-ind m-0 mb-md">@for (l of evidence(); track $index) {<li>{{ l }}</li>}</ul>
   <p class="muted m-0"><b class="c-text">Límite de lo medible</b>: solo se guarda el tiempo total de cada partida, sin errores ni pasos intermedios, así que los datos no permiten decir por qué tardas más o menos.</p>
-</app-section>
-
 </app-section>
 
 </app-section>

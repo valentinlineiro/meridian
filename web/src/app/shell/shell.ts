@@ -4,14 +4,20 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter } from 'rxjs';
 import { SideNav } from './side-nav';
 import { TabBar } from './tab-bar';
-import { StatsService } from '../core/stats.service';
+import { SyncService } from '../core/sync.service';
 
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, SideNav, TabBar],
   template: `
     <a class="skip" href="#main" (click)="skip($event)">Saltar al contenido</a>
-    <header><div class="h-left"><p class="brand"><a routerLink="/overview">Meridian</a></p>@if (stats.chessUpdated(); as m) {<small id="syncMeta">{{ m }}</small>}</div></header>
+    <header><div class="h-left"><p class="brand"><a routerLink="/overview">Meridian</a></p></div></header>
+    @if (sync.busy() || sync.completed() || sync.note()) {
+      <div class="sync-banner" id="shellSyncBanner" role="status" aria-live="polite">
+        <span>{{ sync.note() || sync.lastSyncLabel() }}</span>
+        @if (sync.completed()) { <button type="button" class="btn btn-p btn-sm" id="shellSyncReload" (click)="sync.reload()">Actualizar</button> }
+      </div>
+    }
     <div class="shell">
       <nav app-side-nav></nav>
       <main class="content" id="main" tabindex="-1" #main><router-outlet /></main>
@@ -20,8 +26,7 @@ import { StatsService } from '../core/stats.service';
   `,
 })
 export class Shell {
-  // the chess freshness line belongs to the chess view only: it is empty everywhere else
-  protected readonly stats = inject(StatsService);
+  protected readonly sync = inject(SyncService);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   private readonly injector = inject(Injector);
 

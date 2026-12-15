@@ -217,20 +217,20 @@ describe('Games', () => {
 
     it('shouldCountTodaysRecordedGamesInTheHeroTitle', async () => {
       await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08' }, tango: { score: '0:20' } } } });
-      expect(text('gamesHeroToday')).toBe('Hoy · 2 registrados');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy · 2 registrados');
     });
 
     it('shouldKeepTheRegisterToOneLineAndAButtonWithNoPerGameRowsWhenTheHubLoads', async () => {
       await open({ zip: game() }, { ok: true, day: { games: { zip: { score: '0:08' } } } });
       expect(el.querySelector('#gamesToday')).toBeNull();
       expect(el.querySelector('[id^="gamesToday-"]')).toBeNull();
-      expect(text('gamesHeroToday')).toBe('Hoy · 1 registrado');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy · 1 registrado');
       expect(el.querySelector('#gamesRegisterOpen')).not.toBeNull();
     });
 
     it('shouldKeepTheButtonWhenTodayCouldNotBeRead', async () => {
       await open({ zip: game() }, FAIL);
-      expect(text('gamesHeroToday')).toBe('Hoy');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy');
       expect(el.querySelector('#gamesRegisterOpen')).not.toBeNull();
       expect(el.textContent).not.toContain('Sin registrar');
     });
@@ -244,13 +244,13 @@ describe('Games', () => {
 
     it('shouldNotCountWhenTodayCouldNotBeReadSoItNeverClaimsZero', async () => {
       await open({ zip: game() }, FAIL);
-      expect(text('gamesHeroToday')).toBe('Hoy');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy');
       await open({ zip: game() }, { ok: true, day: { games: 'x' } });
-      expect(text('gamesHeroToday')).toBe('Hoy');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy');
       await open({ zip: game() }, { ok: true, day: { games: ['zip'] } }); // an array is not the object of recorded games
-      expect(text('gamesHeroToday')).toBe('Hoy');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy');
       await open({ zip: game() }, { ok: true, day: { games: null } });
-      expect(text('gamesHeroToday')).toBe('Hoy');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy');
     });
 
     it('shouldOfferToRegisterTodayAndOpenTheDialogFilledWithTodaysRecord', async () => {
@@ -267,7 +267,7 @@ describe('Games', () => {
       const six = Object.fromEntries(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend'].map((k) => [k, { score: '0:30' }]));
       await open({ zip: game() }, { ok: true, day: { games: six } });
       expect(text('gamesRegisterOpen')).toBe('Editar resultados');
-      expect(text('gamesHeroToday')).toBe('Hoy · todo registrado');
+      expect(text('gamesHeroToday')).toBe('Registro de hoy · todo registrado');
     });
 
     it('shouldMakeRegistrarHoyThePrimaryButtonOnlyWhileNothingIsLogged', async () => {
@@ -339,7 +339,7 @@ describe('Games', () => {
     it('shouldKeepTheRegisterButtonWhenTheDayBodyIsMalformed', async () => {
       await open({ zip: game() }, { ok: true, day: { games: 'x' } });
       expect(text('gamesRegisterOpen')).toBe('Registrar resultados');
-      expect(text('gamesHeroToday')).toBe('Hoy'); // unknown is never said as zero
+      expect(text('gamesHeroToday')).toBe('Registro de hoy'); // unknown is never said as zero
     });
   });
 

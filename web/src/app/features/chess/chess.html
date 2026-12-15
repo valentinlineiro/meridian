@@ -1,17 +1,18 @@
 <section id="chessTab">
   @if (isGames()) {
-  <h1 class="sr-only">Partidas · Ajedrez</h1>
   <a id="chessGamesBack" routerLink="/chess" class="muted gr-back">← Ajedrez</a>
+  <h1 class="page-title mt-xs">Partidas · Ajedrez</h1>
   <div class="card mt-md" id="chessPatternsCard"><app-review-suggestion [profile]="profile()" [loading]="profileLoading()" (retry)="retryProfile()" /></div>
   <div class="card mt-md" id="allMatchesCard" #allMatches>
     <app-matches-table [openings]="openings()" />
   </div>
   } @else {
-  <h1 class="sr-only">Ajedrez</h1>
+  <h1 class="page-title">Ajedrez</h1>
   <app-chess-periods />
   <a class="hc card mt-md" id="chessGamesLink" routerLink="/chess/partidas" data-umami-event="chess-games-open">
-    <div class="hc-h"><b>Partidas</b></div>
+    <div class="hc-h"><h2>Partidas</h2></div>
     <p class="muted hc-sub">Revisar partidas, filtrar y exportar CSV</p>
+    <span class="hc-go muted" aria-hidden="true">Ver partidas ›</span>
   </a>
   <app-section sectionId="chessEngineProfileDetails" title="Tu perfil de jugador" event="chess-profile" [open]="false" (toggled)="onProfileToggle($event)" #engineDetails>
     <div id="chessEngineProfileContent"><app-engine-profile [profile]="profile()" [cut]="cut()" [loading]="profileLoading()" (cutChange)="setCut($event)" (retry)="retryProfile()" /></div>

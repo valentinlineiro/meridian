@@ -30,6 +30,8 @@ export class SyncService {
   private readonly location = inject(BROWSER_LOCATION);
   readonly busy = signal(false);
   readonly note = signal('');
+  /** True after a sync finishes successfully until the owner chooses to reload, avoiding abrupt context loss. */
+  readonly completed = signal(false);
   /** The sync button's label: what the run is doing now. */
   readonly lastSyncLabel = signal('Sincronizar');
 
@@ -41,7 +43,13 @@ export class SyncService {
   }
 
   start(): void {
+    this.completed.set(false);
     void this.run();
+  }
+
+  reload(): void {
+    this.completed.set(false);
+    this.location.reload();
   }
 
   private ui(label: string, busy: boolean, note: string): void {
@@ -89,10 +97,9 @@ export class SyncService {
       if (s.status === 'completed') {
         store.clear();
         if (s.conclusion !== 'success') return this.idle('Sincronizar', RUN_FAILED);
-        // A full reload is the one refresh known to show the new data (partial reloads left the list stale).
+        this.completed.set(true);
         this.idle('✓ Sincronizado', 'Sincronización completada.');
         try { localStorage.setItem(DATA_VERSION_KEY, String(Date.now())); } catch { /* private mode: the 30 s cache may show the old data once */ }
-        setTimeout(() => this.location.reload(), 800);
         return;
       }
       const waiting = s.status !== 'in_progress';

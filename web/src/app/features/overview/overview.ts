@@ -7,6 +7,7 @@ import { StatsService } from '../../core/stats.service';
 import { SyncService } from '../../core/sync.service';
 import { Langs, XpDay } from '../../core/courses';
 import { ErrorBlock } from '../../shared/error-block';
+import { Help } from '../../shared/help';
 import { ResultBars } from '../../shared/result-bars';
 import { Sparkline } from '../../shared/sparkline';
 import { VerdictPill } from '../../shared/verdict';
@@ -71,7 +72,7 @@ function gamesView(raw: GamesSummaryIn | null, now: number) {
 
 @Component({
   selector: 'app-overview',
-  imports: [ErrorBlock, GamesRegister, ResultBars, RouterLink, Sparkline, VerdictPill],
+  imports: [ErrorBlock, GamesRegister, Help, ResultBars, RouterLink, Sparkline, VerdictPill],
   templateUrl: './overview.html',
 })
 export class Overview {

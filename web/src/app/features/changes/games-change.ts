@@ -19,8 +19,12 @@ import { GamesChange, gamesChangeView } from './games-change.model';
         <h2 class="mt-lg mb-md" id="changesGamesHeading">{{ v.heading }}</h2>
         @if (v.summary) {<div class="muted t-sm mb-md" id="changesGamesSummary">{{ v.summary }}</div>}
         @if (v.notice) {<div class="empty" id="changesGamesNotice">{{ v.notice }}</div>}
-        @for (r of v.rows; track r.game) {
-          <div class="card mb-md cg-row"><app-verdict [verdict]="r.verdict" /> <span class="cg-text">{{ r.text }}</span></div>
+        @if (v.rows.length) {
+          <div class="card cg-ledger">
+            @for (r of v.rows; track r.game) {
+              <div class="row cg-row"><app-verdict [verdict]="r.verdict" /> <span class="cg-text">{{ r.text }}</span></div>
+            }
+          </div>
         }
       }
     </section>

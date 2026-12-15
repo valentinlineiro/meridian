@@ -2,17 +2,16 @@
 @let l = lang();
 @let g = games();
 <section id="overviewTab">
+  <h1 class="page-title">Hoy</h1>
   <div class="hero-card hc-hero" id="overviewHero">
     <div class="split-center">
-      <div>
-        <h1>Hoy</h1>
-        <p class="muted t-sm m-0 mt-xs" id="overviewDate">{{ today() }}</p>
-      </div>
+      <p class="muted t-sm m-0" id="overviewDate">{{ today() }}</p>
       <div class="hc-act">
         <button id="overviewGamesRegister" data-umami-event="overview-games-register" type="button" [disabled]="opening()"
           [class]="'btn ' + (g && !g.registered ? 'btn-p' : 'btn-g')" (click)="openRegister()">{{ opening() ? 'Abriendo…' : g?.registered ? 'Editar Games de hoy' : 'Registrar Games' }}</button>
         @if (stale()) {
-          <button id="overviewSyncBtn" type="button" class="btn btn-g" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.busy() ? 'Sincronizando…' : 'Sincronizar' }}</button>
+          <button id="overviewSyncBtn" type="button" class="btn btn-g mobile-only" [disabled]="sync.busy()" aria-describedby="overviewSyncHint" title="Sincroniza Ajedrez e Idiomas. Games es registro manual." (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
+          <span id="overviewSyncHint" class="sr-only">Sincroniza Ajedrez e Idiomas; Games es registro manual.</span>
         }
       </div>
     </div>
@@ -70,7 +69,6 @@
         <div class="hc-h">
           <h2><a class="hc-link" [routerLink]="g.link">Games</a></h2>
           @if (g.verdict; as vd) {<app-verdict [verdict]="vd" />}
-          @if (g.recency; as rec) {<span class="pill">{{ rec }}</span>}
           <span class="grow-tag">registro manual</span>
         </div>
         @if (g.focus; as f) {
@@ -83,6 +81,11 @@
       </article>
     }
   </div>
+
+  <app-help class="block mt-md" label="Qué significan estas etiquetas">
+    <p><b>Mejorando / Bajando:</b> cambio claro frente a tu periodo anterior. <b>Estable:</b> sin cambio medible con estos datos.</p>
+    <p><b>Pocos datos:</b> faltan partidas o días con media para valorar.</p>
+  </app-help>
 
   <app-games-register [day]="day()" (saved)="saved($event)" (reread)="openRegister()" />
 </section>

@@ -35,7 +35,7 @@ const SECONDARY = ['changes', 'settings']; // live under "Más"
         </ul>
         <div class="sheet-group" id="sheetGroupCuenta">Cuenta</div>
         <div role="group" aria-labelledby="sheetGroupCuenta">
-          <button id="tabSyncBtn" class="btn btn-p sync" type="button" (click)="sync.start()" [disabled]="sync.busy()" aria-describedby="tabSyncHint"
+          <button id="tabSyncBtn" class="btn btn-g sync" type="button" (click)="sync.start()" [disabled]="sync.busy()" aria-describedby="tabSyncHint"
             title="Sincroniza Ajedrez e Idiomas. Games es registro manual.">{{ sync.lastSyncLabel() }}</button>
           <p class="muted hint" id="tabSyncHint">Ajedrez e Idiomas se sincronizan · Games es manual</p>
           <small class="muted hint" aria-live="polite">{{ sync.note() }}</small>
@@ -58,9 +58,31 @@ export class TabBar {
   protected readonly current = computed(() => (this.section() === 'profile' ? 'chess' : this.section()));
   protected readonly secondary = computed(() => SECONDARY.includes(this.current()));
 
+  private prevOverflow = '';
+  private inerted: HTMLElement[] = [];
+
+  private lockBackground(lock: boolean): void {
+    if (lock) {
+      this.prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      for (const sel of ['header', '.shell']) {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (el && !el.hasAttribute('inert')) {
+          el.setAttribute('inert', '');
+          this.inerted.push(el);
+        }
+      }
+    } else {
+      document.body.style.overflow = this.prevOverflow;
+      for (const el of this.inerted) el.removeAttribute('inert');
+      this.inerted = [];
+    }
+  }
+
   protected toggle(): void {
     if (this.open()) return this.close();
     this.open.set(true);
+    this.lockBackground(true);
     history.pushState({ moreSheet: true }, ''); // the system "back" closes the sheet instead of leaving the page
     afterNextRender(() => this.sheet()?.nativeElement.querySelector<HTMLElement>('a, button')?.focus(), { injector: this.injector });
   }
@@ -68,6 +90,7 @@ export class TabBar {
   protected close(): void {
     if (!this.open()) return;
     this.open.set(false);
+    this.lockBackground(false);
     this.moreBtn().nativeElement.focus();
     if (history.state?.moreSheet) history.back(); // drop the entry the sheet added
   }
@@ -86,9 +109,14 @@ export class TabBar {
   protected onPop(): void {
     if (!this.open()) return;
     this.open.set(false);
+    this.lockBackground(false);
     this.moreBtn().nativeElement.focus();
   }
 
   /** Arriving on a page closes the sheet; the link that brought us here replaced the sheet's entry (replaceUrl), nothing to drop. */
-  private leave(): void { this.open.set(false); }
+  private leave(): void {
+    if (!this.open()) return;
+    this.open.set(false);
+    this.lockBackground(false);
+  }
 }

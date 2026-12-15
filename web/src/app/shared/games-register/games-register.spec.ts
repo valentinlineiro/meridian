@@ -363,7 +363,7 @@ describe('GamesRegister', () => {
     it('shouldRefuseFutureDateKeepSheetOpenAndReplaceEarlierMessage', async () => {
       await open({ tango: { score: '1:02', avg: null } });
       await fill('tango', 'score', '');
-      await click('[data-game="tango"] button'); // sets #lgRegMsg to 'Tango: se mantiene'
+      await click('[data-game="tango"] .lgreg-gone-bar button'); // sets #lgRegMsg to 'Tango: se mantiene'
       expect(el.querySelector('#lgRegMsg')!.textContent).toBe('Tango: se mantiene');
 
       await setDate('2099-01-01');

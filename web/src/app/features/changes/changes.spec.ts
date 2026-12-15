@@ -347,7 +347,8 @@ describe('Changes', () => {
       markBtn()!.click();
       await settle();
       expect(server.anchor).toBe(anchor);
-      expect(markBtn()!.textContent!.trim()).toBe('No se pudo guardar; reintenta');
+      expect(markBtn()!.textContent!.trim()).toBe('Reintentar');
+      expect(el.querySelector('#markSeenErr')!.textContent!.trim()).toBe('No se pudo guardar. Inténtalo de nuevo.');
       expect(server.whatChanged).toHaveLength(1); // nothing reloads: the window shown stays
       expect(header()).toContain('Desde tu última visita (5 oct 14:00)');
     });

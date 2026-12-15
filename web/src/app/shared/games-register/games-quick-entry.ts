@@ -20,10 +20,10 @@ const BADGE = { new: 'nuevo', changed: 'cambia', same: 'igual' } as const;
   selector: 'app-games-quick-entry',
   template: `
     <div id="lgQuick">
-      <label class="muted block t-cap mb-xs" for="lgQuickText">Registro rápido · juego, mis segundos, media</label>
-      <textarea #box id="lgQuickText" rows="2" placeholder="Z, 6, 12" autocomplete="off" autocapitalize="characters" spellcheck="false"
+      <label class="muted block t-cap mb-xs" for="lgQuickText">Registro rápido · juego, segundos (ej. 66 = 1:06), media</label>
+      <textarea #box id="lgQuickText" rows="2" placeholder="Z, 66, 72" autocomplete="off" autocapitalize="characters" spellcheck="false"
         [value]="text()" (input)="onInput($event)" (keydown)="onKey($event)"></textarea>
-      <p class="muted t-xs m-0 mt-xs">Códigos: Z (Zip), T (Tango), Q (Queens), M (Mini Sudoku), P (Patches), W (Wend) · Fecha opcional: «ayer» o AAAA-MM-DD.</p>
+      <p class="muted t-xs m-0 mt-xs">En segundos (no m:ss). Códigos: Z (Zip), T (Tango), Q (Queens), M (Mini Sudoku), P (Patches), W (Wend) · Fecha opcional: «ayer» o AAAA-MM-DD.</p>
       <div id="lgQuickPreview" role="status" class="muted mt-xs t-sm">
         @if (message(); as m) { {{ m }} }
         @else if (preview(); as p) {
@@ -37,7 +37,7 @@ const BADGE = { new: 'nuevo', changed: 'cambia', same: 'igual' } as const;
       </div>
       <div class="flex-row mt-sm">
         <button id="lgQuickSave" data-umami-event="games-save" class="btn btn-p" type="button" [disabled]="!canSave()" (click)="save()">Guardar</button>
-        <span class="muted t-xs">Enter guarda · Mayús+Enter, otra línea</span>
+        <span class="muted t-xs desktop-only">Enter guarda · Mayús+Enter, otra línea</span>
       </div>
     </div>
   `,

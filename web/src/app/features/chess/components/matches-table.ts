@@ -31,8 +31,9 @@ function rowView(m: MatchRow) {
     id: m.ply_count != null && m.match_id ? m.match_id : null, // only a game with stored moves opens in the viewer
     date: formatMatchDate(m.played_at, m.first_seen_at),
     fullDate: at ? at.toLocaleString('es-ES') : null,
-    // Duolingo sends no name for bots: the segment is then the label (shown once), and a dash only when there is neither
-    opp: m.opponent_name ? m.opponent_name + (seg ? ' ' : '') : seg || '—', named: !!m.opponent_name, seg: m.opponent_name ? seg : '',
+    // Duolingo sends no name for bots: the segment is then the label (shown once), and a dash only when there is neither.
+    // Named PvP rows omit the redundant "PvP" sub-pill because the Tipo column already shows PvP.
+    opp: m.opponent_name ? m.opponent_name + (seg && seg !== 'PvP' ? ' ' : '') : seg || '—', named: !!m.opponent_name, seg: m.opponent_name && seg !== 'PvP' ? seg : '',
     type: t === 'bot' ? 'Bot' : t === 'pvp' ? 'PvP' : t || '—', pvp: t === 'pvp',
     opening: m.opening_family_label && m.opening_family !== 'unclassified' ? m.opening_family_label : '',
     phase: m.phase_key && m.phase_key !== 'unknown' ? PHASES[m.phase_key] || m.phase_key : '',
@@ -56,7 +57,13 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
   imports: [ErrorBlock, Segmented],
   template: `
     @let f = m.filters();
-    <div class="matches-head"><h2>Partidas</h2><span class="muted" id="chessMatchesSubtitle">{{ subtitle() }}</span></div>
+    <div class="matches-head">
+      <h2>Partidas</h2>
+      <span class="muted" id="chessMatchesSubtitle">{{ subtitle() }}</span>
+      @if (m.compact()) {
+        <button class="btn btn-g btn-sm matches-expand" type="button" id="btnAllMatches" (click)="expand()">Ver todas y filtrar</button>
+      }
+    </div>
     @if (m.compact()) {
       <button type="button" class="btn btn-g filters-toggle" id="btnFilters" aria-controls="matchChips" [attr.aria-expanded]="chipsOpen()" (click)="chipsOpen.set(!chipsOpen())">Filtros<span class="muted"> · {{ chipSummary() }}</span></button>
     }
@@ -64,27 +71,35 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
       @for (c of chips; track c.group) {
         <app-segmented [label]="c.label" [caption]="c.label" [chipGroup]="c.group" [options]="c.options" [value]="f[c.group]" (picked)="m.setFilter(c.group, $event)" />
       }
+      @if (m.compact() && hasFilters()) {
+        <button class="linkbtn t-sm" type="button" (click)="clear()">Limpiar</button>
+      }
     </div>
     @if (!m.compact()) {
       <div class="filters" id="matchFilters">
         <input id="q" aria-label="Buscar rival" placeholder="Buscar rival" [value]="f.q" (input)="m.onSearch(val($event))">
-        <select id="fOpp" aria-label="Rival" (change)="m.setFilter('opp', val($event))"><option value="" [selected]="f.opp === ''">Rival: Todos</option><option value="bot" [selected]="f.opp === 'bot'">Bots: Todos</option>
-          @for (s of segments; track s[0]) { <option [value]="'seg:' + s[0]" [selected]="f.opp === 'seg:' + s[0]">{{ s[1] }}</option> }</select>
-        <input id="fMin" aria-label="ELO mínimo del rival" placeholder="ELO mín" inputmode="numeric" size="6" [value]="f.min" [attr.aria-invalid]="m.eloInvalid() || null" [attr.aria-describedby]="m.eloInvalid() ? 'eloErr' : null" (blur)="m.setBound('min', val($event))" (keydown.enter)="m.setBound('min', val($event))"><input id="fMax" aria-label="ELO máximo del rival" placeholder="ELO máx" inputmode="numeric" size="6" [value]="f.max" [attr.aria-invalid]="m.eloInvalid() || null" [attr.aria-describedby]="m.eloInvalid() ? 'eloErr' : null" (blur)="m.setBound('max', val($event))" (keydown.enter)="m.setBound('max', val($event))">
-        <select id="fEnd" aria-label="Fin de la partida" (change)="m.setFilter('end', val($event))"><option value="" [selected]="f.end === ''">Fin: Todos</option>
-          @for (e of ends; track e[0]) { <option [value]="e[0]" [selected]="f.end === e[0]">{{ e[1] }}</option> }</select>
-        <select id="fPhase" aria-label="Fase" (change)="m.setFilter('phase', val($event))"><option value="" [selected]="f.phase === ''">Fase: Todas</option>
-          @for (p of phases; track p[0]) { <option [value]="p[0]" [selected]="f.phase === p[0]">{{ p[1] }}</option> }</select>
-        <select id="fOpening" aria-label="Apertura" (change)="m.setFilter('opening', val($event))"><option value="" [selected]="f.opening === ''">Apertura: Todas</option>
-          @for (g of openingGroups(); track g.label) {
-            <optgroup [label]="g.label">@for (o of g.items; track o.key) { <option [value]="o.key" [selected]="f.opening === o.key">{{ o.label }}</option> }</optgroup>
-          }</select>
         <button class="btn btn-g" type="button" (click)="clear()">Limpiar filtros</button>
         <a class="btn btn-g" href="/api/export/matches.csv" data-umami-event="chess-export-csv" download>Exportar CSV</a>
       </div>
+      <details class="more-filters mt-xs" [open]="hasSecondaryFilters()">
+        <summary class="dsum">Más filtros</summary>
+        <div class="filters mt-xs">
+          <select id="fOpp" aria-label="Rival" (change)="m.setFilter('opp', val($event))"><option value="" [selected]="f.opp === ''">Rival: Todos</option><option value="bot" [selected]="f.opp === 'bot'">Bots: Todos</option>
+            @for (s of segments; track s[0]) { <option [value]="'seg:' + s[0]" [selected]="f.opp === 'seg:' + s[0]">{{ s[1] }}</option> }</select>
+          <input id="fMin" aria-label="ELO mínimo del rival" placeholder="ELO mín" inputmode="numeric" size="6" [value]="f.min" [attr.aria-invalid]="m.eloInvalid() || null" [attr.aria-describedby]="m.eloInvalid() ? 'eloErr' : null" (blur)="m.setBound('min', val($event))" (keydown.enter)="m.setBound('min', val($event))"><input id="fMax" aria-label="ELO máximo del rival" placeholder="ELO máx" inputmode="numeric" size="6" [value]="f.max" [attr.aria-invalid]="m.eloInvalid() || null" [attr.aria-describedby]="m.eloInvalid() ? 'eloErr' : null" (blur)="m.setBound('max', val($event))" (keydown.enter)="m.setBound('max', val($event))">
+          <select id="fEnd" aria-label="Fin de la partida" (change)="m.setFilter('end', val($event))"><option value="" [selected]="f.end === ''">Fin: Todos</option>
+            @for (e of ends; track e[0]) { <option [value]="e[0]" [selected]="f.end === e[0]">{{ e[1] }}</option> }</select>
+          <select id="fPhase" aria-label="Fase" (change)="m.setFilter('phase', val($event))"><option value="" [selected]="f.phase === ''">Fase: Todas</option>
+            @for (p of phases; track p[0]) { <option [value]="p[0]" [selected]="f.phase === p[0]">{{ p[1] }}</option> }</select>
+          <select id="fOpening" aria-label="Apertura" (change)="m.setFilter('opening', val($event))"><option value="" [selected]="f.opening === ''">Apertura: Todas</option>
+            @for (g of openingGroups(); track g.label) {
+              <optgroup [label]="g.label">@for (o of g.items; track o.key) { <option [value]="o.key" [selected]="f.opening === o.key">{{ o.label }}</option> }</optgroup>
+            }</select>
+        </div>
+      </details>
       <div id="eloErr" class="field-error" role="status">{{ m.eloInvalid() ? 'ELO mín no puede ser mayor que ELO máx.' : '' }}</div>
     }
-    <table class="tbl" role="table"><thead><tr role="row"><th role="columnheader">Fecha</th><th role="columnheader">Rival</th><th role="columnheader">Tipo</th>@if (showElo()) {<th role="columnheader">ELO</th>}<th role="columnheader">Color</th><th role="columnheader">Resultado</th><th role="columnheader">Fin</th><th role="columnheader">Rev.</th></tr></thead>
+    <table class="tbl" role="table"><thead><tr role="row"><th role="columnheader">Fecha</th><th role="columnheader">Rival</th><th role="columnheader">Tipo</th>@if (showElo()) {<th role="columnheader">ELO</th>}<th role="columnheader">Color</th><th role="columnheader">Resultado</th>@if (showEnd()) {<th role="columnheader">Fin</th>}<th role="columnheader">Rev.</th></tr></thead>
       <tbody id="mb">
         @for (r of rows(); track (r.id ?? r.date + r.opp)) {
           <tr role="row" [class.gamerow]="!!r.id" [attr.data-umami-event]="r.id ? 'chess-game-open' : null" [attr.title]="r.id ? 'Ver partida' : null" (click)="r.id && m.open(r.id)">
@@ -94,7 +109,7 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
             @if (showElo()) {<td role="cell" data-l="ELO">{{ r.elo }}</td>}
             <td role="cell" data-l="Color">{{ r.color }}</td>
             <td role="cell" data-l="Resultado"><span [class]="r.res.cls">{{ r.res.label }}</span></td>
-            <td role="cell" data-l="Fin">@if (!r.end.dim) {<span class="pill">{{ r.end.label }}</span>}</td>
+            @if (showEnd()) {<td role="cell" data-l="Fin">@if (!r.end.dim) {<span class="pill">{{ r.end.label }}</span>}</td>}
             <td role="cell" data-l="Rev.">{{ r.reviewed }}</td>
           </tr>
         }
@@ -104,8 +119,9 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
     @if (!m.compact()) {
       <div class="pager" id="matchPager"><button class="btn btn-g" type="button" id="prev" [disabled]="m.failed() || m.offset() === 0" (click)="m.page(-1)">‹ Anterior</button><span class="muted" id="mc" role="status" aria-live="polite">{{ counter() }}</span><button class="btn btn-g" type="button" id="next" [disabled]="m.failed() || m.offset() + m.pageSize() >= m.total()" (click)="m.page(1)">Siguiente ›</button></div>
     } @else {
-      <button class="btn btn-g mt-md" type="button" id="btnAllMatches" (click)="expand()">Ver todas y filtrar</button>
-      <a class="btn btn-g mt-md" href="/api/export/matches.csv" data-umami-event="chess-export-csv" download>Exportar CSV</a>
+      <div class="flex-row mt-md">
+        <a class="btn btn-g" href="/api/export/matches.csv" data-umami-event="chess-export-csv" download>Exportar CSV</a>
+      </div>
     }
   `,
 })
@@ -122,6 +138,8 @@ export class MatchesTable {
   protected readonly rows = computed(() => this.m.rows().map(rowView));
   /** Most games are against bots, which carry no ELO: a column of dashes says nothing, so it shows only when a row has a value. */
   protected readonly showElo = computed(() => this.rows().some((r) => r.elo !== '—'));
+  /** Omit the Fin column when no visible row carries an end condition. */
+  protected readonly showEnd = computed(() => this.rows().some((r) => !r.end.dim));
   /** On a phone the three chip groups sit behind one «Filtros» button; this says which are active. */
   protected readonly chipsOpen = signal(false);
   protected readonly chipSummary = computed(() => {
@@ -139,6 +157,10 @@ export class MatchesTable {
     : this.m.rows().length ? `Partidas recientes (${Math.min(10, this.m.rows().length)} mostradas)` : 'Partidas recientes');
   // A failed request is said as such, never as an empty list.
   protected readonly hasFilters = computed(() => Object.values(this.m.filters()).some((v) => v !== '') || this.m.missedOnly());
+  protected readonly hasSecondaryFilters = computed(() => {
+    const f = this.m.filters();
+    return !!(f.opp || f.min || f.max || f.end || f.phase || f.opening);
+  });
   protected readonly empty = computed(() => this.m.loaded() && !this.m.rows().length ? (this.hasFilters() ? 'Sin partidas con esos filtros.' : 'Sin partidas todavía') : '');
   protected readonly counter = computed(() => {
     if (this.m.failed()) return '—';

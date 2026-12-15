@@ -26,12 +26,28 @@ export class Modal implements OnDestroy {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly opener = document.activeElement as HTMLElement | null;
+  private readonly prevOverflow = document.body.style.overflow;
+  private readonly inerted: HTMLElement[] = [];
 
   constructor() {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(this.initialFocus())?.focus(), { injector: inject(Injector) });
+    document.body.style.overflow = 'hidden';
+    afterNextRender(() => {
+      for (const sel of ['header', '.shell', 'app-tab-bar']) {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (el && !el.contains(this.host) && !el.hasAttribute('inert')) {
+          el.setAttribute('inert', '');
+          this.inerted.push(el);
+        }
+      }
+      this.host.querySelector<HTMLElement>(this.initialFocus())?.focus();
+    }, { injector: inject(Injector) });
   }
 
-  ngOnDestroy(): void { this.opener?.focus?.(); }
+  ngOnDestroy(): void {
+    document.body.style.overflow = this.prevOverflow;
+    for (const el of this.inerted) el.removeAttribute('inert');
+    this.opener?.focus?.();
+  }
 
   protected onKey(e: KeyboardEvent): void {
     if (e.key === 'Escape') this.dismissed.emit();

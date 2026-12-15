@@ -56,9 +56,11 @@ export class Languages {
   });
   protected readonly detail = computed<Detail>(() => this.detailRes.hasValue() ? this.detailRes.value() : undefined);
 
-  /** Level 2 is open for this course (legacy keeps it out of the URL: /languages/:id is level 1 with that course). */
-  private readonly detailFor = signal<string | null>(null);
-  protected readonly showDetail = computed(() => this.detailFor() !== null && this.detailFor() === this.selected());
+  /** Level 2 is open whenever the URL names a valid course in the catalogue (survives page refresh and mobile tab reloads). */
+  protected readonly showDetail = computed(() => {
+    const id = this.courseId(), d = this.d();
+    return !!id && !!d?.courses.some((c) => c.courseId === id);
+  });
   protected readonly selectedCourse = computed(() => this.d()?.courses.find((c) => c.courseId === this.selected()));
 
   protected readonly staleAge = computed(() => { const d = this.d(); return d ? staleLabel(d) : null; });
@@ -117,11 +119,9 @@ export class Languages {
 
   protected openDetail(id: string) {
     this.select(id);
-    this.detailFor.set(id);
   }
 
   protected back() {
-    this.detailFor.set(null);
     if (this.courseId()) void this.router.navigate(['/languages']);
   }
 

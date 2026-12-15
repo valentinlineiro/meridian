@@ -1,11 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { fmtDate } from '../../core/format';
 import { agoLabel, isStale } from '../../core/xp-week';
-import { StatsService } from '../../core/stats.service';
 import { ErrorBlock } from '../../shared/error-block';
 import { Help } from '../../shared/help';
 import { Segmented } from '../../shared/segmented';
@@ -33,7 +32,7 @@ const POINTS_SHOWN = 3;
         <p class="muted">Aún no hay partidas con fecha para mostrar por periodos.</p>
       } @else {
         <app-segmented groupId="chessPeriodSeg" label="Periodo" caption="Periodo" idPrefix="chessPeriod-" event="chess-period" [options]="periods" [value]="period()" (picked)="period.set($any($event))" />
-        <div class="card mt-md">
+        <div class="card mt-md" [class.hc-stale]="!!age()?.stale">
           <div class="baseline-row">
             <span id="chessPeriodElo" class="hc-big">{{ elo() ?? '—' }}</span><span class="muted t-sm">ELO</span>@if (age(); as a) { <span id="chessAge" class="pill" [class.pill-warn]="a.stale">{{ a.text }}</span> }
             @if (trend().delta !== null) { <span id="chessPeriodDelta" class="fw-7">{{ delta() }}</span><span class="muted t-sm">{{ deltaWhy() }}</span> }
@@ -116,7 +115,6 @@ const POINTS_SHOWN = 3;
 })
 export class ChessPeriods {
   private readonly api = inject(ApiClient);
-  private readonly stats = inject(StatsService);
   protected readonly periods = PERIODS;
   protected readonly min = 8;
   protected readonly fmtDate = fmtDate;
@@ -124,10 +122,6 @@ export class ChessPeriods {
   protected readonly weekly = rxResource<Weekly | null, unknown>({
     stream: () => this.api.get<Weekly>('/api/stats/weekly').pipe(catchError(() => of(null))),
   });
-  constructor() {
-    // The header's "actualizado": it comes with the weekly answer, so the page asks for nothing else to say it.
-    effect(() => { const at = this.weekly.value()?.syncedAt; if (at) this.stats.chessUpdated.set('Ajedrez · actualizado ' + agoLabel(at)); });
-  }
 
   /** With fewer than two ELO readings the period has no trend to show: the latest games say how it is going instead. Asked only then. */
   private readonly needRecent = computed(() => !this.failed() && this.weekly.hasValue() && this.all().weeks.length > 0 && this.eloPoints().length < 2);

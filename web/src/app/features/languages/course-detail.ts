@@ -30,13 +30,13 @@ function sectionRows(sections: Section[]) {
   selector: 'app-course-detail',
   template: `
     <div id="langDetailView">
-      <div class="mb-md">
-        <button type="button" class="btn btn-g" id="btnBackToLanguages" (click)="back.emit()">← Volver a todos los cursos</button>
+      <div class="mb-sm">
+        <button type="button" class="linkbtn muted gr-back" id="btnBackToLanguages" (click)="back.emit()">← Todos los cursos</button>
       </div>
       <div class="card lg-card" id="langCourseDetailCard">
         <div class="lg-detail-head">
           <div>
-            <h2 id="langDetailTitle" class="lg-detail-title">{{ head()?.title }}</h2>
+            <h2 id="langDetailTitle" class="lg-detail-title">@if (head()?.globe) {<svg class="lg-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.5 7.5h13M5.5 16.5h13" /></svg>&ngsp;}{{ head()?.title }}</h2>
             <div class="mt-xs muted" id="langDetailSub">{{ head()?.sub }}</div>
             @if (stale()) { <div class="mt-xs"><span class="pill pill-warn" id="langDetailStalePill">{{ stale() }}</span></div> }
           </div>
@@ -91,11 +91,16 @@ export class CourseDetailView {
 
   protected readonly head = computed(() => {
     const c = this.detail()?.course ?? this.course();
-    return c ? safe(() => ({
-      title: (c.learningLanguage ? flag(c.learningLanguage) + ' ' : '') + (c.title || c.courseId),
-      sub: looseFromTo(c),
-      xp: xpText(c.xp) + ' XP',
-    }), null) : null;
+    return c ? safe(() => {
+      const f = c.learningLanguage ? flag(c.learningLanguage) : '';
+      const globe = f === '🌐';
+      return {
+        globe,
+        title: (f && !globe ? f + ' ' : '') + (c.title || c.courseId),
+        sub: looseFromTo(c),
+        xp: xpText(c.xp) + ' XP',
+      };
+    }, null) : null;
   });
   private readonly list = computed(() => { const d = this.detail(); return d === undefined ? '—' : d === null ? NA : list<Section>(d.sections ?? []) ?? NA; });
   protected readonly cefr = computed(() => { const l = this.list(); return typeof l === 'string' ? l : safe(() => cefrRows(l), NA); });

@@ -17,7 +17,7 @@
       }
     }
   } @else {
-  <h1 class="sr-only">Games</h1>
+  <h1 class="page-title">Games</h1>
   @if (summary() === null) { <app-error-block message="No pudimos cargar tus juegos." [loading]="data.isLoading()" (retry)="data.reload()" /> }
   @let h = hero();
   <div class="hero-card gh" id="gamesHero">
@@ -37,10 +37,10 @@
     @if (overview(); as o) { <p class="gc-sentence" id="gamesOverview"><span id="gamesOverviewSentence">{{ o.sentence }}</span></p> }
     <div id="gamesNow" class="gcs">
       @for (r of rows(); track r.k) {
-        <a class="gc card" data-umami-event="games-open" [class.gc-weak]="r.verdict.state === 'few-data' || r.verdict.state === 'no-signal'" [routerLink]="['/games', r.k]">
+        <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n === 0" [class.gc-weak]="r.verdict.state === 'few-data' || r.verdict.state === 'no-signal'" [routerLink]="['/games', r.k]">
           <span class="gc-name"><b>{{ r.name }}</b><span class="verdict-tr"><app-verdict [verdict]="r.verdict" /></span></span>
           <span class="gc-n"><span class="gc-big">{{ r.big }}</span><span class="gc-cap muted">{{ r.cap }}</span></span>
-          <app-result-bars [data]="r.bars" />
+          @if (r.n > 0) { <app-result-bars [data]="r.bars" /> }
           @if (r.delta) { <span class="gc-delta muted">{{ r.delta }}</span> }
           @if (r.beat) { <span class="gc-beat muted">{{ r.beat }}</span> }
           @if (r.verdict.state !== 'no-signal') { <span class="gc-why muted">{{ r.verdict.sentence }}</span> }
@@ -48,7 +48,7 @@
       }
     </div>
     <app-help label="Cómo leerlo">
-      <p>El número grande es cuánto más rápido o lento vas que la media de LinkedIn en el periodo elegido; con pocos datos, es el número de partidas. Cada barra es una de tus últimas 14 partidas con media: sobre la línea, mejor que la media; bajo la línea, peor. La etiqueta (Mejorando, Estable, Bajando) compara con tu periodo anterior, no con la media, y se confirma cuando el cambio se repite dos semanas seguidas.</p>
+      <p>El número grande es cuánto más rápido o lento vas que la media de LinkedIn en el periodo elegido; con pocos datos, es el número de partidas. Cada barra es una partida con media dentro del periodo elegido (hasta las últimas 14): sobre la línea, mejor que la media; bajo la línea, peor. La etiqueta (Mejorando, Estable, Bajando) compara con tu periodo anterior, no con la media, y se confirma cuando el cambio se repite dos semanas seguidas.</p>
       <p>«Estable»: con estos datos no hay un cambio medible. «Pocos datos»: faltan partidas para valorar.</p>
     </app-help>
   </app-section>
