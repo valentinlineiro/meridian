@@ -33,9 +33,9 @@ describe('SideNav', () => {
     expect(item(el, 'Ajedrez').classList).toContain('active');
     expect(item(el, 'Ajedrez').getAttribute('aria-current')).toBe('page');
     expect(item(el, 'Hoy').classList).not.toContain('active');
-    expect([...el.querySelectorAll('.side-group')].map((g) => g.textContent)).toEqual(['Consulta', 'Edición', 'Cuenta']);
+    expect([...el.querySelectorAll('.side-group')].map((g) => g.textContent)).toEqual(['Consulta', 'Edición']);
     expect(item(el, 'Acciones').getAttribute('href')).toBe('/actions');
-    expect(item(el, 'Configuración').getAttribute('href')).toBe('/settings');
+    expect(el.querySelector('a[href="/settings"]')).toBeNull();
     expect(el.querySelector('form[method="post"][action="/logout"] button[type="submit"]')?.textContent).toBe('Salir');
   });
 

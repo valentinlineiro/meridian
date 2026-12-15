@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { currentSection } from './section';
 
-// Desktop sidebar: clear separation between Consultation and Editing/Actions.
+// Desktop sidebar: clear separation between Consultation and Editing/Actions, with zero duplication.
 const GROUPS = [
   { label: 'Consulta', items: [{ path: 'overview', label: 'Hoy' }, { path: 'chess', label: 'Ajedrez' }, { path: 'languages', label: 'Idiomas' }, { path: 'games', label: 'Games' }] },
   { label: 'Edición', items: [{ path: 'actions', label: 'Acciones' }] },
@@ -11,7 +11,7 @@ const GROUPS = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'nav[app-side-nav]',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink],
   host: { class: 'side', 'aria-label': 'Secciones' },
   template: `
     <div class="side-menu" id="sideMenu">
@@ -24,8 +24,6 @@ const GROUPS = [
           }
         </ul>
       }
-      <div class="side-group">Cuenta</div>
-      <a class="side-item" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">Configuración</a>
       <form class="logout-form" method="post" action="/logout"><button class="side-item muted" type="submit">Salir</button></form>
     </div>
   `,

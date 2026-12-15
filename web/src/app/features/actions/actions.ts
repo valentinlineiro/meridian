@@ -1,24 +1,31 @@
 import { ApplicationRef, ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { localToday } from '../../core/format';
 import { SyncService } from '../../core/sync.service';
+import { ThemeMode, ThemeService } from '../../core/theme.service';
 import { GamesRegister } from '../../shared/games-register/games-register';
+import { Choice, Segmented } from '../../shared/segmented';
 import { GAME_NAMES } from '../../core/words';
 
 interface DayResp { day?: { games?: Record<string, { score?: string | null; avg?: string | null }> } }
 
+const THEME_OPTIONS: readonly Choice[] = [
+  { k: 'auto', l: 'Automático' },
+  { k: 'light', l: 'Claro' },
+  { k: 'dark', l: 'Oscuro' },
+];
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-actions',
-  imports: [GamesRegister, RouterLink],
+  imports: [GamesRegister, Segmented],
   template: `
     <section id="actionsTab">
       <div class="stub-head">
         <h1 class="page-title m-0">Acciones</h1>
-        <p class="muted t-sm m-0">Registro manual, sincronización y ajustes en un solo lugar</p>
+        <p class="muted t-sm m-0">Registro manual, sincronización y apariencia</p>
       </div>
 
       <div class="grid2">
@@ -46,26 +53,20 @@ interface DayResp { day?: { games?: Record<string, { score?: string | null; avg?
           <p class="hc-line">Actualiza tus partidas de Ajedrez y el nivel de tus cursos de Idiomas.</p>
           <div class="hc-act mt-xs">
             <button id="syncBtn" type="button" class="btn btn-g" [disabled]="sync.busy()"
-              title="Sincroniza Ajedrez e Idiomas. Games es registro manual." (click)="sync.start()">
-              {{ sync.lastSyncLabel() }}
-            </button>
+              title="Sincroniza Ajedrez e Idiomas. Games es registro manual." (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
           </div>
           @if (sync.note(); as sn) { <p class="muted hc-sub m-0" role="status">{{ sn }}</p> }
-          <a class="hc-go" routerLink="/settings">Ir a Configuración ›</a>
         </article>
       </div>
 
-      <div class="card mt-md" id="actionsAccountCard">
-        <div class="split-center">
-          <div>
-            <h2 class="m-0">Cuenta y apariencia</h2>
-            <p class="muted t-sm m-0 mt-xs">Cambia entre modo claro, oscuro o automático, o cierra sesión.</p>
-          </div>
-          <div class="hc-act">
-            <a class="btn btn-g" routerLink="/settings">Configuración</a>
-            <form class="m-0" method="post" action="/logout"><button class="btn btn-g" type="submit">Salir</button></form>
-          </div>
-        </div>
+      <article class="card mt-md" id="themeCard">
+        <h2 class="mb-xs">Apariencia</h2>
+        <p class="muted t-sm m-0">«Automático» sigue el tema del sistema; también puedes fijar modo claro u oscuro en este dispositivo.</p>
+        <app-segmented groupId="themeSeg" label="Tema" idPrefix="theme-" [options]="themeOptions" [value]="theme.mode()" (picked)="setTheme($event)" />
+      </article>
+
+      <div class="mt-md mobile-only">
+        <form class="m-0" method="post" action="/logout"><button class="btn btn-g" type="submit">Salir</button></form>
       </div>
 
       <app-games-register [day]="day()" (saved)="saved($event)" />
@@ -76,6 +77,8 @@ export class Actions {
   private readonly api = inject(ApiClient);
   private readonly app = inject(ApplicationRef);
   protected readonly sync = inject(SyncService);
+  protected readonly theme = inject(ThemeService);
+  protected readonly themeOptions = THEME_OPTIONS;
   private readonly reg = viewChild.required(GamesRegister);
 
   private readonly totalGames = Object.keys(GAME_NAMES).length;
@@ -98,6 +101,10 @@ export class Actions {
   protected readonly note = signal('');
   protected readonly opening = signal(false);
   protected readonly draftWaiting = signal(GamesRegister.hasDraft());
+
+  protected setTheme(mode: string): void {
+    this.theme.set(mode as ThemeMode);
+  }
 
   protected openRegister(): void {
     if (this.opening()) return;

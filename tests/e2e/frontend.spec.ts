@@ -51,7 +51,6 @@ test.describe('Frontend E2E Integration Suite', () => {
     const sideGroups = page.locator('.side-group');
     await expect(sideGroups.nth(0)).toHaveText('Consulta');
     await expect(sideGroups.nth(1)).toHaveText('Edición');
-    await expect(sideGroups.nth(2)).toHaveText('Cuenta');
 
     expect(pageErrors).toEqual([]);
   });

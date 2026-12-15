@@ -67,4 +67,18 @@ describe('Actions', () => {
     expect(btn.disabled).toBe(true);
     expect(btn.textContent!.trim()).toBe('Iniciando…');
   });
+
+  it('shouldSwitchThemeBetweenAutoLightAndDark', async () => {
+    const el = await mount({});
+    el.querySelector<HTMLButtonElement>('#theme-dark')!.click();
+    await tick();
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    el.querySelector<HTMLButtonElement>('#theme-light')!.click();
+    await tick();
+    expect(document.documentElement.dataset['theme']).toBe('light');
+    el.querySelector<HTMLButtonElement>('#theme-auto')!.click();
+    await tick();
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
+    http.verify();
+  });
 });
