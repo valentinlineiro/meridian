@@ -1,14 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, Observable, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { safe } from '../../core/guard';
 import { GameReport } from './game-report';
-import { GamesRegister } from '../../shared/games-register/games-register';
 import { ErrorBlock } from '../../shared/error-block';
 import { ResultBars } from '../../shared/result-bars';
 import { Segmented } from '../../shared/segmented';
+import { VerdictPill } from '../../shared/verdict';
 import { Day, GAME_NAMES, gameName, gamesHero, overview, summaryRows, localToday, lossRows, Range, RANGES, Summary } from './games.model';
 
 // Port of the LinkedIn Games tab (src/frontend.ts:489–520, src/dashboard.client.js:1787–1971).
@@ -19,7 +19,7 @@ const HERO_IDLE = { since: '', meta: '—', days: '—' };
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games',
-  imports: [ErrorBlock, GameReport, GamesRegister, ResultBars, RouterLink, Segmented],
+  imports: [ErrorBlock, GameReport, ResultBars, RouterLink, Segmented, VerdictPill],
   templateUrl: './games.html',
 })
 export class Games {
@@ -59,17 +59,7 @@ export class Games {
   });
   /** What the last save did ("Guardado: Zip 0:48."), until the next one. */
   protected readonly saveNote = signal('');
-  protected saved(note: string): void { this.saveNote.set(note); this.draftWaiting.set(false); this.data.reload(); }
-  private draftChecked = false;
-  protected readonly draftWaiting = signal(false);
-  constructor() {
-    // A sheet interrupted by a login redirect or a reload leaves a "Continuar" button, once today's record has been read; it never opens by itself.
-    effect(() => {
-      if (!this.loaded() || this.draftChecked || this.game()) return; // a game's report has no sheet: wait for the hub
-      this.draftChecked = true;
-      if (GamesRegister.hasDraft()) untracked(() => this.draftWaiting.set(true));
-    });
-  }
+  protected saved(note: string): void { this.saveNote.set(note); this.data.reload(); }
   protected readonly note = computed(() => {
     const r = this.loaded();
     return !r || this.summary() === null ? '' : r.d === null ? 'No se pudo cargar el día.' : '';

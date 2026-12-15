@@ -33,9 +33,9 @@ describe('ChessPeriods', () => {
     const f = TestBed.createComponent(ChessPeriods);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('[role=status].sr-only')!.textContent).toContain('Cargando tus periodos');
+    expect(el.querySelector('[role=status].sr-only')!.textContent).toContain('Cargando tu ELO');
     expect(el.querySelector('.sk')).not.toBeNull();
-    expect(el.querySelector('#chessPeriodElo')).toBeNull(); // no dash that reads as a value
+    expect(el.querySelector('#chessPeriodElo')).toBeNull();
   });
 
   it('shouldRenderTheEmptyStateWhenThereAreNoWeeks', async () => {
@@ -44,10 +44,14 @@ describe('ChessPeriods', () => {
     expect(el.textContent).not.toContain('NaN');
   });
 
-  it('shouldShowTheCurrentEloAndItsChangeWhenWeeksHaveElo', async () => {
+  it('shouldShowTheCurrentEloItsChangeAndRangeWhenWeeksHaveElo', async () => {
     const el = await mount({ weeks: [week(2, 5, 5, 900), week(0, 8, 2, 925)], undated: { games: 0, ...T() } });
     expect(el.querySelector('#chessPeriodElo')!.textContent).toContain('925');
     expect(el.querySelector('#chessPeriodDelta')!.textContent).toContain('+25');
+    expect(el.querySelector('#chessEloRange')!.textContent).toContain('Mín 900 · Máx 925');
+    expect(el.querySelector('#chessStrengths')).toBeNull();
+    expect(el.querySelector('#chessStrongTop')).toBeNull();
+    expect(el.querySelector('#chessWeakTop')).toBeNull();
   });
 
   it('shouldShowTheLastGamesWhenThePeriodHasFewerThanTwoEloReadings', async () => {
@@ -55,7 +59,7 @@ describe('ChessPeriods', () => {
     expect(el.querySelector('#chessLast5')!.textContent).toContain('Últimas 3 partidas');
     const stamps = [...el.querySelectorAll('#chessLast5 .pill')];
     expect(stamps).toHaveLength(3);
-    expect(stamps.map((s) => s.textContent)).toEqual(['E', 'P', 'G']); // oldest -> newest left-to-right
+    expect(stamps.map((s) => s.textContent)).toEqual(['E', 'P', 'G']);
     expect(stamps.map((s) => s.getAttribute('title'))).toEqual(['Tablas', 'Derrota', 'Victoria']);
   });
 
@@ -67,12 +71,7 @@ describe('ChessPeriods', () => {
   it('shouldNotRepeatTheEloWhenThereIsASingleReading', async () => {
     const el = await mount({ weeks: [week(0, 8, 2, 925)], undated: { games: 0, ...T() } });
     expect(el.textContent!.match(/925/g)).toHaveLength(1);
-  });
-
-  it('shouldHideStrengthsCardWhenNothingStandsOutFromTheAverage', async () => {
-    const w = { week: monday(0), games: 40, total: T(20, 0, 20), byColor: { white: T(10, 0, 10), black: T(10, 0, 10) }, byFamily: { Italiana: T(10, 0, 10), Siciliana: T(10, 0, 10) }, byPhase: {}, eloEnd: null };
-    const el = await mount({ weeks: [w], undated: { games: 0, ...T() } });
-    expect(el.querySelector('#chessStrengths')).toBeNull();
+    expect(el.querySelector('#chessEloRange')).toBeNull();
   });
 
   it('shouldShowTheSyncAgeInTheCardWithoutMutatingTheGlobalHeader', async () => {
@@ -97,32 +96,9 @@ describe('ChessPeriods', () => {
     expect(el.querySelector('button')).toBeTruthy();
   });
 
-  it('shouldSummariseThePeriodInOneLineWithTheChangeAgainstThePreviousOne', async () => {
-    const el = await mount({ weeks: [week(15, 5, 5, null), week(0, 8, 2, 925)], undated: { games: 0, ...T() } });
-    const t = el.querySelector('#chessSummary')!.textContent!.replace(/\s+/g, ' ');
-    expect(t).toContain('80 % de victorias');
-    expect(t).toContain('+30 pts frente al periodo anterior');
-  });
-
-  it('shouldKeepTheSummaryWithoutAChangeWhenThereIsNoPreviousPeriod', async () => {
+  it('shouldSummariseWinRateAndGamesInThePeriod', async () => {
     const el = await mount({ weeks: [week(0, 8, 2, 925)], undated: { games: 0, ...T() } });
-    const t = el.querySelector('#chessSummary')!.textContent!;
-    expect(t).toContain('80 % de victorias');
-    expect(t).not.toContain('frente al periodo anterior');
-  });
-
-  it('shouldShowAtMostThreeWeaknessesWhenThereAreMore', async () => {
-    const fam = Object.fromEntries(['A', 'B', 'C', 'D', 'E'].map((k) => [k, T(10, 0, 90)]));
-    const w = { week: monday(0), games: 600, total: T(300, 0, 300), byColor: { white: T(150, 0, 150), black: T(150, 0, 150) }, byFamily: { ...fam, Z: T(200, 0, 0) }, byPhase: {}, eloEnd: null };
-    const el = await mount({ weeks: [w], undated: { games: 0, ...T() } });
-    const weak = el.querySelectorAll('#chessWeakTop li');
-    expect(weak).toHaveLength(3);
-  });
-
-  it('shouldSaySameAsThePreviousPeriodWhenTheChangeRoundsToZero', async () => {
-    const el = await mount({ weeks: [week(15, 8, 2, null), week(0, 8, 2, 925)], undated: { games: 0, ...T() } });
-    const t = el.querySelector('#chessSummary')!.textContent!.replace(/\s+/g, ' ');
-    expect(t).toContain('igual que el periodo anterior');
-    expect(t).not.toContain('0 pts');
+    const t = el.querySelector('#chessSummary')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(t).toBe('80 % de victorias · 10 partidas en 1 semana.');
   });
 });

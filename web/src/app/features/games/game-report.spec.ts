@@ -34,10 +34,11 @@ describe('GameReport', () => {
   };
   const text = (id: string) => el.querySelector('#' + id)!.textContent!.replace(/\s+/g, ' ').trim();
 
-  it('shouldNameTheWindowOfEachFigureAndKeepEvolutionInView', async () => {
+  it('shouldShowFiguresMetaVerdictAndKeepEvolutionInView', async () => {
     await open(summary({ queens: queens() }));
-    expect(el.querySelector('#gameReportFigures')!.textContent).toContain('de siempre');
-    expect(el.querySelector('#gameReportFigures')!.textContent).toContain('en total');
+    expect(text('gameReportFigures')).toContain('Frente a la media');
+    expect(el.querySelector('#gameReportFigures app-verdict')).not.toBeNull();
+    expect(text('gameFigMeta')).toBe('Tiempo normal 0:43 · Mejor 0:19 · 177 partidas');
     expect(el.querySelector('#gameChartEvolution')).not.toBeNull();
   });
 
@@ -49,9 +50,8 @@ describe('GameReport', () => {
       await open(summary({ queens: queens({ series }) }));
       expect(text('gameFigBig')).toBe('+104 %');
       expect(text('gameFigCap')).toBe('más rápido que la media');
-      expect(text('gameFigTime')).toBe('0:43');
-      expect(text('gameFigBest')).toBe('0:19');
-      expect(text('gameFigGames')).toBe('177');
+      expect(text('gameFigMeta')).toBe('Tiempo normal 0:43 · Mejor 0:19 · 177 partidas');
+      expect(el.querySelector('#gameReportFigures app-verdict')).not.toBeNull();
       expect(el.querySelector('#gameReportFigures .gbars')).not.toBeNull();
     });
 
@@ -80,13 +80,9 @@ describe('GameReport', () => {
 
   it('shouldApplyThePeriodOnlyToTheFiguresThatDependOnIt', async () => {
     await open(summary({ queens: queens() }), 'queens', '28');
-    expect(text('gameFigTime')).toBe('0:43');
-    expect(text('gameFigBest')).toBe('0:19');
-    expect(text('gameFigGames')).toBe('177');
+    expect(text('gameFigMeta')).toBe('Tiempo normal 0:43 · Mejor 0:19 · 177 partidas');
     fixture.componentRef.setInput('range', 'all');
     await fixture.whenStable();
-    expect(text('gameFigTime')).toBe('0:46');
-    expect(text('gameFigBest')).toBe('0:19');
-    expect(text('gameFigGames')).toBe('177');
+    expect(text('gameFigMeta')).toBe('Tiempo normal 0:46 · Mejor 0:19 · 177 partidas');
   });
 });

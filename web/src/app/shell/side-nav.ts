@@ -1,14 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { SyncService } from '../core/sync.service';
 import { currentSection } from './section';
 
-// The sidebar of the desktop layout; phones use the tab bar (tab-bar.ts). Groups and items as the legacy side nav (src/frontend.ts:15-35).
+// Desktop sidebar: clear separation between Consultation and Editing/Actions.
 const GROUPS = [
-  { label: 'Resumen', items: [{ path: 'overview', label: 'Hoy' }, { path: 'changes', label: 'Qué cambió' }] },
-  { label: 'Dominios', items: [{ path: 'chess', label: 'Ajedrez' }, { path: 'languages', label: 'Idiomas' }, { path: 'games', label: 'Games' }] },
+  { label: 'Consulta', items: [{ path: 'overview', label: 'Hoy' }, { path: 'chess', label: 'Ajedrez' }, { path: 'languages', label: 'Idiomas' }, { path: 'games', label: 'Games' }] },
+  { label: 'Edición', items: [{ path: 'actions', label: 'Acciones' }] },
 ];
-// Attribute selector: the host is the <nav class="side"> itself, so the .shell grid and sticky rules apply as in legacy.
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'nav[app-side-nav]',
@@ -26,17 +25,12 @@ const GROUPS = [
         </ul>
       }
       <div class="side-group">Cuenta</div>
-      <button id="syncBtn" class="btn btn-g side-sync" type="button" (click)="sync.start()" [disabled]="sync.busy()"
-        title="Sincroniza Ajedrez e Idiomas. Games es registro manual.">{{ sync.lastSyncLabel() }}</button>
-      <small class="muted side-note" aria-live="polite">{{ sync.note() }}</small>
       <a class="side-item" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">Configuración</a>
       <form class="logout-form" method="post" action="/logout"><button class="side-item muted" type="submit">Salir</button></form>
     </div>
   `,
 })
 export class SideNav {
-  protected readonly sync = inject(SyncService);
   protected readonly groups = GROUPS;
-  /** First path segment; /profile has no entry of its own: it marks Ajedrez, as on the legacy page. */
   protected readonly section = currentSection();
 }

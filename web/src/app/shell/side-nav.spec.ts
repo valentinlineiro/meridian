@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
 import { BROWSER_LOCATION } from '../core/api-client';
@@ -33,28 +33,26 @@ describe('SideNav', () => {
     expect(item(el, 'Ajedrez').classList).toContain('active');
     expect(item(el, 'Ajedrez').getAttribute('aria-current')).toBe('page');
     expect(item(el, 'Hoy').classList).not.toContain('active');
-    expect([...el.querySelectorAll('.side-group')].map((g) => g.textContent)).toEqual(['Resumen', 'Dominios', 'Cuenta']);
+    expect([...el.querySelectorAll('.side-group')].map((g) => g.textContent)).toEqual(['Consulta', 'Edición', 'Cuenta']);
+    expect(item(el, 'Acciones').getAttribute('href')).toBe('/actions');
     expect(item(el, 'Configuración').getAttribute('href')).toBe('/settings');
     expect(el.querySelector('form[method="post"][action="/logout"] button[type="submit"]')?.textContent).toBe('Salir');
   });
 
-  it('shouldClarifySyncScopeAccessiblyAndKeepTheExportOutOfTheMenu', async () => { // tests/uxPhase0.test.ts
+  it('shouldKeepSyncAndExportAndQueCambioOutOfTheSidebar', async () => {
     const el = await render('/overview');
-    const btn = el.querySelector('#syncBtn')!;
-    expect(btn.getAttribute('title')).toMatch(/Ajedrez[\s\S]*manual/);
+    expect(el.querySelector('#syncBtn')).toBeNull();
     expect(el.querySelector('a[href="/api/export/matches.csv"]')).toBeNull();
+    expect(el.querySelector('a[href="/changes"]')).toBeNull();
   });
 
-  // tests/frontendWhatChanged.test.ts: shouldIncludeWhatChangedButtonInDashboardTabsWhenRendered + shouldActivateChangesTabWhenShowTabIsInvokedWithChanges
-  it('shouldMarkQueCambioActiveWhenTheRouteIsChanges', async () => {
-    const el = await render('/changes');
-    expect(item(el, 'Qué cambió').getAttribute('href')).toBe('/changes');
-    expect(item(el, 'Qué cambió').classList).toContain('active');
+  it('shouldMarkAccionesActiveWhenTheRouteIsActions', async () => {
+    const el = await render('/actions');
+    expect(item(el, 'Acciones').classList).toContain('active');
+    expect(item(el, 'Acciones').getAttribute('aria-current')).toBe('page');
     expect(item(el, 'Hoy').classList).not.toContain('active');
   });
 
-  // tests/navigation.test.ts shouldMarkTheCurrentViewForAssistiveTechnology + shouldKeepTheLegacyPathsOpeningTheSameViews,
-  // uxPhase2 shouldPreserveProfileRouteNavigation…, uxPhase4 shouldKeepTheProfileRouteOpeningTheChessView…: /profile has no entry of its own.
   it('shouldMarkAjedrezActiveWhenTheRouteIsProfile', async () => {
     const el = await render('/profile');
     expect(item(el, 'Ajedrez').classList).toContain('active');
@@ -64,28 +62,20 @@ describe('SideNav', () => {
     expect(el.querySelectorAll('.side-item.active')).toHaveLength(1);
   });
 
-  it('shouldDisableSyncButtonWhileSyncing', async () => {
-    const el = await render('/overview');
-    const button = el.querySelector<HTMLButtonElement>('#syncBtn')!;
-    expect(button.disabled).toBe(false);
-
-    button.click();
-    TestBed.tick();
-    TestBed.inject(HttpTestingController).expectOne('/api/me/sync');
-    expect(button.disabled).toBe(true);
-    expect(button.textContent?.trim()).toBe('Iniciando…');
-  });
-
   it('shouldNotHaveTheMobileDropdownAnymoreBecauseTheTabBarReplacesIt', async () => {
     const el = await render('/overview');
     expect(el.querySelector('.side-toggle')).toBeNull();
-    expect(el.querySelector('.side-menu')).not.toBeNull(); // the desktop sidebar keeps its items
+    expect(el.querySelector('.side-menu')).not.toBeNull();
     expect(item(el, 'Hoy').getAttribute('href')).toBe('/overview');
   });
+
   it('shouldExposeEachGroupAsALabelledListSoAssistiveTechSaysItsNameAndCount', async () => {
     const el = await render('/chess');
     const lists = [...el.querySelectorAll('ul[aria-labelledby]')];
-    expect(lists.map((u) => el.querySelector('#' + u.getAttribute('aria-labelledby'))!.textContent)).toEqual(['Resumen', 'Dominios']);
-    expect(lists.map((u) => [...u.querySelectorAll(':scope > li > a')].map((a) => a.textContent!.trim()))).toEqual([['Hoy', 'Qué cambió'], ['Ajedrez', 'Idiomas', 'Games']]);
+    expect(lists.map((u) => el.querySelector('#' + u.getAttribute('aria-labelledby'))!.textContent)).toEqual(['Consulta', 'Edición']);
+    expect(lists.map((u) => [...u.querySelectorAll(':scope > li > a')].map((a) => a.textContent!.trim()))).toEqual([
+      ['Hoy', 'Ajedrez', 'Idiomas', 'Games'],
+      ['Acciones'],
+    ]);
   });
 });

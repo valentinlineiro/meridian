@@ -1,5 +1,4 @@
-import { inject } from '@angular/core';
-import { ResolveFn, Router, Routes, UrlMatcher, UrlSegment } from '@angular/router';
+import { ResolveFn, Routes, UrlMatcher, UrlSegment } from '@angular/router';
 import { legacyUrlGuard } from './core/legacy-url';
 import { GAME_NAMES, gameName } from './core/words';
 
@@ -28,15 +27,14 @@ export const routes: Routes = [
   { path: '**', canMatch: [legacyUrlGuard], children: [] }, // legacy #/x and ?course= URLs, first navigation only
   { path: '', pathMatch: 'full', redirectTo: 'overview' },
   { path: 'overview', title: 'Hoy · Meridian', loadComponent: () => import('./features/overview/overview').then((m) => m.Overview) },
-  { path: 'changes', title: 'Qué cambió · Meridian', loadComponent: () => import('./features/changes/changes').then((m) => m.Changes) },
-  // Trayectoria is the "Todo el historial" period of Qué cambió; old links and bookmarks land there.
-  { path: 'trajectory', pathMatch: 'full', redirectTo: () => inject(Router).parseUrl('/changes?w=historial') },
+  { path: 'actions', title: 'Acciones · Meridian', loadComponent: () => import('./features/actions/actions').then((m) => m.Actions) },
+  { path: 'changes', redirectTo: 'overview' },
+  { path: 'trajectory', redirectTo: 'overview' },
   { matcher: chessMatcher, title: chessTitle, loadComponent: () => import('./features/chess/chess').then((m) => m.Chess) },
   { matcher: languages, title: 'Idiomas · Meridian', loadComponent: () => import('./features/languages/languages').then((m) => m.Languages) },
   { matcher: games, title: gamesTitle, loadComponent: () => import('./features/games/games').then((m) => m.Games) },
   { path: 'games/:other', redirectTo: 'games' },
-  // Legacy /profile opens the chess view with its engine section open and scrolled to (it has no view of its own).
-  { path: 'profile', title: 'Perfil · Meridian', data: { engineSection: true }, loadComponent: () => import('./features/chess/chess').then((m) => m.Chess) },
+  { path: 'profile', title: 'Perfil · Meridian', loadComponent: () => import('./features/chess/chess').then((m) => m.Chess) },
   { path: 'settings', title: 'Configuración · Meridian', loadComponent: () => import('./features/settings/settings').then((m) => m.Settings) },
   { path: '**', title: 'No encontrada · Meridian', loadComponent: () => import('./shell/not-found').then((m) => m.NotFound) },
 ];
