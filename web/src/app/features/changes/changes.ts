@@ -8,10 +8,9 @@ import { ApiClient } from '../../core/api-client';
 import { Course, es } from '../../core/courses';
 import { fmtDelta, pc1 } from '../../core/format';
 import { list, safe } from '../../core/guard';
-import { Section } from '../../shared/section';
 import { Segmented } from '../../shared/segmented';
 import { ErrorBlock } from '../../shared/error-block';
-import { EvalFinding, Evaluation, EvaluationCards } from '../evaluations/evaluation-cards';
+import { EvalFinding, Evaluation } from '../evaluations/evaluation-cards';
 import { GamesChangeCard } from './games-change';
 import { Trajectory } from './trajectory';
 
@@ -142,7 +141,7 @@ function bodyView(b: Body, w: Win) {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-changes',
-  imports: [ErrorBlock, EvaluationCards, GamesChangeCard, NgTemplateOutlet, Section, Segmented, Trajectory],
+  imports: [ErrorBlock, GamesChangeCard, NgTemplateOutlet, Segmented, Trajectory],
   template: `
     @let v = view();
     <section id="changesTab">
@@ -160,33 +159,16 @@ function bodyView(b: Body, w: Win) {
               @if (m.prev) {<button type="button" class="linkbtn" [disabled]="saving()" (click)="undoMarkSeen()">Deshacer</button>}
             </div>
           }
-          @if (v.header.canMark) {<div class="muted t-sm mt-xs">Marcar como visto fija este momento como el punto de partida de la próxima comparación.</div>}
-          @if (v.header.markNote) {<div class="muted t-sm mt-xs">Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.</div>}
           <app-segmented class="block mt-md" label="Periodo" caption="Periodo" [options]="windows" [value]="v.header.value" (picked)="choose($event)" />
         </div>
       }</div>
       @if (v?.header?.history) {<app-trajectory /><app-games-change [until]="nowIso" />} @else {
       @let b = v?.body;
       @if (b?.empty || retrying()) {<app-error-block id="changesEmpty" [message]="errorText()" [loading]="retrying()" [again]="retried()" (retry)="retry()" />}
-      <div class="mb-lg" id="changesFindings">@if (b?.findings; as f) {
-        @if (f === 'na') {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Evaluaciones' }" />} @else {
-          <h2 class="mt-lg mb-md">{{ f.head }}</h2>
-          @if (f.legend) {<div class="muted t-sm mb-md">Qué se observó, con qué criterio y qué no se puede afirmar todavía.</div>}
-          @if (f.evalsNa) {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Evaluaciones' }" />}
-          @if (f.evals.length) {<m-evaluation-cards [evaluations]="f.evals" [findingFor]="f.findingFor" [win]="f.win" />}
-          @for (e of f.events; track $index) {
-            @if ('na' in e) {<ng-container *ngTemplateOutlet="na; context: { $implicit: e.title }" />} @else {
-              <div class="card mb-md"><div class="split-center mb-xs"><h3 class="m-0">{{ e.title }}</h3><span><span class="pill pill-win">EVENTO</span>&ngsp;<span class="pill pill-scope">{{ e.category }}</span></span></div><div class="t-md fw-6 c-text-2 mb-xs">{{ e.claim }}</div><div class="muted t-sm"><strong>Evidencia:</strong> {{ e.evidence }}</div></div>
-            }
-          }
-          @if (f.findingsNa) {<ng-container *ngTemplateOutlet="na; context: { $implicit: 'Hallazgos' }" />}
-        }
-      }</div>
-      @if (v?.win; as w) {<app-games-change [since]="w.since" [until]="w.until" />}
-      <div id="changesActivity">@if (b?.activity; as a) {
-        <app-section title="Actividad en la ventana" [open]="false">
+      <div id="changesActivity" class="mb-md">@if (b?.activity; as a) {
+        <div class="card">
+          <h2>Actividad</h2>
           @if (a === 'na') {<div class="muted t-sm">No disponible</div>} @else {
-            <div class="muted t-sm mb-md">Datos que contextualizan las evaluaciones.</div>
             <div class="grid-auto-240">
               @for (k of a; track k.title) {
                 <div><div class="muted t-cap mb-xs">{{ k.title }}</div>
@@ -197,10 +179,20 @@ function bodyView(b: Body, w: Win) {
               }
             </div>
           }
-        </app-section>
+        </div>
       } @else if (b?.quiet) {
-        <app-section title="Actividad en la ventana" [open]="false"><div class="muted t-sm">{{ b!.quiet }}</div></app-section>
+        <div class="card"><div class="muted t-sm">{{ b!.quiet }}</div></div>
       }</div>
+      <div class="mb-md" id="changesFindings">@if (b?.findings; as f) {
+        @if (f !== 'na' && f.events.length) {
+          @for (e of f.events; track $index) {
+            @if ('na' in e) {<ng-container *ngTemplateOutlet="na; context: { $implicit: e.title }" />} @else {
+              <div class="card mb-sm"><div class="split-center mb-xs"><h3 class="m-0">{{ e.title }}</h3><span class="pill pill-scope">{{ e.category }}</span></div><div class="t-md fw-6 c-text-2 mb-xs">{{ e.claim }}</div><div class="muted t-sm">{{ e.evidence }}</div></div>
+            }
+          }
+        }
+      }</div>
+      @if (v?.win; as w) {<app-games-change [since]="w.since" [until]="w.until" />}
       }
     </section>
     <ng-template #na let-title><div class="card mb-md"><h3 class="m-0">{{ title }}</h3><div class="muted t-sm mt-xs">No disponible</div></div></ng-template>

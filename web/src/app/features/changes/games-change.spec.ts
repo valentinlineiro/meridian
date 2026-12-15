@@ -49,17 +49,34 @@ describe('GamesChangeCard', () => {
     r.flush({ ok: true, change: { mode: 'current-only', since: null, until: '2026-11-13', elapsedDays: null, playedDaysInWindow: null, games: [] } });
   });
 
-  it('shouldRenderOneRowPerGameWithItsPillAndTheHeading', async () => {
+  it('shouldRenderOnlySignalRowsWithTheirPillAndTheHeading', async () => {
     await open('2026-10-08T12:00:00.000Z', '2026-11-13T12:00:00.000Z');
     req().flush({ ok: true, change: change() });
     await tick();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('#changesGamesHeading')!.textContent).toBe('Games · 8 oct → 13 nov (36 días)');
-    expect(el.querySelector('#changesGamesSummary')!.textContent).toBe('1 cambió, 1 sin cambios');
+    expect(el.querySelector('#changesGamesSummary')).toBeNull();
     const rows = [...el.querySelectorAll('.cg-row')];
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1);
     expect(rows[0]!.textContent).toContain('Zip: de Estable a Bajando');
     expect(rows[0]!.querySelector('app-verdict')).not.toBeNull();
+  });
+
+  it('shouldShowSummaryWhenNoGameHasASignal', async () => {
+    await open('2026-10-08T12:00:00.000Z', '2026-11-13T12:00:00.000Z');
+    req().flush({
+      ok: true,
+      change: change({
+        games: [
+          { game: 'wend', from: { kind: 'estable' }, to: { kind: 'estable' }, outcome: { kind: 'sin_cambios', state: { kind: 'estable' } } },
+          { game: 'zip', from: { kind: 'pocos_datos', reason: 'cobertura_insuficiente' }, to: { kind: 'pocos_datos', reason: 'cobertura_insuficiente' }, outcome: { kind: 'evidencia', sub: 'ausente', from: { kind: 'pocos_datos', reason: 'cobertura_insuficiente' }, to: { kind: 'pocos_datos', reason: 'cobertura_insuficiente' } } },
+        ],
+      }),
+    });
+    await tick();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('.cg-row')).toHaveLength(0);
+    expect(el.querySelector('#changesGamesSummary')!.textContent).toBe('Sin cambios destacables en Games en este periodo.');
   });
 
   it('shouldShowNoDisponibleWhenTheRequestFails', async () => {

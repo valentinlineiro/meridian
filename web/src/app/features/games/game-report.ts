@@ -2,14 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { fmtDate } from '../../core/format';
 import { safe } from '../../core/guard';
 import { verdictFor } from '../../core/words';
-import { Help } from '../../shared/help';
-import { Section } from '../../shared/section';
 import { resultBars, ResultBars } from '../../shared/result-bars';
-import { Stats } from '../../shared/stats';
-import { VerdictPill } from '../../shared/verdict';
 import { fmtClock } from '../../core/format';
 import { diagnosisBlock, evidenceLines, evolutionFacts, extraLines, levelRows, normalRange, reportSentence, resultSplit, secondsWeeks, weekdayReport, weekdayWins, weeklyBeat, weeklyTimes } from './game-report.model';
-import { GamesChart } from './games-chart';
 import { figures, formLines, interpretationLines, Range, RANGE_NAMES, Summary, trajectory } from './games.model';
 
 type Wk = NonNullable<ReturnType<typeof weeklyTimes>>[number];
@@ -21,7 +16,7 @@ type Wk = NonNullable<ReturnType<typeof weeklyTimes>>[number];
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-game-report',
-  imports: [GamesChart, Help, ResultBars, Section, Stats, VerdictPill],
+  imports: [ResultBars],
   templateUrl: './game-report.html',
 })
 export class GameReport {

@@ -1,9 +1,9 @@
 <section id="gamesTab">
   @if (game(); as g) {
     <a routerLink="/games" class="muted gr-back">← Todos los juegos</a>
-    <h1>{{ gameName(g) }}</h1>
+    <h1 class="page-title mt-xs">{{ gameName(g) }}</h1>
     @if (summary() !== undefined) {
-      <button id="gameRegisterOpen" type="button" class="btn btn-g" (click)="regG.open(g)">Registrar {{ gameName(g) }}</button>
+      <button id="gameRegisterOpen" type="button" class="btn btn-p" (click)="regG.open(g)">Registrar {{ gameName(g) }}</button>
       <app-games-register #regG [day]="dayGames()" (saved)="saved($event)" (reread)="data.reload()" />
     }
     @if (summary() === null) {
@@ -21,51 +21,31 @@
   @if (summary() === null) { <app-error-block message="No pudimos cargar tus juegos." [loading]="data.isLoading()" (retry)="data.reload()" /> }
   @let h = hero();
   <div class="hero-card gh" id="gamesHero">
-    <div class="gh-head"><h2 id="gamesHeroToday">{{ todayTitle() }}</h2>@if (h.since) {<span id="gamesHeroSince" class="pill">{{ h.since }}</span>}</div>
-    @if (summary() === undefined) { <p class="muted mt-md" role="status">Cargando tus juegos…</p> }
-    @else {
-      <div class="gh-actions mt-md">
-        <button id="gamesRegisterOpen" type="button" [class]="'btn ' + (noneDone() ? 'btn-p' : 'btn-g')" (click)="reg.open()">{{ allDone() ? 'Editar resultados' : 'Registrar resultados' }}</button>
-        @if (draftWaiting()) { <button id="gamesDraftResume" type="button" class="btn btn-g" (click)="draftWaiting.set(false); reg.open()">Continuar lo que escribías</button> }
-      </div>
-    }
+    <div class="split-center">
+      <div class="gh-head"><h2 id="gamesHeroToday">{{ todayTitle() }}</h2>@if (h.since) {<span id="gamesHeroSince" class="pill">{{ h.since }}</span>}</div>
+      @if (summary() !== undefined) {
+        <div class="gh-actions">
+          <button id="gamesRegisterOpen" type="button" [class]="'btn ' + (noneDone() ? 'btn-p' : 'btn-g')" (click)="reg.open()">{{ allDone() ? 'Editar resultados' : 'Registrar resultados' }}</button>
+          @if (draftWaiting()) { <button id="gamesDraftResume" type="button" class="btn btn-g" (click)="draftWaiting.set(false); reg.open()">Continuar borrador</button> }
+        </div>
+      }
+    </div>
+    @if (summary() === undefined) { <p class="muted mt-sm" role="status">Cargando tus juegos…</p> }
     <div id="gamesNote" role="status">{{ saveNote() || note() }}</div>
     <app-games-register #reg [day]="dayGames()" (saved)="saved($event)" (reread)="data.reload()" />
   </div>
   <app-segmented groupId="gamesRange" label="Periodo de análisis" caption="Periodo" idPrefix="gr-" event="games-period" [options]="ranges" [value]="range()" (picked)="pickRange($event)" />
-  <app-section title="Tus juegos" sectionId="cg-games-now">
-    @if (overview(); as o) { <p class="gc-sentence" id="gamesOverview"><span id="gamesOverviewSentence">{{ o.sentence }}</span></p> }
-    <div id="gamesNow" class="gcs">
-      @for (r of rows(); track r.k) {
-        <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n < 3 || r.verdict.state === 'few-data'" [class.gc-weak]="r.verdict.state === 'few-data' || r.verdict.state === 'no-signal'" [routerLink]="['/games', r.k]">
-          <span class="gc-name"><b>{{ r.name }}</b><span class="verdict-tr"><app-verdict [verdict]="r.verdict" /></span></span>
-          <span class="gc-n"><span class="gc-big">{{ r.big }}</span><span class="gc-cap muted">{{ r.cap }}</span></span>
-          @if (r.n >= 3 && r.verdict.state !== 'few-data') { <app-result-bars [data]="r.bars" /> }
-          @if (r.delta) { <span class="gc-delta muted">{{ r.delta }}</span> }
-          @if (r.beat) { <span class="gc-beat muted">{{ r.beat }}</span> }
-          @if (r.verdict.state !== 'no-signal') { <span class="gc-why muted">{{ r.verdict.sentence }}</span> }
-        </a>
-      }
-    </div>
-    <app-help label="Cómo leerlo">
-      <p>El número grande es cuánto más rápido o lento vas que la media de LinkedIn en el periodo elegido; con pocos datos, es el número de partidas. Cada barra es una partida con media dentro del periodo elegido (hasta las últimas 14): sobre la línea, mejor que la media; bajo la línea, peor. La etiqueta (Mejorando, Estable, Bajando) compara con tu periodo anterior, no con la media, y se confirma cuando el cambio se repite dos semanas seguidas.</p>
-      <p>«Estable»: con estos datos no hay un cambio medible. «Pocos datos»: faltan partidas para valorar.</p>
-    </app-help>
-  </app-section>
-  <details id="gamesDetail" class="card mt-md">
-    <summary class="dsum dsum-main" data-umami-event="games-weekday">Ver detalle: por día de la semana</summary>
-    @if (loss(); as l) {
-      <p class="loss-note" id="gamesLossNote">{{ l.sentence }}</p>
-      <div class="tblwrap" tabindex="0" role="region" aria-label="Derrotas por juego y día de la semana (desplazable)"><table class="gtable gloss" id="gamesLoss"><caption class="sr-only">Porcentaje de partidas en las que no le ganas a la media, por juego y día de la semana. Un guion es que hay pocas partidas.</caption>
-        <thead><tr><th scope="col">Juego</th>@for (d of l.days; track d) {<th scope="col">{{ d }}</th>}</tr></thead>
-        <tbody>@for (r of l.rows; track r.k) {<tr><th scope="row">{{ r.name }}</th>@for (c of r.cells; track $index) {<td [class]="'num gl' + c.level" [attr.title]="c.title">{{ c.text }}@if (c.level >= 0) {<small class="gl-n">{{ c.n }}<span class="sr-only"> partidas</span></small>}</td>}</tr>}</tbody></table></div>
-      <p class="muted" id="gamesLossNear">Por poco (menos de un 15 % más lento que la media): @for (r of l.rows; track r.k) {{{ r.name }} {{ r.near }}@if (!$last) {; }}.</p>
-    } @else if (loss() === null) {<div class="muted">No disponible</div>}
-    <app-help label="Cómo leer este mapa">
-      <p>Cada casilla es la parte de las partidas de ese juego y día en las que no le ganaste a la media. Solo se muestran con 8 partidas o más. El número pequeño es cuántas partidas hay detrás.</p>
-      <p>«Por poco»: tu tiempo estuvo menos de un 15 % por encima de la media. Entre semana la media es mucho más rápida, así que perder un lunes no es lo mismo que perder un domingo.</p>
-    </app-help>
-  </details>
-  <div class="gh-foot muted"><span id="gamesHeroDays">{{ h.days }}</span><span id="gamesHeroMeta">{{ h.meta }}</span><a id="gamesExport" data-umami-event="games-export" href="/api/me/linkedin-games/export.csv" download>Descargar resultados (CSV)</a></div>
+  <div id="gamesNow" class="gcs mt-md">
+    @for (r of rows(); track r.k) {
+      <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n < 3" [routerLink]="['/games', r.k]">
+        <span class="gc-name"><b>{{ r.name }}</b></span>
+        <span class="gc-n"><span class="gc-big">{{ r.big }}</span><span class="gc-cap muted">{{ r.cap }}</span></span>
+        @if (r.n >= 3) { <app-result-bars [data]="r.bars" /> }
+        @if (r.delta) { <span class="gc-delta muted">{{ r.delta }}</span> }
+        @if (r.beat) { <span class="gc-beat muted">{{ r.beat }}</span> }
+      </a>
+    }
+  </div>
+  <div class="gh-foot muted"><span id="gamesHeroDays">{{ h.days }}</span><span id="gamesHeroMeta">{{ h.meta }}</span><a id="gamesExport" data-umami-event="games-export" href="/api/me/linkedin-games/export.csv" download>Descargar CSV</a></div>
   }
 </section>

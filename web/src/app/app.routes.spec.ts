@@ -67,6 +67,5 @@ describe('App routes', () => {
     await harness.navigateByUrl('/profile');
     expect(TestBed.inject(Router).url).toBe('/profile');
     expect(harness.routeNativeElement?.querySelector('#chessTab')).not.toBeNull();
-    expect(harness.routeNativeElement?.querySelector('#chessEngineProfileDetails')).not.toBeNull();
   });
 });

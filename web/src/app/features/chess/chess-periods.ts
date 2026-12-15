@@ -7,10 +7,9 @@ import { fmtDate } from '../../core/format';
 import { SyncService } from '../../core/sync.service';
 import { agoLabel, isStale } from '../../core/xp-week';
 import { ErrorBlock } from '../../shared/error-block';
-import { Help } from '../../shared/help';
 import { Segmented } from '../../shared/segmented';
 import { Sparkline } from '../../shared/sparkline';
-import { RateRows, PointsBars } from './components/rate-bars';
+import { PointsBars } from './components/rate-bars';
 import { eloTrend, PERIODS, periodSummary, PeriodKey, Point, rankPoints, sliceWeeks, sumTally, winRate } from './periods';
 import { Weekly } from './weekly.model';
 
@@ -21,7 +20,7 @@ const POINTS_SHOWN = 3;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-chess-periods',
-  imports: [NgTemplateOutlet, Segmented, Sparkline, PointsBars, RateRows, ErrorBlock, Help],
+  imports: [NgTemplateOutlet, Segmented, Sparkline, PointsBars, ErrorBlock],
   template: `
     <section id="chessPeriods" aria-labelledby="chessPeriodsH">
       <h2 id="chessPeriodsH" class="sr-only">Tu ajedrez por periodos</h2>
@@ -34,85 +33,58 @@ const POINTS_SHOWN = 3;
         <p class="muted">Aún no hay partidas con fecha para mostrar por periodos.</p>
       } @else {
         <app-segmented groupId="chessPeriodSeg" label="Periodo" caption="Periodo" idPrefix="chessPeriod-" event="chess-period" [options]="periods" [value]="period()" (picked)="period.set($any($event))" />
-        <div class="card mt-md" [class.hc-stale]="!!age()?.stale">
-          <div class="baseline-row">
-            <span id="chessPeriodElo" class="hc-big">{{ elo() ?? '—' }}</span><span class="muted t-sm">ELO</span>@if (age(); as a) { <span id="chessAge" class="pill" [class.pill-warn]="a.stale">{{ a.text }}</span>@if (a.stale) { <button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button> } }
-            @if (trend().delta !== null) { <span id="chessPeriodDelta" class="fw-7">{{ delta() }}</span><span class="muted t-sm">{{ deltaWhy() }}</span> }
+        <div class="hero-card mt-md" [class.hc-stale]="!!age()?.stale">
+          <div class="split-center">
+            <div class="baseline-row">
+              <span id="chessPeriodElo" class="hc-big">{{ elo() ?? '—' }}</span><span class="muted t-sm">ELO</span>
+              @if (trend().delta !== null) { <span id="chessPeriodDelta" class="fw-7">{{ delta() }}</span> }
+            </div>
+            @if (age(); as a) {
+              @if (!a.stale) { <span id="chessAge" class="pill">{{ a.text }}</span> }
+            }
           </div>
           @if (summary().rate !== null) {
             <p id="chessSummary" class="mt-sm"><b>{{ summaryRate() }} de victorias</b><span class="muted"> en {{ periodLabel() }}</span>@if (summaryDelta(); as d) { <span class="muted"> · {{ d }}</span> }</p>
           }
-          @if (eloPoints().length === 1) {
-            <p class="muted mt-sm">Una sola lectura de ELO en este periodo: la tendencia aparecerá con la siguiente.</p>
+          @if (eloPoints().length <= 1) {
             <ng-container *ngTemplateOutlet="recent" />
-          } @else if (!eloPoints().length) {
-            <ng-container *ngTemplateOutlet="recent" />
-          } @else if (eloPoints().length > 1) {
+          } @else {
             <div class="mt-sm"><m-sparkline [points]="eloPoints()" /></div>
-            @if (eloSince(); as since) { <p id="chessEloSince" class="muted t-sm">ELO observado en las sincronizaciones desde la semana del {{ fmtDate(since) }}; antes no hay lecturas.</p> }
-            <details class="mt-sm"><summary class="dsum">Datos de la gráfica</summary>
-              <table id="chessEloTable" class="mt-xs"><caption class="sr-only">ELO al cierre de cada semana</caption>
-                <thead><tr><th scope="col">Semana del</th><th scope="col">ELO</th></tr></thead>
-                <tbody>@for (p of eloPoints(); track p.date) { <tr><td>{{ fmtDate(p.date) }}</td><td>{{ p.elo }}</td></tr> }</tbody>
-              </table>
-            </details>
           }
           @if (games()) {
-            <p class="muted t-sm mt-sm">{{ games() }} partidas con resultado en {{ weeksLabel() }}.</p>
-            @if (all().undated.games) { <p id="chessUndated" class="muted t-sm">Además, {{ all().undated.games }} partidas sin fecha que no entran en estas cifras.</p> }
+            <p class="muted t-sm mt-sm">{{ games() }} partidas en {{ weeksLabel() }}.</p>
           } @else {
             <p class="muted mt-sm">Sin partidas en este periodo. Prueba con uno más largo.</p>
           }
+          @if (age(); as a) {
+            @if (a.stale) {
+              <div class="sync-bar">
+                <span id="chessAge" class="pill pill-warn">{{ a.text }}</span>
+                <button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
+              </div>
+            }
+          }
         </div>
-        @if (games()) {
+        @if (games() && (ranked().strong.length || ranked().weak.length)) {
           <div class="card mt-md" id="chessStrengths">
             <h2>Puntos fuertes y débiles</h2>
-            @if (!ranked().strong.length && !ranked().weak.length) {
-              <p id="chessNoDiff" class="muted">Sin diferencias claras con tu media del periodo ({{ baseline() }}).</p>
-            } @else {
-            <p class="muted t-sm">Frente a tu porcentaje medio de victorias del periodo ({{ baseline() }}).</p>
             <div class="grid2">
-              <div>
-                <app-points-bars id="chessStrongTop" title="Puntos fuertes" [points]="strongSplit().top" [scale]="scale()" empty="Ninguna diferencia clara con tu media." />
-                @if (strongSplit().rest.length) {
-                  <details id="chessStrongRest" class="mt-xs"><summary class="dsum">Otros {{ strongSplit().rest.length }} puntos fuertes</summary>
-                    <app-points-bars title="" [points]="strongSplit().rest" [scale]="scale()" empty="" />
-                  </details>
-                }
-              </div>
-              <div>
-                <app-points-bars id="chessWeakTop" title="Puntos débiles" [points]="weakSplit().top" [scale]="scale()" empty="Ninguna diferencia clara con tu media." />
-                @if (weakSplit().rest.length) {
-                  <details id="chessWeakRest" class="mt-xs"><summary class="dsum">Otros {{ weakSplit().rest.length }} puntos débiles</summary>
-                    <app-points-bars title="" [points]="weakSplit().rest" [scale]="scale()" empty="" />
-                  </details>
-                }
-              </div>
-            </div>
-            }
-            <app-help label="Cómo se decide" helpId="chessStrengthsHelp">Un punto se señala solo si el intervalo de confianza del 95 % de su porcentaje queda entero por encima o por debajo de tu media del periodo, y con {{ min }} partidas o más. Con diez partidas, +4 puntos puede ser casualidad.</app-help>
-          </div>
-          <details id="chessDetail" class="card mt-md">
-            <summary class="dsum dsum-main" data-umami-event="chess-detail">Ver detalle: color, aperturas y partidas largas</summary>
-            <div id="chessColorOpenings">
-              <app-rate-rows title="Por color" [points]="byKind('color')" empty="Sin partidas con color." />
-              <app-rate-rows id="chessOpeningsTop" title="Aperturas" [points]="openingsSplit().top" empty="Sin aperturas identificadas en este periodo." />
-              @if (openingsSplit().rest.length) {
-                <details id="chessOpeningsRest" class="mt-xs"><summary class="dsum">Otras {{ openingsSplit().rest.length }} aperturas, menos jugadas</summary>
-                  <app-rate-rows title="" [points]="openingsSplit().rest" empty="" />
-                </details>
+              @if (strongSplit().top.length) {
+                <app-points-bars id="chessStrongTop" title="Puntos fuertes" [points]="strongSplit().top" [scale]="scale()" empty="" />
               }
-              <app-rate-rows id="chessLong" title="Partidas largas" [points]="longRows()" empty="Sin partidas largas en este periodo." />
+              @if (weakSplit().top.length) {
+                <app-points-bars id="chessWeakTop" title="Puntos débiles" [points]="weakSplit().top" [scale]="scale()" empty="" />
+              }
             </div>
-          </details>
+          </div>
         }
       }
     </section>
     <ng-template #recent>
       @if (last5().length) {
         <div id="chessLast5" class="mt-sm">
-          <span class="muted block mb-xs">Últimas {{ last5().length }} partidas · más reciente a la derecha</span>
-          <div class="flex-row">@for (r of last5(); track $index) {<span [class]="r.cls">{{ r.label }}</span>&ngsp;}</div>
+          <span class="muted block mb-xs">Últimas {{ last5().length }} partidas</span>
+          <div class="stamp-strip">@for (r of last5(); track $index) {<span [class]="r.cls" [attr.title]="r.label">{{ r.short }}</span>}</div>
         </div>
       }
     </ng-template>
@@ -137,8 +109,8 @@ export class ChessPeriods {
   });
   protected readonly last5 = computed(() => (this.recentRes.value()?.rows ?? []).slice(0, 5).map((m) => {
     const r = (m.result || m.outcome || '').toLowerCase();
-    return r.includes('win') || r === 'won' ? { cls: 'pill pill-win', label: 'Victoria' } : r.includes('los') || r.includes('defeat') ? { cls: 'pill pill-loss', label: 'Derrota' } : r.includes('draw') || r.includes('tie') ? { cls: 'pill pill-draw', label: 'Tablas' } : null;
-  }).filter((x): x is { cls: string; label: string } => x !== null).reverse());
+    return r.includes('win') || r === 'won' ? { cls: 'pill pill-win', label: 'Victoria', short: 'G' } : r.includes('los') || r.includes('defeat') ? { cls: 'pill pill-loss', label: 'Derrota', short: 'P' } : r.includes('draw') || r.includes('tie') ? { cls: 'pill pill-draw', label: 'Tablas', short: 'E' } : null;
+  }).filter((x): x is { cls: string; label: string; short: string } => x !== null).reverse());
   protected readonly failed = computed(() => !this.weekly.isLoading() && (!this.weekly.hasValue() || this.weekly.value() === null));
   protected readonly all = computed(() => this.weekly.value() ?? { weeks: [], undated: { games: 0, w: 0, d: 0, l: 0, u: 0, disconnections: 0 } });
   protected readonly slice = computed(() => sliceWeeks(this.all().weeks, this.period(), new Date()));

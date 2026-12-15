@@ -7,10 +7,8 @@ import { StatsService } from '../../core/stats.service';
 import { SyncService } from '../../core/sync.service';
 import { Langs, XpDay } from '../../core/courses';
 import { ErrorBlock } from '../../shared/error-block';
-import { Help } from '../../shared/help';
 import { ResultBars } from '../../shared/result-bars';
 import { Sparkline } from '../../shared/sparkline';
-import { VerdictPill } from '../../shared/verdict';
 import { GamesRegister } from '../../shared/games-register/games-register';
 import { localToday } from '../../core/format';
 import { chessRow, ChessRecentIn, ChessSummaryIn, gamesRow, GamesSummaryIn, syncChip, TimelineIn } from './overview.model';
@@ -38,7 +36,8 @@ function chessView(d: ChessRaw, now: number) {
   const chessSynced = snaps.filter((s) => s.elo != null).at(-1)?.createdAt ?? null;
   const c = chessRow({ recent: d.recent, summary: d.stats, timeline: d.timeline, matches: d.matches, now });
   const trend = snaps.filter((s) => s.elo != null).slice(-30).map((s) => ({ date: s.createdAt.slice(0, 10), elo: s.elo! }));
-  return { ...c, form: c.form ?? NA, trend, freshChip: syncChip(chessSynced, now) };
+  const cleanForm = c.form ? c.form.split(' · sin diferencia')[0] : NA;
+  return { ...c, form: cleanForm, trend, freshChip: syncChip(chessSynced, now) };
 }
 
 function langView(d: LangRaw, now: number) {
@@ -73,7 +72,7 @@ function gamesView(raw: GamesSummaryIn | null, now: number) {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-overview',
-  imports: [ErrorBlock, GamesRegister, Help, ResultBars, RouterLink, Sparkline, VerdictPill],
+  imports: [ErrorBlock, GamesRegister, ResultBars, RouterLink, Sparkline],
   templateUrl: './overview.html',
 })
 export class Overview {

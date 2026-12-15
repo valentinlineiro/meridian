@@ -7,11 +7,8 @@ import { safe } from '../../core/guard';
 import { GameReport } from './game-report';
 import { GamesRegister } from '../../shared/games-register/games-register';
 import { ErrorBlock } from '../../shared/error-block';
-import { Help } from '../../shared/help';
 import { ResultBars } from '../../shared/result-bars';
-import { Section } from '../../shared/section';
 import { Segmented } from '../../shared/segmented';
-import { VerdictPill } from '../../shared/verdict';
 import { Day, GAME_NAMES, gameName, gamesHero, overview, summaryRows, localToday, lossRows, Range, RANGES, Summary } from './games.model';
 
 // Port of the LinkedIn Games tab (src/frontend.ts:489–520, src/dashboard.client.js:1787–1971).
@@ -22,7 +19,7 @@ const HERO_IDLE = { since: '', meta: '—', days: '—' };
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games',
-  imports: [ErrorBlock, GameReport, GamesRegister, Help, ResultBars, RouterLink, Section, Segmented, VerdictPill],
+  imports: [ErrorBlock, GameReport, GamesRegister, ResultBars, RouterLink, Segmented],
   templateUrl: './games.html',
 })
 export class Games {

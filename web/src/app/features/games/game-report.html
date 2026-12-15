@@ -1,10 +1,7 @@
-<div class="hero-card" id="gameReportFigures">
-  <div class="split-center">
-    <div class="muted t-cap">Frente a la media de LinkedIn · {{ rangeName() }}</div>
-    @if (verdict(); as v) {<span class="verdict-tr"><span class="muted">Tendencia</span><app-verdict [verdict]="v" /></span>}
-  </div>
+<div class="hero-card mt-md" id="gameReportFigures">
+  <div class="muted t-cap">Frente a la media de LinkedIn · {{ rangeName() }}</div>
   @if (figs(); as f) {
-    <div class="gr-n mt-sm" [class.gr-weak]="verdict()?.state === 'few-data' || verdict()?.state === 'no-signal'"><span class="gr-fig" id="gameFigBig">{{ f.big }}</span><span class="muted" id="gameFigCap">{{ f.cap }}</span>@if (f.delta) {<span class="gr-delta muted" id="gameFigDelta">{{ f.delta }}</span>}</div>
+    <div class="gr-n mt-sm"><span class="gr-fig" id="gameFigBig">{{ f.big }}</span><span class="muted" id="gameFigCap">{{ f.cap }}</span>@if (f.delta) {<span class="gr-delta muted" id="gameFigDelta">{{ f.delta }}</span>}</div>
   }
   @if (bars(); as b) {<div class="mt-md"><app-result-bars [data]="b" /></div>}
   <div class="gr-kpis">
@@ -12,7 +9,6 @@
     <div><span class="muted">Mejor marca</span><b id="gameFigBest">{{ best() }}</b><span class="muted gr-win">de siempre</span></div>
     <div><span class="muted">Partidas</span><b id="gameFigGames">{{ x().n }}</b><span class="muted gr-win">en total</span></div>
   </div>
-  @if (verdict(); as v) {<p class="m-0 mt-md" id="gameReportVerdictSentence">{{ v.sentence }}</p>}
 </div>
 
 <div class="card mt-md" id="gameChartEvolution">
@@ -22,124 +18,9 @@
       @for (t of e.ticks; track $index) {<line x1="36" [attr.y1]="t.y" x2="330" [attr.y2]="t.y" stroke="var(--line)"/><text x="0" [attr.y]="+t.y + 4" font-size="11" fill="var(--muted)">{{ t.t }}</text>}
       <polyline [attr.points]="e.ref" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
       <polyline [attr.points]="e.own" fill="none" stroke="var(--info)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle [attr.cx]="e.lastX" [attr.cy]="e.lastY" r="4.5" fill="var(--info)"/>
+      <circle [attr.cx]="e.lastX" [attr.cy]="e.lastY" r="4.5" fill="var(--accent)"/>
       <text x="36" y="116" font-size="11" fill="var(--muted)">{{ short(e.from) }}</text><text x="328" y="116" font-size="11" fill="var(--muted)" text-anchor="end">{{ short(e.to) }}</text>
     </svg>
     <div class="gr-legend"><span><i class="gr-key gr-key-own"></i>Tú {{ e.ownNow }}</span><span><i class="gr-key gr-key-ref"></i>Media {{ e.refNow === '—' ? 'sin datos' : e.refNow }}</span></div>
   } @else {<p class="muted m-0">No disponible</p>}
 </div>
-
-<div class="hero-card mt-md" id="gameReportHero">
-  @if (sentence().length) {<p class="grow-line" id="gameReportSentence">{{ sentence().join('. ') }}.</p>}
-  <app-help label="Cómo se calcula">@for (l of how(); track $index) {<p>{{ l }}</p>}
-    @if (weekdays(); as d) {
-      <p class="muted" id="gameReportWeekdaysWindow">Ventana fija del gráfico por día de la semana: todo el histórico. «Destaca» es que el límite inferior del intervalo de derrotas de ese día supera la tasa de derrotas del juego.</p>
-      <p class="muted" id="gameReportWeekdaysNote">Entre semana la media es mucho más rápida, así que perder un lunes no es lo mismo que perder un domingo.</p>
-    } @else {<p class="muted" id="gameReportWeekdaysWindow">No disponible</p>}
-  </app-help>
-</div>
-
-<app-section title="Cuándo" event="report-when" sectionId="gameReportWhen" [open]="false">
-<div class="gr-charts">
-<div class="card" id="gameChartWeekdays">
-  <div class="split"><h2 class="m-0">Por día de la semana</h2><span class="muted t-sm">le ganas a la media · todo el histórico</span></div>
-  @if (wd(); as d) {
-    <svg viewBox="0 0 330 120" width="100%" role="img" [attr.aria-label]="d.aria" class="gr-svg">
-      @if (d.overallY) {<line x1="0" [attr.y1]="d.overallY" x2="330" [attr.y2]="d.overallY" stroke="var(--selected-line)" stroke-dasharray="4 4"/>}
-      @for (b of d.bars; track b.day) {
-        <g [attr.data-day]="b.day" [attr.data-enough]="b.enough">
-          <title>{{ b.tip }}</title>
-          <rect [attr.x]="b.x" [attr.y]="b.y" width="34" [attr.height]="b.h" rx="4" [attr.fill]="!b.enough ? 'var(--line-strong)' : b.stands ? 'var(--orange)' : 'var(--info)'"/>
-          <text [attr.x]="b.cx" [attr.y]="b.ty" font-size="11" fill="var(--text-2)" text-anchor="middle">{{ b.text }}</text>
-          <text [attr.x]="b.cx" y="112" font-size="11" fill="var(--muted)" text-anchor="middle">{{ b.letter }}</text>
-        </g>
-      }
-    </svg>
-    <div class="muted t-sm">Línea de puntos: tu media del juego. @if (d.stands) {En naranja, el día que destaca por perder más.} @else {Ningún día destaca por perder más.}</div>
-  } @else {<p class="muted m-0">No disponible</p>}
-</div>
-
-<div class="card" id="gameChartSplit">
-  <div class="split"><h2 class="m-0">Tus resultados frente a la media</h2><span class="muted t-sm">{{ rangeName() }}</span></div>
-  @if (split(); as s) {
-    <div id="gameSplitBar" class="gr-split" role="img" [attr.aria-label]="s.aria"><span class="gs-up" [style.flex-grow]="s.flex[0]"></span><span class="gs-eq" [style.flex-grow]="s.flex[1]"></span><span class="gs-dn" [style.flex-grow]="s.flex[2]"></span></div>
-    <div class="gr-splitlegend"><span><i class="gs-up"></i>Por encima <b id="gameSplitAbove">{{ s.above }}</b></span><span><i class="gs-eq"></i>En línea <b id="gameSplitLine">{{ s.line }}</b></span><span><i class="gs-dn"></i>Por debajo <b id="gameSplitBelow">{{ s.below }}</b></span></div>
-  } @else {<p class="muted m-0">Aún pocos datos en este periodo.</p>}
-</div>
-</div>
-
-@if (diag(); as b) {
-  <app-section title="Qué destaca" [level]="3" sectionId="gameReportHighlights">
-    @for (h of b.highlights; track $index) {<p class="hl" [attr.data-kind]="h.kind"><b>{{ h.kind === 'fortaleza' ? 'Va bien' : 'Para vigilar' }}</b> · {{ h.text }}</p>}
-    @if (!b.stale && !b.highlights.length && !b.notes.length) {<p class="muted">Nada destaca por ahora.</p>}
-    @if (b.watch; as w) {<p class="muted" id="gameReportWatch">{{ w.text }}. Es una pista exploratoria, no un hallazgo.</p>}
-    @for (n of b.notes; track n) {<p class="muted">{{ n }}</p>}
-    @if (!b.stale) {<p class="muted">Es una asociación entre el día registrado y el resultado, no una causa.</p>}
-  </app-section>
-}
-
-</app-section>
-
-<app-section title="Cómo de regular" event="report-regular" sectionId="gameReportRegular" [open]="false">
-<app-section title="Regularidad" [level]="3" sectionId="gameReportRegularity">
-  <div id="gameReportRange">
-    @if (nr(); as r) {
-      <p class="m-0 mb-xs"><b>Tu rango normal</b> <span class="muted">(la mitad central de tus partidas, {{ rangeName() }}, n = {{ r.n }})</span></p>
-      <div class="gr-big">{{ r.low }} – {{ r.high }}</div>
-      <div class="muted">mediana {{ r.median }} · mejor de siempre {{ r.best.time }} ({{ fmtDate(r.best.date) }})</div>
-    } @else {<p class="muted">Pocos datos en este periodo.</p>}
-  </div>
-
-  <p class="mt-lg mb-xs"><b>Semana a semana</b> <span class="muted">— días que le ganas a la media (%)</span></p>
-  @if (weekly(); as w) {
-    <div class="wkbeat" id="gameReportWeeks">
-      @for (b of w.weeks; track b.start) {<div [attr.data-complete]="b.complete"><span>{{ b.beat === null ? '—' : pct(b.beat).replace(' %', '') }}</span><i [style.height.px]="(b.beat ?? 0) * 70"></i><span>{{ short(b.start) }}</span></div>}
-    </div>
-    <p class="muted" id="gameReportWeeksWindow">Ventana fija: últimos 90 días, una barra por semana. Las barras discontinuas son semanas incompletas.</p>
-  } @else {<p class="muted" id="gameReportWeeksWindow">No disponible</p>}
-</app-section>
-
-<app-section title="Nivel" [level]="3" sectionId="gameReportLevelSection">
-  @if (level(); as rows) {
-    <div class="tblwrap" tabindex="0" role="region" aria-label="Nivel por periodo (desplazable)">
-      <table class="gtable gweek gstack" id="gameReportLevel"><caption class="sr-only">Nivel por periodo</caption>
-        <thead><tr><th scope="col">Periodo</th><th scope="col">Tiempo normal</th><th scope="col">Rango normal</th><th scope="col">Velocidad frente a la media</th><th scope="col">Le ganas a la media</th></tr></thead>
-        <tbody>@for (r of rows; track r.range) {<tr [attr.data-selected]="r.range === range()"><td><b>{{ r.label }}</b></td><td class="num" data-l="Tiempo normal">{{ r.median }}</td><td class="num" data-l="Rango normal">{{ r.band }}</td><td class="num" data-l="Velocidad">{{ r.speed }}</td><td class="num" data-l="Le ganas a la media">{{ r.beat }}</td></tr>}</tbody></table>
-    </div>
-  } @else {<p class="muted" id="gameReportLevel">No disponible</p>}
-</app-section>
-
-</app-section>
-
-<app-section title="Cuánto confiar" event="report-trust" sectionId="gameReportTrust" [open]="false">
-@if (!few()) {
-  <app-section title="Evolución" [level]="3" sectionId="gameReportEvolution">
-    @if (traj(); as t) {
-      <div class="card"><app-games-chart [buckets]="t.buckets" /></div>
-      <p class="muted">{{ t.note }}</p>
-      <app-help label="Ver los datos del gráfico (tabla)">
-        <div class="tblwrap" tabindex="0" role="region" aria-label="Datos del gráfico (desplazable)"><table class="gtable"><caption class="sr-only">{{ t.caption }}</caption><thead><tr><th scope="col">Periodo</th><th scope="col">Velocidad (veces la media)</th><th scope="col">Le ganas a la media</th><th scope="col">Partidas</th></tr></thead>
-          <tbody>@for (r of t.rows; track $index) {<tr><th scope="row">{{ r[0] }}</th><td class="num">{{ r[1] }}</td><td class="num">{{ r[2] }}</td><td class="num">{{ r[3] }}</td></tr>}</tbody></table></div>
-      </app-help>
-    } @else {<p class="muted">No disponible</p>}
-    @if (facts(); as f) {<div id="gameReportFacts"><app-stats [items]="f" /></div>}
-    @if (seconds(); as w) {
-      <p class="mt-lg mb-xs"><b>Semana a semana en segundos</b> <span class="muted">— tu mediana frente a la media publicada</span></p>
-      <div class="tblwrap" tabindex="0" role="region" aria-label="Semanas en segundos (desplazable)">
-        <table class="gtable" id="gameReportSeconds"><caption class="sr-only">Semana a semana en segundos</caption>
-          <thead><tr><th scope="col">Semana del</th><th scope="col">Tu mediana</th><th scope="col">Media publicada</th><th scope="col">Velocidad</th><th scope="col">Partidas</th></tr></thead>
-          <tbody>@for (r of w; track r.start) {<tr><th scope="row">{{ fmtDate(r.start) }}@if (!r.complete) {&ngsp;<span class="muted">(incompleta)</span>}</th><td class="num">{{ r.own }}</td><td class="num">{{ r.ref }}</td><td class="num">{{ r.speed }}</td><td class="num">{{ r.n }}</td></tr>}</tbody></table>
-      </div>
-      <p class="muted">Últimas 8 semanas. La media publicada de LinkedIn varía con el día de la semana y con quién juega: no es una vara neutra.</p>
-    }
-    @if (extras().length) {<ul id="gameReportExtras" class="ul-ind mt-md">@for (l of extras(); track $index) {<li>{{ l }}</li>}</ul>}
-  </app-section>
-}
-
-<app-section title="Qué sabemos y qué no" [level]="3" sectionId="gameReportEvidence">
-  <p class="muted m-0 mb-xs"><b class="c-text">Evidencia</b> (lo que muestran los datos)</p>
-  <ul class="ul-ind m-0 mb-md">@for (l of evidence(); track $index) {<li>{{ l }}</li>}</ul>
-  <p class="muted m-0"><b class="c-text">Límite de lo medible</b>: solo se guarda el tiempo total de cada partida, sin errores ni pasos intermedios, así que los datos no permiten decir por qué tardas más o menos.</p>
-</app-section>
-
-</app-section>

@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
-import { Kpi } from './kpi';
 import { Sparkline } from './sparkline';
 
 // Ports of kpi/donut/sparkline (src/dashboard.client.js:237–277): same markup and classes, so styles.css applies.
@@ -10,25 +9,6 @@ const render = async <T,>(type: Type<T>, inputs: Record<string, unknown>) => {
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 };
-
-describe('m-kpi', () => {
-  it('shouldRenderLabelValueAndSubWhenGiven', async () => {
-    const el = await render(Kpi, { label: 'Score', value: '62,0 %', sub: 'victoria 1 · tablas 0,5' });
-    expect(el.classList).toContain('kpi');
-    expect(el.innerHTML.replace(/<!--.*?-->/g, '')).toBe('<span class="kl">Score</span><b>62,0 %</b><small>victoria 1 · tablas 0,5</small>');
-  });
-
-  it('shouldLeaveSubEmptyWhenMissing', async () => {
-    const el = await render(Kpi, { label: 'Partidas', value: '1234' });
-    expect(el.querySelector('small')!.textContent).toBe('');
-  });
-
-  it('shouldPrintMarkupAsTextWhenTheValueContainsIt', async () => {
-    const el = await render(Kpi, { label: 'x', value: '<img src=x>' });
-    expect(el.querySelector('img')).toBeNull();
-    expect(el.querySelector('b')!.textContent).toBe('<img src=x>');
-  });
-});
 
 describe('m-sparkline', () => {
   it('shouldSaySinDatosWhenThereAreNoPoints', async () => {

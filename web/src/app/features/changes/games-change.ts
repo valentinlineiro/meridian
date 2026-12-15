@@ -7,7 +7,7 @@ import { safe } from '../../core/guard';
 import { VerdictPill } from '../../shared/verdict';
 import { GamesChange, gamesChangeView } from './games-change.model';
 
-/** What changed in each LinkedIn Games game between two instants (their local play dates), or its state now when `since` is null. Fails on its own. */
+/** What changed in LinkedIn Games between two instants: shows only meaningful changes instead of listing every game with insufficient data. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games-change',
@@ -18,14 +18,15 @@ import { GamesChange, gamesChangeView } from './games-change.model';
         <div class="card"><h3 class="m-0">Games</h3><div class="muted t-sm mt-xs">No disponible</div></div>
       } @else if (view(); as v) {
         <h2 class="mt-lg mb-md" id="changesGamesHeading">{{ v.heading }}</h2>
-        @if (v.summary) {<div class="muted t-sm mb-md" id="changesGamesSummary">{{ v.summary }}</div>}
         @if (v.notice) {<div class="empty" id="changesGamesNotice">{{ v.notice }}</div>}
-        @if (v.rows.length) {
+        @else if (signalRows().length) {
           <div class="card cg-ledger">
-            @for (r of v.rows; track r.game) {
+            @for (r of signalRows(); track r.game) {
               <div class="row cg-row"><app-verdict [verdict]="r.verdict" /> <span class="cg-text">{{ r.text }}</span></div>
             }
           </div>
+        } @else {
+          <div class="card"><div class="muted t-sm" id="changesGamesSummary">Sin cambios destacables en Games en este periodo.</div></div>
         }
       }
     </section>
@@ -43,4 +44,5 @@ export class GamesChangeCard {
       map((b) => b.change), catchError(() => of(null))),
   });
   protected readonly view = computed(() => { const c = this.res.value(); return c ? safe(() => gamesChangeView(c), null) : null; });
+  protected readonly signalRows = computed(() => (this.view()?.rows ?? []).filter((r) => r.verdict.state !== 'few-data' && r.verdict.state !== 'no-signal'));
 }

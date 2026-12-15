@@ -1,4 +1,3 @@
-<!-- Port of src/frontend.ts <section id="langTab"> (lines 289–471). Until the data answers, the legacy placeholders ("—") show; never 0. -->
 @let s = state();
 <section id="langTab">
   <h1 class="page-title">Idiomas</h1>
@@ -19,12 +18,20 @@
     <app-course-detail [detail]="detail()" [course]="selectedCourse()" [stale]="staleAge()" (back)="back()" />
   } @else {
     <div id="langContent" [class.lg-stale]="!!staleAge()">
-     @if (partial()) {
-      <div id="langPartial" class="err-box mb-md" role="alert"><span>Parte de los datos de Idiomas no se pudo cargar.</span>&ngsp;<button class="btn btn-p" type="button" (click)="data.reload()">Reintentar</button></div>
-     }
+      @if (partial()) {
+        <div id="langPartial" class="err-box mb-md" role="alert"><span>Parte de los datos de Idiomas no se pudo cargar.</span>&ngsp;<button class="btn btn-p" type="button" (click)="data.reload()">Reintentar</button></div>
+      }
       <app-segmented groupId="langPeriod" label="Periodo" caption="Periodo" idPrefix="lp-" event="languages-period" [options]="periods" [value]="period()" (picked)="pickPeriod($event)" />
       @let sm = summary();
-      <p class="mt-md" id="langSummary">{{ sm?.text }}@if (staleAge(); as age) {&ngsp;<span class="pill pill-warn" id="langStalePill">{{ age }}</span>&ngsp;<button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>}</p>
+      <div class="split-center mt-md">
+        <p class="m-0" id="langSummary">{{ sm?.text }}</p>
+        @if (staleAge(); as age) {
+          <div class="sync-row">
+            <span class="pill pill-warn" id="langStalePill">{{ age }}</span>
+            <button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
+          </div>
+        }
+      </div>
       <h2 class="rate-title" id="langCoursesTitle">Tus cursos</h2>
       @let rs = rows();
       @if (rs === null) { <div class="muted" id="langCoursesList">{{ NA }}</div> }
@@ -38,78 +45,14 @@
           </details>
         }
       }
-      <details id="langDetail" class="card mt-md">
-        <summary class="dsum dsum-main" data-umami-event="languages-detail">Ver detalle: sesiones, día de la semana y esfuerzo por curso</summary>
-        <!-- Bloques A y B: Intensidad y Perfil Semanal -->
-        <div class="grid2 mb-md">
-          <div class="card" id="langIntensityCard">
-            <h2>XP y tiempo por sesión · cuenta</h2>
-            <div id="langIntensityBody">
-              @let i = intensity();
-              @if (isNA(i)) { <div class="muted">{{ i }}</div> }
-              @else if (i) {
-                <div class="form-split mb-md">
-                  <div><div class="lg-label">XP / sesión</div><div class="t-h fw-7">{{ i.xp }}</div><div class="lg-note">global · med: {{ i.xpMed }}</div></div>
-                  <div><div class="lg-label">Tiempo / sesión</div><div class="t-h fw-7">{{ i.time }}</div><div class="lg-note">global · med: {{ i.timeMed }}</div></div>
-                </div>
-              }
-            </div>
-          </div>
-          <div class="card" id="langWeeklyCard">
-            <h2>Perfil por día de la semana · cuenta</h2>
-            <div id="langWeeklyBody">
-              @let wd = weekdays();
-              @if (isNA(wd)) { <div class="muted">{{ wd }}</div> }
-              @else if (wd) {
-                @for (r of wd.rows; track $index) {
-                  <div class="hist-row"><span>{{ r.day }}</span><div class="bar"><i class="hist-fill" [style.width.%]="r.width"></i></div><span class="muted lg-hist-r120">{{ r.text }}</span></div>
-                }
-                @if (wd.rows.length) { <div class="mt-sm lg-note">Medianas observadas por día de la semana en la ventana de {{ wd.calendarDays }} días.</div> }
-                @else { <div class="muted">Sin datos suficientes</div> }
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloque D: Concentración Histórica de Cursos -->
-        <div class="card lg-card" id="langConcentrationCard">
-          <h2>En qué cursos pones el esfuerzo · catálogo</h2>
-          <div id="langConcentrationBody">
-            @let hc = concentration();
-            @if (isNA(hc)) { <div class="muted">{{ hc }}</div> }
-            @else if (hc) {
-              <div class="hist">
-                @for (c of hc.rows; track $index) {
-                  <div class="hist-row"><span class="lg-hist-name">{{ c.name }}</span><div class="bar"><i class="bar-win" [style.width.%]="c.width"></i></div><span class="lg-hist-r70">{{ c.share }}</span></div>
-                }
-              </div>
-              <div class="mt-sm lg-note">{{ hc.footer }}</div>
-            }
-          </div>
-        </div>
-
-      </details>
-      <details class="methodology-disclosure" id="langLimitsCard">
-        <summary class="dsum">Lo que estos datos no pueden decir</summary>
-        <div class="lg-method">No miden comprensión auditiva, expresión oral, lectura ni competencia comunicativa real. XP y lecciones completadas son métricas de actividad y avance curricular en la plataforma, no representan dominio lingüístico ni una evaluación de competencia real.</div>
-      </details>
-      <!-- ¿Cómo sabemos esto? (MethodologyDisclosure) -->
-      <details class="methodology-disclosure mb-md" id="langMethodology">
-        <summary class="dsum">¿Cómo sabemos esto?</summary>
-        <div class="lg-method">
-          <p class="my-xs"><b>De dónde sale:</b> guardamos una foto de tu cuenta cada vez que se sincroniza (actividad y progreso por curso) y nunca se modifica.</p>
-          <p class="my-xs"><b>Cuándo se cuenta un avance:</b> solo si el curso tiene el mismo número de unidades en las dos fotos. Si Duolingo reorganiza o añade unidades, lo marcamos como «cambio en el curso» en lugar de inventar un progreso.</p>
-          <p class="my-xs"><b>XP por curso:</b> el XP es de toda la cuenta. No lo repartimos entre cursos, porque sería una estimación.</p>
-        </div>
-      </details>
       @let acc = account();
-      <p class="muted t-sm mt-md mb-lg" id="langSyncMeta">{{ acc?.sync }}</p>
+      <p class="muted t-sm mt-lg mb-lg" id="langSyncMeta">{{ acc?.sync }}</p>
     </div>
   }
 </section>
 <ng-template #row let-r>
   <button type="button" class="lg-row card" data-umami-event="languages-course-open" [id]="'langRow-' + r.id" (click)="openDetail(r.id)">
-    <span class="lg-row-head">@if (r.flag === '🌐') {<svg class="lg-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.5 7.5h13M5.5 16.5h13" /></svg>} @else {<span class="lg-flag" aria-hidden="true">{{ r.flag }}</span>}<b class="lg-row-title">{{ r.title }}</b>@if (r.level) { <span class="lg-row-level"><span class="sr-only">Nivel </span>{{ r.level }}</span> }<span class="lg-row-chev muted" aria-hidden="true">›</span></span>
+    <span class="lg-row-head">@if (r.flag === '🌐') {<svg class="lg-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.5 7.5h13M5.5 16.5h13" /></svg>} @else {<span class="lg-flag" aria-hidden="true">{{ r.flag }}</span>}<b class="lg-row-title">{{ r.title }}</b>@if (r.level) { <span class="lg-row-level"><span class="sr-only">Nivel </span>{{ r.level }}</span> }<span class="lg-row-chev" aria-hidden="true">›</span></span>
     @if (r.pct !== null) { <span class="progress-bar"><span class="pf-info" [style.width.%]="r.pct"></span></span> }
     <span class="lg-row-meta muted">@if (r.pctText) {{{ r.pctText }} · }{{ r.units }}@if (r.change) { · {{ r.change }} } · {{ r.xp }}</span>
   </button>
