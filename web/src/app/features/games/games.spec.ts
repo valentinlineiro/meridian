@@ -265,10 +265,10 @@ describe('Games', () => {
       expect(zip.querySelector('.gc-beat')).toBeNull();
     });
 
-    it('shouldTagThePeriodChooserAndEachCardForUmami', async () => {
+    it('shouldTagThePeriodChooserAndAvoidUmamiReloadAttributeOnSpaGameLinks', async () => {
       await open({ zip: game() });
       expect(el.querySelector('#gr-28')!.getAttribute('data-umami-event')).toBe('games-period');
-      expect(rowOf('Zip').getAttribute('data-umami-event')).toBe('games-open');
+      expect(rowOf('Zip').getAttribute('data-umami-event')).toBeNull();
     });
 
     it('shouldKeepOneComparisonOnTheCard', async () => {

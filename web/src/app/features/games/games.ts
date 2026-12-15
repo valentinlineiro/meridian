@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, Observable, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
+import { trackEvent } from '../../core/analytics';
 import { safe } from '../../core/guard';
 import { GameReport } from './game-report';
 import { ErrorBlock } from '../../shared/error-block';
@@ -38,6 +39,7 @@ export class Games {
     void this.router.navigate([], { queryParams: { r: k === '28' ? null : k }, queryParamsHandling: 'merge' });
   }
   protected readonly gameName = gameName;
+  protected readonly track = trackEvent;
 
   // Summary and today's record, each failing on its own; reload() (after a save) cancels a request still in flight.
   protected readonly data = rxResource({
