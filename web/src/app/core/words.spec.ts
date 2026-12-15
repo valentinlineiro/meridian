@@ -1,4 +1,4 @@
-import { beatDays, intervalVerdict, PERIODS, speedWords, typicalTime, verdictFor, VERDICT_ORDER } from './words';
+import { beatDays, gameTrendVerdict, intervalVerdict, PERIODS, speedWords, typicalTime, verdictFor, VERDICT_ORDER } from './words';
 
 describe('words', () => {
   it('shouldPutARatioInTheRightPlainSpeedPhrase', () => {
@@ -72,6 +72,26 @@ describe('words', () => {
     });
     it('shouldNeverConfirmBecauseNoPersistenceRuleIsApplied', () => {
       for (const d of [{ diff: 30, lower: 20, upper: 40 }, { diff: -30, lower: -40, upper: -20 }, null]) expect(intervalVerdict(d).state).not.toBe('confirmed');
+    });
+  });
+
+  describe('gameTrendVerdict (fallback trend when uncalibrated)', () => {
+    const raw = { label: 'datos_insuficientes', pending: null };
+    it('shouldKeepCalibratedVerdictWhenAvailable', () => {
+      expect(gameTrendVerdict({ interpretation: { label: 'mejora_sostenida', pending: null }, series: [{ eff: 2 }, { eff: 0.5 }] })).toMatchObject({ dir: 'up', label: 'Mejorando' });
+    });
+    it('shouldUsePeriodDeltaWhenUncalibrated', () => {
+      expect(gameTrendVerdict({ interpretation: raw, windows: { '28': { delta: { effRel: { value: 0.1 } } } } }, '28')).toMatchObject({ dir: 'up', label: 'Mejorando' });
+      expect(gameTrendVerdict({ interpretation: raw, windows: { '28': { delta: { effRel: { value: -0.08 } } } } }, '28')).toMatchObject({ dir: 'down', label: 'Bajando' });
+      expect(gameTrendVerdict({ interpretation: raw, windows: { '28': { delta: { effRel: { value: 0.02 } } } } }, '28')).toMatchObject({ dir: null, label: 'Estable' });
+    });
+    it('shouldFallBackToSeriesSplitWhenDeltaIsMissing', () => {
+      expect(gameTrendVerdict({ interpretation: raw, series: [{ eff: 1.0 }, { eff: 1.0 }, { eff: 1.2 }, { eff: 1.3 }] })).toMatchObject({ dir: 'up', label: 'Mejorando' });
+      expect(gameTrendVerdict({ interpretation: raw, series: [{ eff: 1.3 }, { eff: 1.2 }, { eff: 0.9 }, { eff: 0.8 }] })).toMatchObject({ dir: 'down', label: 'Bajando' });
+      expect(gameTrendVerdict({ interpretation: raw, series: [{ eff: 1.0 }, { eff: 1.01 }] })).toMatchObject({ dir: null, label: 'Estable' });
+    });
+    it('shouldSaySinDatosOnlyWithFewerThanTwoPoints', () => {
+      expect(gameTrendVerdict({ interpretation: raw, series: [{ eff: 1.1 }] })).toMatchObject({ state: 'few-data', label: 'Sin datos' });
     });
   });
 });

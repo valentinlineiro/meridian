@@ -98,8 +98,46 @@ export const GAME_NAMES: Record<string, string> = { zip: 'Zip', tango: 'Tango', 
 export const gameName = (k: string): string => GAME_NAMES[k] || k;
 export const gdays = (n: number) => n + (n === 1 ? ' día' : ' días');
 
+export interface GameTrendInput {
+  interpretation: Engine;
+  windows?: Record<string, { delta?: { effRel?: { value: number | null } } | null }>;
+  series?: { eff: number }[];
+}
+
+function medianOf(nums: number[]): number {
+  const s = [...nums].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/**
+ * Trend verdict for a game: uses the server's calibrated interpretation when available, and falls back to the observed
+ * period delta (or first-half vs second-half median of series) so games without 112 days of calibration still show a trend.
+ */
+export function gameTrendVerdict(g: GameTrendInput, range?: PeriodKey): Verdict {
+  const v = verdictFor(g.interpretation);
+  if (v.state !== 'few-data') return v;
+  let delta: number | null = null;
+  const pickDelta = (k: string) => {
+    const val = g.windows?.[k]?.delta?.effRel?.value;
+    return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  };
+  if (range) delta = pickDelta(range);
+  if (delta == null) delta = pickDelta('28');
+  if (delta == null && g.series && g.series.length >= 2) {
+    const mid = Math.floor(g.series.length / 2);
+    const m1 = medianOf(g.series.slice(0, mid).map((p) => p.eff));
+    const m2 = medianOf(g.series.slice(mid).map((p) => p.eff));
+    if (m1 > 0 && Number.isFinite(m1) && Number.isFinite(m2)) delta = (m2 - m1) / m1;
+  }
+  if (delta == null) return { state: 'few-data', dir: null, label: 'Sin datos', pill: 'pill pill-draw', sentence: 'Se necesitan al menos 2 partidas con media.' };
+  if (delta >= 0.05) return { state: 'confirmed', dir: 'up', label: 'Mejorando', pill: 'pill pill-win', sentence: 'Vas más rápido que en tus partidas anteriores.' };
+  if (delta <= -0.05) return { state: 'confirmed', dir: 'down', label: 'Bajando', pill: 'pill pill-warn', sentence: 'Vas más lento que en tus partidas anteriores.' };
+  return { state: 'no-signal', dir: null, label: 'Estable', pill: 'pill', sentence: 'Ritmo estable frente a tus partidas anteriores.' };
+}
+
 /** The game keys in verdict order: what needs a look first. A game without a readable verdict goes last. */
-export const attentionOrder = (games: Record<string, { interpretation: Engine }>): string[] => {
-  const rank = (k: string) => { try { return VERDICT_ORDER.indexOf(verdictKey(verdictFor(games[k]!.interpretation))); } catch { return 99; } };
+export const attentionOrder = (games: Record<string, GameTrendInput>): string[] => {
+  const rank = (k: string) => { try { return VERDICT_ORDER.indexOf(verdictKey(gameTrendVerdict(games[k]!))); } catch { return 99; } };
   return Object.keys(games).sort((a, b) => (rank(a) < 0 ? 98 : rank(a)) - (rank(b) < 0 ? 98 : rank(b)));
 };

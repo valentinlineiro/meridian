@@ -277,10 +277,17 @@ describe('Games', () => {
       expect(rowOf('Zip').textContent).not.toContain('frente a antes');
     });
 
-    it('shouldShowTheNumberOfGamesInsteadOfAPercentageWhenThereIsTooLittleData', async () => {
-      await open({ zip: game(), tango: game({ interpretation: interp({ label: 'insuficiente', reason: 'pocos_datos' }), windows: { ...game().windows, '28': { ...win28(), eff: { median: 1.2, nEff: 4 } } } }) });
-      expect(rowOf('Tango').querySelector('.gc-stat')!.textContent!.trim()).toBe('4');
-      expect(rowOf('Tango').querySelector('.gc-cap')!.textContent!.trim()).toBe('partidas');
+    it('shouldStillShowPercentageAndTrendWhenInterpretationIsUncalibrated', async () => {
+      await open({
+        zip: game(),
+        tango: game({
+          interpretation: interp({ label: 'datos_insuficientes', reason: 'sin_calibracion' }),
+          windows: { ...game().windows, '28': { ...win28('up', 0.12), eff: { median: 1.2, nEff: 4 } } },
+        }),
+      });
+      expect(rowOf('Tango').querySelector('.gc-stat')!.textContent!.trim()).toBe('+20 %');
+      expect(rowOf('Tango').querySelector('.gc-cap')!.textContent!.trim()).toBe('más rápido que la media');
+      expect(rowOf('Tango').querySelector('app-verdict')!.textContent).toContain('Mejorando');
       expect(rowOf('Zip').querySelector('.gc-stat')!.textContent!.trim()).toBe('+13 %');
     });
 

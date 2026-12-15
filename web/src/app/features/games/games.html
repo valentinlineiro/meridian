@@ -18,7 +18,7 @@
     <app-segmented groupId="gamesRange" label="Periodo de análisis" caption="Periodo" idPrefix="gr-" event="games-period" [options]="ranges" [value]="range()" (picked)="pickRange($event)" />
     <div id="gamesNow" class="gcs mt-md">
       @for (r of rows(); track r.k) {
-        <a class="gc card" [class.gc-nobars]="r.n < 3" [routerLink]="['/games', r.k]" (click)="track('games-open')">
+        <a class="gc card" [class.gc-nobars]="r.n < 1" [routerLink]="['/games', r.k]" (click)="track('games-open')">
           <span class="gc-name">
             <b>{{ r.name }}</b>
             <app-verdict [verdict]="r.verdict" />
@@ -27,7 +27,7 @@
             <span class="gc-stat">{{ r.big }}</span>
             <span class="gc-cap muted">{{ r.cap }}</span>
           </span>
-          @if (r.n >= 3) { <app-result-bars [data]="r.bars" /> }
+          @if (r.n >= 1) { <app-result-bars [data]="r.bars" /> }
         </a>
       }
     </div>

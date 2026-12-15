@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { fmtDate } from '../../core/format';
 import { safe } from '../../core/guard';
-import { verdictFor } from '../../core/words';
+import { gameTrendVerdict } from '../../core/words';
 import { resultBars, ResultBars } from '../../shared/result-bars';
 import { VerdictPill } from '../../shared/verdict';
 import { fmtClock } from '../../core/format';
@@ -28,7 +28,7 @@ export class GameReport {
   protected readonly fmtDate = fmtDate;
   protected readonly x = computed(() => this.summary().games[this.game()]!);
   protected readonly rangeName = computed(() => RANGE_NAMES[this.range()]);
-  protected readonly verdict = computed(() => safe(() => verdictFor(this.x().interpretation), null));
+  protected readonly verdict = computed(() => safe(() => gameTrendVerdict(this.x(), this.range()), null));
   protected readonly sentence = computed(() => safe(() => reportSentence(this.x(), this.range()), [] as string[]));
   protected readonly how = computed(() => safe(() => [...interpretationLines(this.x()), ...formLines(this.x(), this.range())], [] as string[]));
   /** Too little history to judge: the report says what is missing instead of the evolution. */
