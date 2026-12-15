@@ -30,9 +30,7 @@ interface DayResp { day?: { games?: Record<string, { score?: string | null; avg?
           <p class="hc-line">Anota o corrige tus tiempos de hoy en LinkedIn Games.</p>
           <div class="hc-act mt-xs">
             <button id="actionsGamesBtn" data-umami-event="overview-games-register" type="button" [disabled]="opening()"
-              [class]="'btn ' + (doneCount() === 0 ? 'btn-p' : 'btn-g')" (click)="openRegister()">
-              {{ opening() ? 'Abriendo…' : allDone() ? 'Editar Games de hoy' : 'Registrar Games' }}
-            </button>
+              [class]="'btn ' + (doneCount() === 0 ? 'btn-p' : 'btn-g')" (click)="openRegister()">{{ opening() ? 'Abriendo…' : allDone() ? 'Editar Games de hoy' : 'Registrar Games' }}</button>
             @if (draftWaiting()) {
               <button id="actionsDraftResume" type="button" class="btn btn-g" (click)="draftWaiting.set(false); openRegister()">Continuar borrador</button>
             }
