@@ -171,4 +171,21 @@ describe('Settings', () => {
     await f.whenStable();
     expect(input.value).toBe('33');
   });
+
+  it('shouldSwitchThemeBetweenAutoLightAndDark', () => {
+    const s = setup();
+    const darkBtn = s.el.querySelector<HTMLButtonElement>('#theme-dark')!;
+    const lightBtn = s.el.querySelector<HTMLButtonElement>('#theme-light')!;
+    const autoBtn = s.el.querySelector<HTMLButtonElement>('#theme-auto')!;
+
+    darkBtn.click(); s.f.detectChanges();
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(darkBtn.getAttribute('aria-pressed')).toBe('true');
+
+    lightBtn.click(); s.f.detectChanges();
+    expect(document.documentElement.dataset['theme']).toBe('light');
+
+    autoBtn.click(); s.f.detectChanges();
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
+  });
 });
