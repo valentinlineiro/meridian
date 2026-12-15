@@ -8,7 +8,7 @@
   } @else {
   <h1 class="page-title">Ajedrez</h1>
   <app-chess-periods />
-  <a class="hc card mt-md" id="chessGamesLink" routerLink="/chess/partidas" data-umami-event="chess-games-open">
+  <a class="hc card mt-md" id="chessGamesLink" routerLink="/chess/partidas" (click)="track('chess-games-open')">
     <div class="hc-h"><h2>Partidas</h2></div>
     <p class="hc-line">Revisar partidas en el tablero, filtrar y exportar CSV</p>
     <span class="hc-go" aria-hidden="true">Ver partidas ›</span>

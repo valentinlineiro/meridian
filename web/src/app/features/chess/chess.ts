@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, Observable, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
+import { trackEvent } from '../../core/analytics';
 import { StatsService } from '../../core/stats.service';
 import { ChessPeriods } from './chess-periods';
 import { MatchesService } from './services/matches.service';
@@ -23,6 +24,7 @@ export class Chess {
   private readonly api = inject(ApiClient);
   private readonly stats = inject(StatsService);
   private readonly router = inject(Router);
+  protected readonly track = trackEvent;
 
   /** The `:view` route param: `partidas` is the games list; absent is the periods view. */
   readonly view = input<string>();

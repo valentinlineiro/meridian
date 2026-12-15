@@ -185,11 +185,11 @@ describe('Ajedrez: the games list lives in /chess/partidas', () => {
       expect(el.querySelector('#chessGamesLink')!.getAttribute('href')).toBe('/chess/partidas');
     });
 
-    it('shouldTagThePeriodButtonsAndTheGamesLinkForUsageCounts', async () => {
+    it('shouldTagThePeriodButtonsAndAvoidUmamiReloadAttributeOnSpaGamesLink', async () => {
       await t.open(chessApi({ '/api/stats/weekly': { weeks: [{ week: '2026-11-16', games: 10, total: { w: 5, d: 0, l: 5, u: 0, disconnections: 0 }, byColor: {}, byFamily: {}, byPhase: {}, eloEnd: 900 }], undated: { games: 0, w: 0, d: 0, l: 0, u: 0, disconnections: 0 } } }));
       const el = t.el();
       expect(el.querySelectorAll('#chessPeriods button[data-umami-event="chess-period"]')).toHaveLength(4);
-      expect(el.querySelector('#chessGamesLink')!.getAttribute('data-umami-event')).toBe('chess-games-open');
+      expect(el.querySelector('#chessGamesLink')!.getAttribute('data-umami-event')).toBeNull();
     });
 
     it('shouldShowTheGamesListWithABackLinkWhenOnChessPartidas', async () => {
