@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, Observable, of } from 'rxjs';
@@ -20,6 +20,7 @@ const NA = 'No disponible';
 const HERO_IDLE = { since: '', meta: '—', days: '—' };
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games',
   imports: [ErrorBlock, GameReport, GamesRegister, Help, ResultBars, RouterLink, Section, Segmented, VerdictPill],
   templateUrl: './games.html',
@@ -110,8 +111,8 @@ export class Games {
     const s = this.summary(), range = this.range(), order = Object.keys(GAME_NAMES);
     return s ? safe(() => summaryRows(s, range).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k)).map((r) => {
       const n = s.games[r.k]!.windows[range].eff.nEff, few = r.verdict.state === 'few-data';
-      // too few games to judge: the number is how many have an average in the period, never a big percentage beside "Pocos datos"
-      return { ...r, n, big: few ? String(n) : r.big, cap: few ? (n === 1 ? 'partida' : 'partidas') : r.cap };
+      // too few games to judge: the number is how many have an average in the period, never a big percentage or noisy delta beside "Pocos datos"
+      return { ...r, n, big: few ? String(n) : r.big, cap: few ? (n === 1 ? 'partida' : 'partidas') : r.cap, delta: few ? '' : r.delta };
     }), []) : [];
   });
   protected readonly overview = computed(() => safe(() => overview(this.rows()), null));

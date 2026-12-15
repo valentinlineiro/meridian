@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 const GLYPH: Record<string, string> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟\uFE0E' }; // the black pawn is the one piece Apple draws as a colour emoji unless it is asked for as text (U+FE0E)
 
@@ -18,6 +18,7 @@ function describe(fen: string, caption: string): string {
 
 /** Port of boardHtml (src/dashboard.client.js:1399): the position of a FEN, seen from the owner's side when flipped. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'm-chess-board',
   host: { class: 'board', role: 'img', '[attr.aria-label]': 'label()' },
   template: `@for (s of squares(); track $index) {<i class="sq" aria-hidden="true" [class.dk]="s.dk" [class.lt]="!s.dk" [class.mv]="s.mv">{{ s.g }}@if (s.file) {<s class="co co-f">{{ s.file }}</s>}@if (s.rank) {<s class="co co-r">{{ s.rank }}</s>}</i>}`,

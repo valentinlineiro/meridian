@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { fmtDate } from '../core/format';
 
 export interface EloPoint { date: string; elo: number }
@@ -7,6 +7,7 @@ const W = 520, H = 90, PAD = 10;
 
 /** Port of legacy sparkline(points): ELO line over time; one point is shown as the first snapshot. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'm-sparkline',
   template: `
     @let ps = points();

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiClient } from '../../core/api-client';
@@ -12,6 +12,7 @@ interface Reply { ok?: boolean; error?: string; dailyGoalXp?: unknown }
 
 /** Port of src/settingsPage.ts (daily XP goal). Empty = no goal. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings',
   imports: [ErrorBlock],
   template: `
@@ -21,13 +22,13 @@ interface Reply { ok?: boolean; error?: string; dailyGoalXp?: unknown }
     }
     <section class="card" [attr.aria-busy]="loading() || null">
       <h2 class="mb-xs">Objetivo diario</h2>
-      <div class="muted">XP que quieres conseguir cada día. Lo defines tú: no se toma del dato que reporta Duolingo. Vacío = sin objetivo.</div>
+      <div class="muted">XP que quieres conseguir cada día en Idiomas (se muestra en Idiomas y Hoy). Lo defines tú: no se toma del dato que reporta Duolingo. Vacío = sin objetivo.</div>
       <div class="goal-field">
         <label for="goalInput" class="muted">XP por día</label>
         <input id="goalInput" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="sin objetivo"
           [disabled]="initialLoading()" [attr.aria-invalid]="statusError() || null" aria-describedby="goalStatus"
           [value]="goal()" (input)="onInput($event)">
-        <button id="goalSave" data-umami-event="goal-save" type="button" class="btn btn-p" [disabled]="saving() || loadFailed() || initialLoading()" (click)="save()">Guardar</button>
+        <button id="goalSave" data-umami-event="goal-save" type="button" class="btn btn-p" [disabled]="saving() || loadFailed() || initialLoading() || !dirty()" (click)="save()">Guardar</button>
         <span id="goalStatus" [class]="statusError() ? 'field-error m-0' : 'muted'" role="status">{{ status() }}</span>
       </div>
     </section>
@@ -38,6 +39,9 @@ export class Settings {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly loadError = LOAD_ERROR;
   protected readonly goal = signal('');
+  private readonly savedGoal = signal('');
+  protected readonly dirty = computed(() => this.goal().trim() !== this.savedGoal() || this.badInput());
+  private readonly badInput = signal(false);
   protected readonly status = signal('');
   protected readonly saving = signal(false);
   protected readonly loading = signal(false);
@@ -68,7 +72,9 @@ export class Settings {
         this.loadFailed.set(false);
         this.statusError.set(false);
         this.status.set('');
-        if (!this.touched) this.goal.set(typeof b?.dailyGoalXp === 'number' ? String(b.dailyGoalXp) : '');
+        const loaded = typeof b?.dailyGoalXp === 'number' ? String(b.dailyGoalXp) : '';
+        this.savedGoal.set(loaded);
+        if (!this.touched) this.goal.set(loaded);
       },
       error: () => {
         this.loading.set(false);
@@ -98,7 +104,9 @@ export class Settings {
         this.saving.set(false);
         if (!b?.ok) { this.statusError.set(true); this.status.set(SAVE_ERROR); return; }
         this.statusError.set(false);
-        this.goal.set(b.dailyGoalXp == null ? '' : String(b.dailyGoalXp));
+        const stored = b.dailyGoalXp == null ? '' : String(b.dailyGoalXp);
+        this.savedGoal.set(stored);
+        this.goal.set(stored);
         this.status.set(b.dailyGoalXp == null ? 'Objetivo eliminado.' : 'Guardado.');
       },
       error: (e: unknown) => {
@@ -114,6 +122,7 @@ export class Settings {
     this.touched = true;
     this.statusError.set(false);
     this.bad = el.validity.badInput; // a type=number field reports unparsable text (e.g. "1e") as '' — that is not "sin objetivo"
+    this.badInput.set(this.bad);
     this.goal.set(el.value);
   }
 }

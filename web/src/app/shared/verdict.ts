@@ -1,8 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Verdict } from '../core/words';
 
 /** The label of a verdict as a pill; the colour comes from the verdict, never from the caller. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-verdict',
   template: `<span [class]="verdict().pill"><span aria-hidden="true">{{ icon() }} </span>{{ verdict().label }}</span>`,
 })

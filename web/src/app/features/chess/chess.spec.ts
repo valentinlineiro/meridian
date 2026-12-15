@@ -182,7 +182,7 @@ describe('Chess', () => {
       await t.tick();
       t.http.verify();
       expect(t.text('profileCut')).toContain('Partidas6070');
-      expect(input.value).toBe('b');
+      expect(t.el().querySelector<HTMLInputElement>('#profileSinceInput')!.value).toBe('b');
     });
 
     it('shouldSurviveLocalStorageBeingUnavailable', async () => {
@@ -444,7 +444,7 @@ describe('EngineProfile', () => {
     expect(text('profileKpis')).toBe('Todavía no hay partidas analizadas; el motor las analiza solo tras cada sincronización y el perfil aparecerá aquí');
     expect(text('profileNote')).toContain('1648 partidas sin analizar');
     expect(text('profileContext')).toBe('Calculado con Stockfish sobre tus partidas guardadas.');
-    for (const id of ['profileVerdict', 'profilePhases', 'profileColors', 'profileTrend', 'profileCut', 'profileDecisive', 'profileConversion', 'profileWorst', 'profileBest']) expect(text(id)).toBe('');
+    for (const id of ['profileVerdict', 'profilePhases', 'profileColors', 'profileTrend', 'profileCut', 'profileDecisive', 'profileConversion', 'profileWorst', 'profileBest']) expect(el.querySelector('#' + id)).toBeNull();
   });
 
   it('shouldShowAnErrorLineWhenTheProfileCannotBeLoadedOrRead', async () => {

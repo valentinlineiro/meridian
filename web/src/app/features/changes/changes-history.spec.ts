@@ -49,7 +49,7 @@ describe('Changes: the whole history is a period', () => {
 
   it('shouldShowTheCurrentStateOfGamesWithoutASinceWhenTheHistoryIsPicked', async () => {
     await open();
-    await pick('Todo el historial');
+    await pick('Todo');
     const games = http.match(() => false); // nothing pending: the request was answered by serve()
     expect(games).toEqual([]);
     expect(el.querySelector('#changesGamesHeading')!.textContent).toBe('Games · estado actual');
@@ -57,14 +57,14 @@ describe('Changes: the whole history is a period', () => {
 
   it('shouldOfferTheWholeHistoryNextToTheOtherPeriods', async () => {
     await open();
-    expect(buttons().map((b) => b.textContent!.trim())).toEqual(['Últimos 7 días', 'Últimos 30 días', 'Desde última visita', 'Todo el historial']);
+    expect(buttons().map((b) => b.textContent!.trim())).toEqual(['7 días', '30 días', 'Última visita', 'Todo']);
   });
 
   it('shouldShowTheTrajectoryAndNotAskWhatChangedWhenTheHistoryIsPicked', async () => {
     await open();
-    await pick('Todo el historial');
+    await pick('Todo');
     expect(asked.sort()).toEqual(['/api/me/linkedin-games/changes', '/api/trajectory']);
-    expect(pressed()).toEqual(['Todo el historial']);
+    expect(pressed()).toEqual(['Todo']);
     expect(el.querySelector('#trajectoryTab')).not.toBeNull();
     expect(el.querySelector('#changesFindings')).toBeNull();
     expect(el.querySelector('#btnMarkSeen')).toBeNull(); // what the history shows is not "unseen changes"
@@ -74,25 +74,25 @@ describe('Changes: the whole history is a period', () => {
   it('shouldHaveASingleH1WhateverThePeriod', async () => {
     await open('historial');
     expect(el.querySelectorAll('h1')).toHaveLength(1);
-    await pick('Últimos 7 días');
+    await pick('7 días');
     expect(el.querySelectorAll('h1')).toHaveLength(1);
   });
 
   it('shouldOpenOnTheHistoryWhenTheUrlSaysSoWithoutReadingTheVisitAnchor', async () => {
     await open('historial');
     expect(asked.sort()).toEqual(['/api/me/linkedin-games/changes', '/api/trajectory']);
-    expect(pressed()).toEqual(['Todo el historial']);
+    expect(pressed()).toEqual(['Todo']);
   });
 
   it('shouldOpenOnTheChosenWindowWhenTheUrlNamesIt', async () => {
     await open('30');
-    expect(pressed()).toEqual(['Últimos 30 días']);
+    expect(pressed()).toEqual(['30 días']);
     expect(asked).not.toContain('/api/trajectory');
   });
 
   it('shouldGoBackToAWindowAndAskWhatChangedAgain', async () => {
     await open('historial');
-    await pick('Últimos 7 días');
+    await pick('7 días');
     expect(asked).toContain('/api/what-changed');
     expect(el.querySelector('#trajectoryTab')).toBeNull();
   });
@@ -100,11 +100,11 @@ describe('Changes: the whole history is a period', () => {
   it('shouldPutThePeriodInTheUrlAndDropItForTheDefaultVisitWindow', async () => {
     await open();
     const url = () => TestBed.inject(Router).url;
-    await pick('Últimos 7 días'); await new Promise((r) => setTimeout(r));
+    await pick('7 días'); await new Promise((r) => setTimeout(r));
     expect(url()).toContain('w=7');
-    await pick('Todo el historial'); await new Promise((r) => setTimeout(r));
+    await pick('Todo'); await new Promise((r) => setTimeout(r));
     expect(url()).toContain('w=historial');
-    await pick('Desde última visita'); await new Promise((r) => setTimeout(r));
+    await pick('Última visita'); await new Promise((r) => setTimeout(r));
     expect(url()).not.toContain('w=');
   });
 

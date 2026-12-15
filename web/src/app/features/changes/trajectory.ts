@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ApiClient } from '../../core/api-client';
@@ -61,6 +61,7 @@ function trajectoryView(d: Rec) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-trajectory',
   imports: [EvaluationCards, NgTemplateOutlet],
   template: `

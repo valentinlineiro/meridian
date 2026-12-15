@@ -24,7 +24,7 @@
      }
       <app-segmented groupId="langPeriod" label="Periodo" caption="Periodo" idPrefix="lp-" event="languages-period" [options]="periods" [value]="period()" (picked)="pickPeriod($event)" />
       @let sm = summary();
-      <p class="mt-md" id="langSummary">{{ sm?.text }}@if (staleAge(); as age) {&ngsp;<span class="pill pill-warn" id="langStalePill">{{ age }}</span>}</p>
+      <p class="mt-md" id="langSummary">{{ sm?.text }}@if (staleAge(); as age) {&ngsp;<span class="pill pill-warn" id="langStalePill">{{ age }}</span>&ngsp;<button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>}</p>
       <h2 class="rate-title" id="langCoursesTitle">Tus cursos</h2>
       @let rs = rows();
       @if (rs === null) { <div class="muted" id="langCoursesList">{{ NA }}</div> }
@@ -89,14 +89,12 @@
         </div>
 
       </details>
-      @let acc = account();
-      <p class="muted t-sm mt-md" id="langSyncMeta">{{ acc?.sync }}</p>
-      <details class="methodology-disclosure mt-lg" id="langLimitsCard">
+      <details class="methodology-disclosure" id="langLimitsCard">
         <summary class="dsum">Lo que estos datos no pueden decir</summary>
         <div class="lg-method">No miden comprensión auditiva, expresión oral, lectura ni competencia comunicativa real. XP y lecciones completadas son métricas de actividad y avance curricular en la plataforma, no representan dominio lingüístico ni una evaluación de competencia real.</div>
       </details>
       <!-- ¿Cómo sabemos esto? (MethodologyDisclosure) -->
-      <details class="methodology-disclosure mt-sm mb-lg" id="langMethodology">
+      <details class="methodology-disclosure mb-md" id="langMethodology">
         <summary class="dsum">¿Cómo sabemos esto?</summary>
         <div class="lg-method">
           <p class="my-xs"><b>De dónde sale:</b> guardamos una foto de tu cuenta cada vez que se sincroniza (actividad y progreso por curso) y nunca se modifica.</p>
@@ -104,6 +102,8 @@
           <p class="my-xs"><b>XP por curso:</b> el XP es de toda la cuenta. No lo repartimos entre cursos, porque sería una estimación.</p>
         </div>
       </details>
+      @let acc = account();
+      <p class="muted t-sm mt-md mb-lg" id="langSyncMeta">{{ acc?.sync }}</p>
     </div>
   }
 </section>

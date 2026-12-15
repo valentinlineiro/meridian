@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, input, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, input, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, Observable, of } from 'rxjs';
@@ -19,6 +19,7 @@ const readCut = () => { try { return localStorage.getItem(PROFILE_CUT_KEY) || ''
 const saveCut = (v: string) => { try { if (v) localStorage.setItem(PROFILE_CUT_KEY, v); else localStorage.removeItem(PROFILE_CUT_KEY); } catch { /* storage blocked */ } };
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-chess',
   imports: [ChessPeriods, RouterLink, Section, MatchesTable, MatchDetailModal, ReviewSuggestion, EngineProfile],
   providers: [MatchesService],

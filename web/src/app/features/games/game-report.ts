@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { fmtDate } from '../../core/format';
 import { safe } from '../../core/guard';
 import { verdictFor } from '../../core/words';
@@ -19,6 +19,7 @@ type Wk = NonNullable<ReturnType<typeof weeklyTimes>>[number];
  * (a body it cannot read degrades that block alone); nothing here is computed beyond what game-report.model.ts returns.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-game-report',
   imports: [GamesChart, Help, ResultBars, Section, Stats, VerdictPill],
   templateUrl: './game-report.html',

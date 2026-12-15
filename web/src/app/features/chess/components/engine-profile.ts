@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ErrorBlock } from '../../../shared/error-block';
 import { Kpi } from '../../../shared/kpi';
@@ -169,6 +169,7 @@ function view(b: Profile, cut: string) {
  * analysed games, with the experiment cut kept in this browser only (localStorage PROFILE_CUT_KEY, owned by the parent).
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-engine-profile',
   imports: [ErrorBlock, Kpi, NgTemplateOutlet],
   templateUrl: './engine-profile.html',

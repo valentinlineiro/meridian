@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, Injector, signal, viewChild, afterNextRender } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SyncService } from '../core/sync.service';
 import { currentSection } from './section';
@@ -10,6 +10,7 @@ const SECONDARY = ['changes', 'settings']; // live under "Más"
  * dropdown sat at the top of each). CSS shows it only up to 760px; from there the sidebar is the navigation.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tab-bar',
   imports: [RouterLink],
   host: { '(document:keydown.escape)': 'close()', '(window:popstate)': 'onPop()' },
@@ -40,7 +41,7 @@ const SECONDARY = ['changes', 'settings']; // live under "Más"
           <p class="muted hint" id="tabSyncHint">Ajedrez e Idiomas se sincronizan · Games es manual</p>
           <small class="muted hint" aria-live="polite">{{ sync.note() }}</small>
           <a routerLink="/settings" replaceUrl [attr.aria-current]="current() === 'settings' ? 'page' : null">Configuración</a>
-          <form method="post" action="/logout"><button class="row" type="submit">Salir</button></form>
+          <form class="logout-form" method="post" action="/logout"><button class="row muted" type="submit">Salir</button></form>
         </div>
       </div>
     }

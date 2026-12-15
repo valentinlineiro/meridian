@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, signal } from '@angular/core';
 import { ErrorBlock } from '../../../shared/error-block';
 import { Segmented } from '../../../shared/segmented';
 import { formatMatchDate } from '../../../core/format';
@@ -53,15 +53,15 @@ const CHIPS: { group: FilterGroup; label: string; options: { k: string; l: strin
 
 /** The "Partidas" card: chips, the expanded filters, the table and its pager. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-matches-table',
   imports: [ErrorBlock, Segmented],
   template: `
     @let f = m.filters();
     <div class="matches-head">
-      <h2>Partidas</h2>
-      <span class="muted" id="chessMatchesSubtitle">{{ subtitle() }}</span>
+      <h2 id="chessMatchesSubtitle">{{ subtitle() }}</h2>
       @if (m.compact()) {
-        <button class="btn btn-g btn-sm matches-expand" type="button" id="btnAllMatches" (click)="expand()">Ver todas y filtrar</button>
+        <button class="btn btn-g btn-sm matches-expand" type="button" id="btnAllMatches" (click)="expand()">Ver historial completo</button>
       }
     </div>
     @if (m.compact()) {

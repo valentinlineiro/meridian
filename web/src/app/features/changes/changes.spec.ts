@@ -155,7 +155,7 @@ describe('Changes', () => {
 
     it('shouldAskGamesForTheSamePlayDatesAsTheWindowShown', async () => {
       await open();
-      await click('Últimos 7 días');
+      await click('7 días');
       const last = server.gamesAsked.at(-1)!;
       expect(last.since).toBe('2026-10-01');
       expect(last.until).toBe('2026-10-08');
@@ -217,9 +217,9 @@ describe('Changes', () => {
       await open();
       expect(server.whatChanged).toEqual([{ since: iso(7 * DAY), until: iso(0) }]);
       expect(header()).toContain('Marcar como visto');
-      for (const b of ['Últimos 7 días', 'Últimos 30 días', 'Desde última visita']) expect(button(b)).toBeDefined();
-      expect(button('Desde última visita').getAttribute('aria-pressed')).toBe('true');
-      expect(button('Últimos 7 días').getAttribute('aria-pressed')).toBe('false');
+      for (const b of ['7 días', '30 días', 'Última visita']) expect(button(b)).toBeDefined();
+      expect(button('Última visita').getAttribute('aria-pressed')).toBe('true');
+      expect(button('7 días').getAttribute('aria-pressed')).toBe('false');
     });
   });
 
@@ -235,7 +235,7 @@ describe('Changes', () => {
       expect(activity()).not.toContain('CHESS_CH');
       expect(activity()).not.toContain('Curso activo');
       cur = 'RU_EN';
-      await click('Últimos 7 días');
+      await click('7 días');
       expect(row('Curso activo')).toBe('Russian EN');
       expect(server.langReads).toBe(1); // the catalogue is read once per visit
     });
@@ -265,9 +265,9 @@ describe('Changes', () => {
 
     it('shouldNeverWriteTheAnchorWhenOnlyReadingOrSwitchingWindows', async () => {
       await open({ anchor: iso(3 * DAY) });
-      await click('Últimos 7 días');
-      await click('Últimos 30 días');
-      await click('Desde última visita');
+      await click('7 días');
+      await click('30 días');
+      await click('Última visita');
       expect(server.puts).toEqual([]);
     });
 
@@ -293,28 +293,28 @@ describe('Changes', () => {
 
     it('shouldReturnToTheVisitWindowAfterMarkingFromAWiderWindow', async () => {
       await open({ anchor: iso(10 * DAY) });
-      await click('Últimos 30 días');
+      await click('30 días');
       markBtn()!.click();
       await settle();
       expect(server.puts).toEqual([iso(0)]);
       expect(server.whatChanged.at(-1)).toEqual({ since: iso(0), until: new Date(NOW + 1000).toISOString() }); // since == now: until moves one second on
-      expect(button('Desde última visita').getAttribute('aria-pressed')).toBe('true');
+      expect(button('Última visita').getAttribute('aria-pressed')).toBe('true');
     });
 
     it('shouldOfferMarkingOnlyWhenTheWindowCoversEverythingNotYetSeen', async () => {
       await open({ anchor: iso(10 * DAY) });
       expect(markBtn()).not.toBeNull();
-      await click('Últimos 7 días'); // starts after the anchor: 3 unseen days fall outside it
+      await click('7 días'); // starts after the anchor: 3 unseen days fall outside it
       expect(markBtn()).toBeNull();
       expect(header()).toContain('Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.');
-      await click('Últimos 30 días'); // starts before the anchor: covers it all
+      await click('30 días'); // starts before the anchor: covers it all
       expect(markBtn()).not.toBeNull();
       expect(header()).not.toContain('esta ventana no cubre');
     });
 
     it('shouldNotOfferMarkingInAFixedWindowWhenThereIsNoAnchor', async () => {
       await open();
-      await click('Últimos 7 días');
+      await click('7 días');
       expect(markBtn()).toBeNull();
       expect(header()).not.toContain('esta ventana no cubre'); // nothing seen yet: no note either
     });
@@ -437,8 +437,8 @@ describe('Changes', () => {
       it('shouldMigrateOnlyOnceAcrossWindowSwitches', async () => {
         localStorage.setItem('lastVisitedAt', iso(4 * DAY));
         await open({ putStatus: 500 });
-        await click('Últimos 7 días');
-        await click('Desde última visita');
+        await click('7 días');
+        await click('Última visita');
         expect(server.puts).toHaveLength(1);
       });
     });
@@ -464,13 +464,13 @@ describe('Changes', () => {
   describe('the request plumbing', () => {
     it('shouldAskOnceForTheAnchorAndOncePerWindowChoice', async () => {
       await open();
-      await click('Últimos 7 días');
-      await click('Últimos 30 días');
-      await click('Últimos 30 días'); // the same choice again asks again (legacy setChangesInterval)
+      await click('7 días');
+      await click('30 días');
+      await click('30 días'); // the same choice again asks again (legacy setChangesInterval)
       expect(server.anchorReads).toBe(1);
       expect(server.whatChanged.map((w) => w.since)).toEqual([iso(7 * DAY), iso(7 * DAY), iso(30 * DAY), iso(30 * DAY)]);
-      expect(button('Últimos 30 días').getAttribute('aria-pressed')).toBe('true');
-      expect(button('Desde última visita').getAttribute('aria-pressed')).toBe('false');
+      expect(button('30 días').getAttribute('aria-pressed')).toBe('true');
+      expect(button('Última visita').getAttribute('aria-pressed')).toBe('false');
       expect(header()).toContain('Mostrando cambios entre 8 sep 14:00 y hoy 14:00');
     });
 
@@ -517,7 +517,7 @@ describe('Changes', () => {
     it('shouldClearFindingsAndActivityWhenTheRequestFails', async () => {
       await boot();
       mode = 'fail';
-      await click('Últimos 30 días');
+      await click('30 días');
       expect(el.querySelector('#changesFindings')!.children.length).toBe(0);
       expect(el.querySelector('#changesActivity')!.children.length).toBe(0);
       expect(empty()!.textContent).toContain('No pudimos cargar los cambios.');
@@ -526,7 +526,7 @@ describe('Changes', () => {
     it('shouldOfferARetryThatLoadsAgainAndAdmitsItWhenItFailsAgain', async () => {
       await boot();
       mode = 'fail';
-      await click('Últimos 30 días');
+      await click('30 días');
       expect(empty()!.textContent).toContain('No pudimos cargar los cambios.');
       const retry = () => empty()!.querySelector('button')!;
       expect(retry().textContent).toBe('Reintentar');
@@ -543,7 +543,7 @@ describe('Changes', () => {
     it('shouldSayConnectionErrorAndNeverTheQuietCopyWhenTheRequestGetsNoAnswer', async () => {
       await boot();
       mode = 'net';
-      await click('Últimos 30 días');
+      await click('30 días');
       expect(empty()!.textContent).toContain('Sin conexión. Comprueba la red y pulsa Reintentar.');
       expect(activity()).not.toContain('Sin actividad registrada');
       expect(el.querySelector('#changesActivity')!.children.length).toBe(0);
@@ -552,7 +552,7 @@ describe('Changes', () => {
     it('shouldSayTheAnswerWasIncompleteInsteadOfKeepingTheOldBody', async () => {
       await boot();
       mode = 'malformed';
-      await click('Últimos 30 días');
+      await click('30 días');
       expect(el.querySelector('#changesFindings')!.children.length).toBe(0);
       expect(empty()!.textContent).toContain('Los cambios llegaron incompletos. Pulsa Reintentar.');
     });
@@ -585,10 +585,10 @@ describe('Changes', () => {
   describe('what changed: an old response never overwrites a window chosen later', () => {
     const bootDeferred = async () => {
       await open({ wc: () => activePayload });
-      button('Últimos 30 días').click(); // older choice, request in flight
+      button('30 días').click(); // older choice, request in flight
       await tick();
       const early = pending().find((r) => r.request.url === '/api/what-changed')!;
-      button('Últimos 7 días').click(); // later choice
+      button('7 días').click(); // later choice
       await tick();
       const late = pending().find((r) => r.request.url === '/api/what-changed')!;
       return { early, late };
@@ -638,9 +638,9 @@ describe('Changes', () => {
       vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] /* rxjs timeout schedules with setInterval */ });
       vi.setSystemTime(NOW);
       const step = async () => { TestBed.tick(); await vi.advanceTimersByTimeAsync(0); TestBed.tick(); };
-      button('Últimos 30 días').click();
+      button('30 días').click();
       await step();
-      button('Últimos 7 días').click();
+      button('7 días').click();
       await step();
       const late = http.expectOne((r) => r.url === '/api/what-changed' && r.params.get('since') === iso(7 * DAY));
       const early = http.expectOne((r) => r.url === '/api/what-changed' && r.params.get('since') === iso(30 * DAY));
@@ -680,7 +680,7 @@ describe('Changes', () => {
     it('shouldShowReadableWindowInChangesHeader', async () => {
       vi.setSystemTime(Date.parse('2026-10-01T10:37:59.169Z') + 7 * DAY); // the 7-day window starts at 10:37:59.169
       await open({ wc: () => ({}) });
-      await click('Últimos 7 días');
+      await click('7 días');
       expect(header()).toContain('1 oct 12:37');
       expect(header()).not.toContain('10:37:59.169Z');
     });

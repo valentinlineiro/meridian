@@ -1,4 +1,4 @@
-import { afterNextRender, Component, ElementRef, inject, Injector, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -7,6 +7,7 @@ import { TabBar } from './tab-bar';
 import { SyncService } from '../core/sync.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, SideNav, TabBar],
   template: `

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, linkedSignal, ResourceParamsStatus, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, linkedSignal, ResourceParamsStatus, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -140,6 +140,7 @@ function bodyView(b: Body, w: Win) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-changes',
   imports: [ErrorBlock, EvaluationCards, GamesChangeCard, NgTemplateOutlet, Section, Segmented, Trajectory],
   template: `
@@ -150,7 +151,7 @@ function bodyView(b: Body, w: Win) {
         <div class="hero-card mb-md">
           <div class="split-center">
             <div class="muted t-sm">{{ v.header.sub }}</div>
-            @if (v.header.canMark) {<button type="button" class="btn btn-p" id="btnMarkSeen" [disabled]="saving()" (click)="markSeen()">{{ markFailed() ? 'Reintentar' : 'Marcar como visto' }}</button>}
+            @if (v.header.canMark) {<button type="button" [class]="'btn ' + (hasActiveChanges() ? 'btn-p' : 'btn-g')" id="btnMarkSeen" [disabled]="saving()" (click)="markSeen()">{{ markFailed() ? 'Reintentar' : 'Marcar como visto' }}</button>}
           </div>
           @if (markFailed()) {<p id="markSeenErr" class="field-error t-sm mt-xs m-0" role="alert">No se pudo guardar. Inténtalo de nuevo.</p>}
           @if (markedNotice(); as m) {
@@ -161,7 +162,7 @@ function bodyView(b: Body, w: Win) {
           }
           @if (v.header.canMark) {<div class="muted t-sm mt-xs">Marcar como visto fija este momento como el punto de partida de la próxima comparación.</div>}
           @if (v.header.markNote) {<div class="muted t-sm mt-xs">Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.</div>}
-          <app-segmented class="block mt-md" label="Periodo" [options]="windows" [value]="v.header.value" (picked)="choose($event)" />
+          <app-segmented class="block mt-md" label="Periodo" caption="Periodo" [options]="windows" [value]="v.header.value" (picked)="choose($event)" />
         </div>
       }</div>
       @if (v?.header?.history) {<app-trajectory /><app-games-change [until]="nowIso" />} @else {
@@ -264,7 +265,15 @@ export class Changes {
     return (isObj(iv) && typeof iv['until'] === 'string' && iv['until']) || s.win.until;
   });
 
-  protected readonly windows = [{ k: '7', l: 'Últimos 7 días' }, { k: '30', l: 'Últimos 30 días' }, { k: '0', l: 'Desde última visita' }, { k: 'all', l: 'Todo el historial' }];
+  protected readonly hasActiveChanges = computed(() => {
+    const b = this.view()?.body;
+    if (!b || b.empty || b.quiet) return false;
+    const f = b.findings;
+    if (!f || f === 'na') return true;
+    return f.events.length > 0 || f.evals.some((e: unknown) => isObj(e) && (e['status'] === 'AFIRMADO' || e['status'] === 'INDICIO'));
+  });
+
+  protected readonly windows = [{ k: '7', l: '7 días' }, { k: '30', l: '30 días' }, { k: '0', l: 'Última visita' }, { k: 'all', l: 'Todo' }];
   /** The retry of a failed answer: the block stays on screen, disabled, while it runs, and says so if it fails again. */
   protected readonly retried = signal(false);
   private readonly lastError = signal('');
