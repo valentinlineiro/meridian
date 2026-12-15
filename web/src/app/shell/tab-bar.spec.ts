@@ -51,9 +51,9 @@ describe('TabBar', () => {
     expect(tabs(el).filter((t) => t.classList.contains('active')).map(label)).toEqual([name]);
   });
 
-  it('shouldHighlightAccionesWhenOnSettingsWithoutSettingAriaCurrent', async () => {
+  it('shouldRedirectSettingsToAccionesAndMarkItCurrent', async () => {
     const el = await render('/settings');
     expect(tabs(el).filter((t) => t.classList.contains('active')).map(label)).toEqual(['Acciones']);
-    expect(tabs(el).filter((t) => t.getAttribute('aria-current') === 'page')).toHaveLength(0);
+    expect(tabs(el).filter((t) => t.getAttribute('aria-current') === 'page').map(label)).toEqual(['Acciones']);
   });
 });

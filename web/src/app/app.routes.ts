@@ -35,6 +35,6 @@ export const routes: Routes = [
   { matcher: games, title: gamesTitle, loadComponent: () => import('./features/games/games').then((m) => m.Games) },
   { path: 'games/:other', redirectTo: 'games' },
   { path: 'profile', title: 'Perfil · Meridian', loadComponent: () => import('./features/chess/chess').then((m) => m.Chess) },
-  { path: 'settings', title: 'Configuración · Meridian', loadComponent: () => import('./features/settings/settings').then((m) => m.Settings) },
+  { path: 'settings', redirectTo: 'actions' },
   { path: '**', title: 'No encontrada · Meridian', loadComponent: () => import('./shell/not-found').then((m) => m.NotFound) },
 ];
