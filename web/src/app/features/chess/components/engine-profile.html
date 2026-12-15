@@ -11,7 +11,10 @@
     @for (k of a.kpis; track k.label) { <m-kpi [label]="k.label" [value]="k.value" [sub]="k.sub" /> }
   }
 </div>
-<p id="profileVerdict" class="prof-verdict">{{ a?.verdict }}</p>
+@if (a) {
+<p id="profileVerdict" class="prof-verdict">{{ a.verdict }}</p>
+}
+@if (a || cut()) {
 <div class="card" id="profileCutCard"><h2>Antes y después de un corte</h2><div class="muted mb-sm">Para un experimento: compara las partidas anteriores a una partida con las posteriores. Pega el id de la última partida de antes (lo ves en la URL del visor).</div>
   <div class="filters"><input id="profileSinceInput" type="text" aria-label="Id de la partida de corte" placeholder="id de la partida de corte" [value]="cut()" #since><button class="btn btn-p" id="profileSinceApply" type="button" (click)="apply(since.value)">Aplicar</button><button class="btn btn-g" id="profileSinceClear" type="button" (click)="since.value = ''; apply('')">Quitar</button></div>
   <div class="muted" id="profileSinceNote">{{ x?.sinceNote }}</div>
@@ -22,6 +25,8 @@
     @if (c.warn) { <p class="pill pill-warn pill-wrap">{{ c.warn }}</p> }
   }</div>
 </div>
+}
+@if (a) {
 <div class="grid2">
   <div class="card" id="profileQualityCard"><h2>Dónde cometes errores graves</h2><div class="muted mb-sm">Por cada 100 jugadas tuyas. Menos es mejor.</div>
     @let q = a?.quality;
@@ -54,6 +59,7 @@
 <div class="card" id="profileReviewCard"><h2>Qué partidas revisar</h2><div class="muted">Partidas con al menos 20 jugadas tuyas, ordenadas por pérdida media por jugada (los errores graves se muestran como información adicional, no como criterio de orden). Pulsa una para abrirla en el visor.</div>
   <h3 class="mt-md mb-xs">Las que más te costaron</h3><div id="profileWorst"><ng-container *ngTemplateOutlet="listTpl; context: { $implicit: a?.worst }" /></div>
   <h3 class="mt-md mb-xs">Las mejor jugadas</h3><div id="profileBest"><ng-container *ngTemplateOutlet="listTpl; context: { $implicit: a?.best }" /></div></div>
+}
 <div class="muted mt-sm" id="profileNote">{{ failed() ? '' : x?.note }}</div>
 
 <ng-template #barTpl let-b><div class="prof-bar"><span>{{ b.label }}</span><div class="bar"><i class="bar-err" [style.width.%]="b.w"></i></div><b>{{ b.rate }}</b><span class="muted">{{ b.detail }}</span></div></ng-template>

@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Course, flag, Section, xpText } from '../../core/courses';
 import { list, safe } from '../../core/guard';
 import { cefrLabel, Detail, looseFromTo, NA } from './languages.view';
@@ -27,6 +27,7 @@ function sectionRows(sections: Section[]) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-course-detail',
   template: `
     <div id="langDetailView">

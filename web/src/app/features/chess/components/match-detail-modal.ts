@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, ElementRef, inject, linkedSignal } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, of, TimeoutError } from 'rxjs';
@@ -23,6 +23,7 @@ const MISSING = 'Esta partida no tiene jugadas guardadas.';
  * SAN + FEN per ply, so this only paints boards. Focus is trapped while open and goes back where it was on close.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-match-detail-modal',
   imports: [ChessBoard, ErrorBlock, Modal],
   host: { '(document:keydown)': 'onKey($event)', '(window:popstate)': 'm.popped()' },

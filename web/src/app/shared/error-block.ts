@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, inject, input, OnDestroy, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, OnDestroy, output, signal, viewChild } from '@angular/core';
 
 /**
  * One block for "this section did not load": what failed in words and one manual retry. Never retries by itself (a retry storm made the
@@ -6,6 +6,7 @@ import { Component, effect, ElementRef, inject, input, OnDestroy, output, signal
  * `again` lets a host that rebuilds the block during the retry say the same thing.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-error-block',
   template: `<div class="err-box" [attr.role]="role()"><span>{{ (again() || tried()) && !loading() ? 'Sigue sin cargar. Inténtalo en un minuto.' : message() }}</span>&ngsp;<button #btn class="btn btn-p" type="button" [disabled]="loading()" (click)="go()">{{ loading() ? 'Cargando…' : 'Reintentar' }}</button></div>`,
 })

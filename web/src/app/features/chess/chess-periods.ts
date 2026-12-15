@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { fmtDate } from '../../core/format';
+import { SyncService } from '../../core/sync.service';
 import { agoLabel, isStale } from '../../core/xp-week';
 import { ErrorBlock } from '../../shared/error-block';
 import { Help } from '../../shared/help';
@@ -18,6 +19,7 @@ const POINTS_SHOWN = 3;
 
 /** Ajedrez by period: the ELO and its trend, strengths and weaknesses, colour, openings and long games — all from one weekly request. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-chess-periods',
   imports: [NgTemplateOutlet, Segmented, Sparkline, PointsBars, RateRows, ErrorBlock, Help],
   template: `
@@ -34,7 +36,7 @@ const POINTS_SHOWN = 3;
         <app-segmented groupId="chessPeriodSeg" label="Periodo" caption="Periodo" idPrefix="chessPeriod-" event="chess-period" [options]="periods" [value]="period()" (picked)="period.set($any($event))" />
         <div class="card mt-md" [class.hc-stale]="!!age()?.stale">
           <div class="baseline-row">
-            <span id="chessPeriodElo" class="hc-big">{{ elo() ?? '—' }}</span><span class="muted t-sm">ELO</span>@if (age(); as a) { <span id="chessAge" class="pill" [class.pill-warn]="a.stale">{{ a.text }}</span> }
+            <span id="chessPeriodElo" class="hc-big">{{ elo() ?? '—' }}</span><span class="muted t-sm">ELO</span>@if (age(); as a) { <span id="chessAge" class="pill" [class.pill-warn]="a.stale">{{ a.text }}</span>@if (a.stale) { <button type="button" class="btn btn-g btn-sm mobile-only" [disabled]="sync.busy()" (click)="sync.start()">{{ sync.lastSyncLabel() }}</button> } }
             @if (trend().delta !== null) { <span id="chessPeriodDelta" class="fw-7">{{ delta() }}</span><span class="muted t-sm">{{ deltaWhy() }}</span> }
           </div>
           @if (summary().rate !== null) {
@@ -108,13 +110,17 @@ const POINTS_SHOWN = 3;
     </section>
     <ng-template #recent>
       @if (last5().length) {
-        <p id="chessLast5" class="mt-sm"><span class="muted">Últimas {{ last5().length }} partidas </span>@for (r of last5(); track $index) {<span [class]="r.cls">{{ r.label }}</span>&ngsp;}</p>
+        <div id="chessLast5" class="mt-sm">
+          <span class="muted block mb-xs">Últimas {{ last5().length }} partidas · más reciente a la derecha</span>
+          <div class="flex-row">@for (r of last5(); track $index) {<span [class]="r.cls">{{ r.label }}</span>&ngsp;}</div>
+        </div>
       }
     </ng-template>
   `,
 })
 export class ChessPeriods {
   private readonly api = inject(ApiClient);
+  protected readonly sync = inject(SyncService);
   protected readonly periods = PERIODS;
   protected readonly min = 8;
   protected readonly fmtDate = fmtDate;
@@ -132,7 +138,7 @@ export class ChessPeriods {
   protected readonly last5 = computed(() => (this.recentRes.value()?.rows ?? []).slice(0, 5).map((m) => {
     const r = (m.result || m.outcome || '').toLowerCase();
     return r.includes('win') || r === 'won' ? { cls: 'pill pill-win', label: 'Victoria' } : r.includes('los') || r.includes('defeat') ? { cls: 'pill pill-loss', label: 'Derrota' } : r.includes('draw') || r.includes('tie') ? { cls: 'pill pill-draw', label: 'Tablas' } : null;
-  }).filter((x): x is { cls: string; label: string } => x !== null));
+  }).filter((x): x is { cls: string; label: string } => x !== null).reverse());
   protected readonly failed = computed(() => !this.weekly.isLoading() && (!this.weekly.hasValue() || this.weekly.value() === null));
   protected readonly all = computed(() => this.weekly.value() ?? { weeks: [], undated: { games: 0, w: 0, d: 0, l: 0, u: 0, disconnections: 0 } });
   protected readonly slice = computed(() => sliceWeeks(this.all().weeks, this.period(), new Date()));

@@ -1,8 +1,9 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { scrollBehavior } from '../core/motion';
 
 /** A collapsible block of a page: a title (and an optional note next to it) and its content. Open by default. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-section',
   template: `<details #d class="cgroup" [class.cgroup-sub]="level() === 3" [attr.id]="sectionId()" [open]="open()" (toggle)="toggled.emit(d.open)"><summary [attr.data-umami-event]="event() || null">@if (level() === 3) {<h3>{{ title() }}</h3>} @else {<h2>{{ title() }}</h2>}@if (meta() || metaId()) { <span [attr.id]="metaId()" class="muted cg-meta">{{ meta() }}</span> }</summary><ng-content /></details>`,
 })

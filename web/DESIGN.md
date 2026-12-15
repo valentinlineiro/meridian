@@ -118,7 +118,7 @@ Don't:
 - Don't put a thick coloured left or right border on a card or note (`.loss-note`, `.hl` are legacy).
 - Don't add streaks, loss framing, confetti or progress bars that exploit completion (PRODUCT.md principle 2).
 - Don't introduce a new status colour outside the Verdict triples.
-- Don't add inline `style="..."` attributes (none remain; only dynamic `[style.x]` bindings) or `!important` utility classes (legacy `u-*` utilities are retired in favour of named classes and token-backed non-`!important` layout/spacing/type helpers).
+- Don't add inline `style="..."` attributes (none remain; only dynamic `[style.x]` bindings) or `!important` rules (zero remain; layout, spacing, and mobile type floor use `:root` tokens and normal-specificity selectors).
 Do:
 - Do take colours, radii and sizes from the `:root` tokens; add a token before adding a literal.
 - Do keep 3:1 contrast on field and ghost-button borders and 44px targets on phones.
@@ -127,5 +127,5 @@ Do:
 - Do lead a surface with status, then evidence, then detail; show the age of data when it is not today's.
 - Do use native elements (`dialog`, `details`, `button`, `a`) before custom widgets.
 - Do let the verdict lead: when it says "Pocos datos" or "Estable" the figure steps back (16px, muted) so a number never outweighs its evidence.
-Components (11): Buttons, Pills and chips, Navigation, Register sheet, Segmented control, Idiomas layout classes, Disclosure, Bottom sheet ("Más"), Chess board (signature), Bars and charts, Ajedrez by period
+Components (12): Buttons, Pills and chips, Navigation, Sync banner, Register sheet, Segmented control, Idiomas layout classes, Disclosure, Bottom sheet ("Más"), Chess board (signature), Bars and charts, Ajedrez by period
 Full: .impeccable/design-full.md (read a section when you need its detail)

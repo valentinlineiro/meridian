@@ -1,9 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 export interface Choice { k: string; l: string }
 
 /** One group of mutually exclusive buttons (period, filter, tab). The chosen one is `aria-pressed`: the single way a selection is shown. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-segmented',
   template: `
     <div class="cindex seg" role="group" [attr.id]="groupId()" [attr.aria-label]="label()" (keydown)="onKey($event)">

@@ -1,4 +1,4 @@
-import { afterNextRender, ApplicationRef, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, Observable, of } from 'rxjs';
@@ -71,6 +71,7 @@ function gamesView(raw: GamesSummaryIn | null, now: number) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-overview',
   imports: [ErrorBlock, GamesRegister, Help, ResultBars, RouterLink, Sparkline, VerdictPill],
   templateUrl: './overview.html',

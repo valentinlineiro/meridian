@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { fmtDate } from '../core/format';
 
 export interface ResultBar { win: boolean; h: number; title: string }
@@ -20,6 +20,7 @@ export function resultBars(series: { date: string; eff: number }[]): ResultBarsD
 
 /** Above the dashed line: better than the LinkedIn average that day; below: worse. Same strip on Games and on Hoy. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-result-bars',
   template: `<div class="gbars" role="img" [attr.aria-label]="data().aria">@for (d of data().bars; track $index) {<span class="gb" [attr.title]="d.title"><span class="gb-up">@if (d.win) {<i class="bar-win" [style.height.%]="d.h"></i>}</span><span class="gb-dn">@if (!d.win) {<i class="bar-loss" [style.height.%]="d.h"></i>}</span></span>}</div>`,
 })

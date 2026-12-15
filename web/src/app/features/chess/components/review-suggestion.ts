@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ErrorBlock } from '../../../shared/error-block';
 import { Profile } from './engine-profile';
 import { MatchesService } from '../services/matches.service';
@@ -8,6 +8,7 @@ import { MatchesService } from '../services/matches.service';
  * Colour rates live in «Comparativa» and the analysed count in the engine profile, so they are not repeated here.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-review-suggestion',
   imports: [ErrorBlock],
   template: `

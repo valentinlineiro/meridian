@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MIN_GAMES, Point } from '../periods';
 
 const pct = (rate: number) => `${Math.round(rate * 100)} %`;
@@ -10,6 +10,7 @@ const signed = (delta: number) => `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${
  * value, so the bars are decoration and the list is its own data table.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-points-bars',
   template: `
     @if (title()) { <h3 class="rate-title">{{ title() }}</h3> }

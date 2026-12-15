@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SyncService } from '../core/sync.service';
 import { currentSection } from './section';
@@ -10,6 +10,7 @@ const GROUPS = [
 ];
 // Attribute selector: the host is the <nav class="side"> itself, so the .shell grid and sticky rules apply as in legacy.
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'nav[app-side-nav]',
   imports: [RouterLink, RouterLinkActive],
   host: { class: 'side', 'aria-label': 'Secciones' },
@@ -30,7 +31,7 @@ const GROUPS = [
       <div class="muted side-note" id="syncScopeHint">Ajedrez e Idiomas se sincronizan · Games es manual</div>
       <small class="muted side-note" aria-live="polite">{{ sync.note() }}</small>
       <a class="side-item" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">Configuración</a>
-      <form method="post" action="/logout"><button class="side-item" type="submit">Salir</button></form>
+      <form class="logout-form" method="post" action="/logout"><button class="side-item muted" type="submit">Salir</button></form>
     </div>
   `,
 })

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
@@ -9,6 +9,7 @@ import { GamesChange, gamesChangeView } from './games-change.model';
 
 /** What changed in each LinkedIn Games game between two instants (their local play dates), or its state now when `since` is null. Fails on its own. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games-change',
   imports: [VerdictPill],
   template: `

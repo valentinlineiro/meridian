@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { fmtDate } from '../../core/format';
 import { speedWords } from '../../core/words';
 import { Bucket } from './games.model';
@@ -45,6 +45,7 @@ export function chartGeometry(b: readonly Bucket[], W = DEFAULT_W) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games-chart',
   host: { style: 'display:block' },
   template: `

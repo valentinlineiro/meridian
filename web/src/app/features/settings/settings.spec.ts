@@ -21,7 +21,7 @@ describe('Settings', () => {
       input: el.querySelector<HTMLInputElement>('#goalInput')!,
       save: el.querySelector<HTMLButtonElement>('#goalSave')!,
       status: () => el.querySelector('#goalStatus')!.textContent!.trim(),
-      type: (v: string) => { const i = el.querySelector<HTMLInputElement>('#goalInput')!; i.value = v; i.dispatchEvent(new Event('input')); },
+      type: (v: string) => { const i = el.querySelector<HTMLInputElement>('#goalInput')!; i.value = v; i.dispatchEvent(new Event('input')); f.detectChanges(); },
     };
   };
 
@@ -66,7 +66,7 @@ describe('Settings', () => {
   });
 
   it('shouldSendNullWhenTheFieldIsEmptied', async () => {
-    const s = setup({ ok: true, dailyGoalXp: null });
+    const s = setup({ ok: true, dailyGoalXp: 80 });
     s.type('');
     s.save.click(); s.f.detectChanges();
     const r = http.expectOne(URL);

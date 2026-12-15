@@ -48,7 +48,7 @@ export function verdictFor(e: Engine): Verdict {
     case 'deterioro': return { state: 'confirmed', dir: 'down', label: 'Bajando', pill: 'pill pill-warn', sentence: 'Vas más lento que antes, y se ha repetido dos semanas seguidas.' };
     case 'mejora_sostenida': return { state: 'confirmed', dir: 'up', label: 'Mejorando', pill: 'pill pill-win', sentence: 'Vas más rápido que antes, y se ha repetido dos semanas seguidas.' };
     case 'estable': return { state: 'no-signal', dir: null, label: 'Estable', pill: 'pill', sentence: `No hay cambios en ${PERIODS[1].phrase}.` };
-    default: return { state: 'few-data', dir: null, label: 'Pocos datos', pill: 'pill pill-draw', sentence: e.reason === 'sin_calibracion' ? 'Todavía no hay calibración para valorar este juego.' : 'Faltan días con media: se necesitan 68 de los últimos 112 días.' };
+    default: return { state: 'few-data', dir: null, label: 'Pocos datos', pill: 'pill pill-draw', sentence: e.reason === 'sin_calibracion' ? 'Sin calibración (mín. 112 días).' : 'Faltan días con media (mín. 68/112).' };
   }
 }
 

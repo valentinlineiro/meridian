@@ -1,10 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
+import { SyncService } from '../../core/sync.service';
 import { Course, CourseDetail, es, Langs, resolveSelectedCourseId, SELECTED_COURSE_KEY, XpDay } from '../../core/courses';
 import { list, safe } from '../../core/guard';
 import { calendarDaysAgo, isStale } from '../../core/xp-week';
@@ -27,6 +28,7 @@ const attempt = <T>(o: Observable<T>): Observable<T | typeof NONE | null> =>
 const ok = <T>(v: T | typeof NONE | null): v is T => v !== null && v !== NONE && !(v as { error?: unknown }).error;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-languages',
   imports: [CourseDetailView, NgTemplateOutlet, Segmented],
   templateUrl: './languages.html',
@@ -37,6 +39,7 @@ export class Languages {
 
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
+  protected readonly sync = inject(SyncService);
 
   // The route is one for /languages and /languages/:id: choosing a course reuses this view, so the catalogue is read once.
   protected readonly data = rxResource<Load, unknown>({ stream: () => this.load() });

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
@@ -17,6 +17,7 @@ const BADGE = { new: 'nuevo', changed: 'cambia', same: 'igual' } as const;
  * saves. Shift+Enter adds a line. Nothing is stored while the text has an error.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games-quick-entry',
   template: `
     <div id="lgQuick">

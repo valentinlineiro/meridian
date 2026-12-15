@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiClient } from '../../core/api-client';
@@ -29,6 +29,7 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
  * Every game here is scored by TIME and less is better; a game scored by points would need its own direction here and in the verdicts.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-games-register',
   imports: [GamesQuickEntry],
   template: `
@@ -133,7 +134,8 @@ export class GamesRegister {
     return f ? `${f} · ${l}` : l;
   });
   private readonly pastDay = signal<Stored | null | undefined>(undefined);
-  protected readonly activeDay = computed(() => this.isToday() ? this.day() : this.pastDay());
+  private readonly todayReloaded = signal<Stored | null | undefined>(undefined);
+  protected readonly activeDay = computed(() => this.isToday() ? (this.todayReloaded() !== undefined ? this.todayReloaded() : this.day()) : this.pastDay());
   protected readonly isEmptyPastDay = computed(() => {
     const d = this.pastDay();
     return this.isPast() && d != null && Object.keys(d).length === 0;
@@ -192,6 +194,7 @@ export class GamesRegister {
     this.date.set(today);
     this.now.set(today);
     this.pastDay.set(undefined);
+    this.todayReloaded.set(undefined);
     this.fillFrom(d);
     this.removed.set(new Set());
     this.avgAsked.set(new Set());
@@ -280,10 +283,12 @@ export class GamesRegister {
     if (this.isToday()) {
       this.loadingDay.set(false);
       this.pastDay.set(undefined);
+    this.todayReloaded.set(undefined);
       this.fillFrom(this.day() ?? {});
       if (hasDraft) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); this.restored.set(true); }
     } else {
       this.pastDay.set(undefined);
+    this.todayReloaded.set(undefined);
       this.fillFrom({});
       if (hasDraft) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); this.restored.set(true); }
       this.loadDay(d);
@@ -291,8 +296,7 @@ export class GamesRegister {
   }
 
   protected reloadDay(): void {
-    if (this.isToday()) this.reread.emit();
-    else this.loadDay(this.date());
+    this.loadDay(this.date());
   }
 
   private loadDay(date: string): void {
@@ -303,7 +307,8 @@ export class GamesRegister {
         this.loadingDay.set(false);
         const g = res?.day?.games ?? res?.games;
         const stored: Stored = g && typeof g === 'object' && !Array.isArray(g) ? g : {};
-        this.pastDay.set(stored);
+        if (this.isToday()) this.todayReloaded.set(stored);
+        else this.pastDay.set(stored);
         // Merge non-destructively: never overwrite anything the user already typed while the fetch was in flight.
         this.values.update((all) => Object.fromEntries(this.keys.map((k) => {
           const c = all[k] ?? { score: '', avg: '' };
@@ -313,7 +318,8 @@ export class GamesRegister {
       error: () => {
         if (this.date() !== date || !this.isOpen()) return;
         this.loadingDay.set(false);
-        this.pastDay.set(null);
+        if (this.isToday()) this.todayReloaded.set(null);
+        else this.pastDay.set(null);
       },
     });
   }

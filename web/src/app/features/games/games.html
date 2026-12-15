@@ -37,10 +37,10 @@
     @if (overview(); as o) { <p class="gc-sentence" id="gamesOverview"><span id="gamesOverviewSentence">{{ o.sentence }}</span></p> }
     <div id="gamesNow" class="gcs">
       @for (r of rows(); track r.k) {
-        <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n === 0" [class.gc-weak]="r.verdict.state === 'few-data' || r.verdict.state === 'no-signal'" [routerLink]="['/games', r.k]">
+        <a class="gc card" data-umami-event="games-open" [class.gc-nobars]="r.n < 3 || r.verdict.state === 'few-data'" [class.gc-weak]="r.verdict.state === 'few-data' || r.verdict.state === 'no-signal'" [routerLink]="['/games', r.k]">
           <span class="gc-name"><b>{{ r.name }}</b><span class="verdict-tr"><app-verdict [verdict]="r.verdict" /></span></span>
           <span class="gc-n"><span class="gc-big">{{ r.big }}</span><span class="gc-cap muted">{{ r.cap }}</span></span>
-          @if (r.n > 0) { <app-result-bars [data]="r.bars" /> }
+          @if (r.n >= 3 && r.verdict.state !== 'few-data') { <app-result-bars [data]="r.bars" /> }
           @if (r.delta) { <span class="gc-delta muted">{{ r.delta }}</span> }
           @if (r.beat) { <span class="gc-beat muted">{{ r.beat }}</span> }
           @if (r.verdict.state !== 'no-signal') { <span class="gc-why muted">{{ r.verdict.sentence }}</span> }

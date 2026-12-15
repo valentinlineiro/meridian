@@ -41,7 +41,7 @@ describe('words', () => {
   });
 
   it('shouldNameTheThresholdWhenThereAreFewDataAndSayWhenItIsTheCalibration', () => {
-    expect(verdictFor({ label: 'datos_insuficientes', pending: null, reason: 'cobertura_insuficiente' }).sentence).toContain('68 de los últimos 112');
+    expect(verdictFor({ label: 'datos_insuficientes', pending: null, reason: 'cobertura_insuficiente' }).sentence).toContain('68/112');
     expect(verdictFor({ label: 'datos_insuficientes', pending: null, reason: 'sin_calibracion' }).sentence).toContain('calibración');
   });
 

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { colorConclusion, ColorConclusion } from '../../core/format';
 import { list, safe } from '../../core/guard';
@@ -174,6 +174,7 @@ export function evaluationCards(evals: readonly unknown[], findingFor: (e: Evalu
  * Qué cambió: findingFor = the finding whose id is e.id; win = the response's interval.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'm-evaluation-cards',
   imports: [NgTemplateOutlet, VerdictPill],
   host: { style: 'display:contents' },
