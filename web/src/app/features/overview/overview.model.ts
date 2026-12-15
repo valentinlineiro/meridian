@@ -1,7 +1,7 @@
 // What Hoy says, as pure functions of what the API answered: global + trend for Ajedrez and all Games, and levels for Idiomas.
 import { pc1 } from '../../core/format';
 import { calendarDaysAgo, DAY, isStale, shortDate, sign } from '../../core/xp-week';
-import { attentionOrder, gameName, verdictFor } from '../../core/words';
+import { attentionOrder, gameName, gameTrendVerdict } from '../../core/words';
 
 export interface ChessRecentIn { games?: number | null; winRate?: number | null }
 export interface ChessSummaryIn { currentElo?: number | null; latestElo?: number | null; games?: number | null; winRate?: number | null }
@@ -67,7 +67,7 @@ export function gamesRows(s: GamesSummaryIn): GameOverviewRow[] {
     const global = typeof allEff === 'number' && Number.isFinite(allEff)
       ? `${sign(Math.round((allEff - 1) * 100))} % vs media`
       : g.n ? `${g.n} ${g.n === 1 ? 'partida' : 'partidas'}` : 'Sin datos';
-    const vd = verdictFor(g.interpretation);
+    const vd = gameTrendVerdict(g);
     const trendLabel = vd.state === 'confirmed' || vd.state === 'possible'
       ? (vd.dir === 'up' ? '▲ Mejorando' : '▼ Bajando')
       : vd.state === 'no-signal' ? '▬ Estable' : '—';

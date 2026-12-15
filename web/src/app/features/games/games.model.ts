@@ -3,7 +3,7 @@
 import { fmtDate, localToday } from '../../core/format';
 import { shortDate } from '../../core/xp-week';
 import { resultBars } from '../../shared/result-bars';
-import { attentionOrder, GAME_NAMES, gameName, gdays, PERIODS, PeriodKey, Verdict, verdictFor } from '../../core/words';
+import { attentionOrder, GAME_NAMES, gameName, gameTrendVerdict, gdays, PERIODS, PeriodKey, Verdict } from '../../core/words';
 
 export type Range = PeriodKey;
 export type Label = 'mejora_sostenida' | 'estable' | 'deterioro' | 'datos_insuficientes';
@@ -89,7 +89,7 @@ export function interpretationLines(x: Game): string[] {
   return out;
 }
 
-const verdictOf = (g: Game): Verdict => verdictFor(g.interpretation);
+const verdictOf = (g: Game, range?: Range): Verdict => gameTrendVerdict(g, range);
 const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 export function formLines(x: Game, range: Range): string[] {
   const a = x.adjusted;
@@ -153,9 +153,8 @@ export function summaryRows(s: Summary, range: Range) {
   return cardOrder(s).flatMap((k) => { try { return [row(k)]; } catch { return []; } }); // a malformed game drops its own row only
   function row(k: string) {
     const x = s.games[k]!;
-    const verdict = verdictOf(x), rate = x.windows[range].beat.rate;
-    // with too little data the card shows the game count only: no percentage beside "Pocos datos"
-    const beat = verdict.state === 'few-data' || rate == null ? '' : `Le ganas a la media en el ${Math.round(rate * 100)} % de las partidas`;
+    const verdict = verdictOf(x, range), rate = x.windows[range].beat.rate;
+    const beat = rate == null ? '' : `Le ganas a la media en el ${Math.round(rate * 100)} % de las partidas`;
     // Scope the bar strip to the active period's count so 0 partidas never sits beside filled bars and 1 partida shows 1 bar.
     const nEff = x.windows[range].eff.nEff;
     const series = nEff > 0 ? x.series.slice(-Math.min(nEff, 14)) : [];

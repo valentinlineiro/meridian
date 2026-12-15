@@ -99,9 +99,8 @@ export class Games {
   protected readonly rows = computed(() => {
     const s = this.summary(), range = this.range(), order = Object.keys(GAME_NAMES);
     return s ? safe(() => summaryRows(s, range).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k)).map((r) => {
-      const n = s.games[r.k]!.windows[range].eff.nEff, few = r.verdict.state === 'few-data';
-      // too few games to judge: the number is how many have an average in the period, never a big percentage or noisy delta beside "Pocos datos"
-      return { ...r, n, big: few ? String(n) : r.big, cap: few ? (n === 1 ? 'partida' : 'partidas') : r.cap, delta: few ? '' : r.delta };
+      const n = s.games[r.k]!.windows[range].eff.nEff;
+      return { ...r, n };
     }), []) : [];
   });
   protected readonly overview = computed(() => safe(() => overview(this.rows()), null));
