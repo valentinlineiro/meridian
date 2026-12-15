@@ -2,7 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiClient } from '../../core/api-client';
+import { ThemeMode, ThemeService } from '../../core/theme.service';
 import { ErrorBlock } from '../../shared/error-block';
+import { Choice, Segmented } from '../../shared/segmented';
+
+const THEME_OPTIONS: readonly Choice[] = [
+  { k: 'auto', l: 'Automático' },
+  { k: 'light', l: 'Claro' },
+  { k: 'dark', l: 'Oscuro' },
+];
 
 const URL = '/api/me/settings';
 const LOAD_ERROR = 'No se pudo cargar la configuración.';
@@ -14,7 +22,7 @@ interface Reply { ok?: boolean; error?: string; dailyGoalXp?: unknown }
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings',
-  imports: [ErrorBlock],
+  imports: [ErrorBlock, Segmented],
   template: `
     <h1 class="page-title">Configuración</h1>
     @if (loadFailed()) {
@@ -32,11 +40,19 @@ interface Reply { ok?: boolean; error?: string; dailyGoalXp?: unknown }
         <span id="goalStatus" [class]="statusError() ? 'field-error m-0' : 'muted'" role="status">{{ status() }}</span>
       </div>
     </section>
+    <section class="card mt-md" id="themeCard">
+      <h2 class="mb-xs">Apariencia</h2>
+      <div class="muted">«Automático» sigue el tema del sistema; también puedes fijar modo claro u oscuro en este dispositivo.</div>
+      <app-segmented groupId="themeSeg" label="Tema" idPrefix="theme-" [options]="themeOptions" [value]="theme.mode()" (picked)="setTheme($event)" />
+    </section>
   `,
 })
 export class Settings {
   private readonly api = inject(ApiClient);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly theme = inject(ThemeService);
+  protected readonly themeOptions = THEME_OPTIONS;
+  protected setTheme(mode: string): void { this.theme.set(mode as ThemeMode); }
   protected readonly loadError = LOAD_ERROR;
   protected readonly goal = signal('');
   private readonly savedGoal = signal('');

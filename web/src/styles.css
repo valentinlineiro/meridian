@@ -83,6 +83,8 @@
   --shell-line:#243b6e;
   --shell-text:#ffffff;
   --shell-muted:#b7c4dc;
+  --seg-active-bg:#0d1b3d;
+  --seg-active-fg:#ffffff;
 
   --line:#d2d8e2;
   --line-strong:#0d1b3d;
@@ -149,6 +151,138 @@
   --shadow-scroll:rgba(13,27,61,.18);
   --shadow-sticky:rgba(13,27,61,.1);
   --shadow-stage:rgba(13,27,61,.16);
+}
+
+/* Talonario Dark: Deep Carrier Navy night sheet */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0a1224;
+  --surface:#111d36;
+  --sunken:#0d172c;
+  --hover:#172748;
+  --selected:#1d315c;
+  --selected-line:#8aa8d6;
+
+  --shell-bg:#070e1c;
+  --shell-surface:#122140;
+  --shell-hover:#1a2d54;
+  --shell-line:#243963;
+  --shell-text:#f1f5fb;
+  --shell-muted:#9eb2d1;
+  --seg-active-bg:#f1f5fb;
+  --seg-active-fg:#0a1224;
+
+  --line:#233457;
+  --line-strong:#6d88b8;
+  --line-ui:#627ca8;
+
+  --text:#f1f5fb;
+  --text-2:#d2dff2;
+  --muted:#9eb2d1;
+  --muted-bright:#b2c3de;
+  --on-accent:#ffffff;
+
+  --accent:#d7262d;
+  --accent-hover:#b61d23;
+  --accent-bg:#31151b;
+  --carbon:#c4b5fd;
+  --link:#8db8ff;
+  --info:#8db8ff;
+
+  --ok:#3fb950;
+  --ok-soft:#6ee7a8;
+  --err:#f87171;
+  --warn:#f0b429;
+  --orange:#f59e0b;
+  --neutral:#8b9bb4;
+
+  --win-bg:#102a1e;
+  --win-line:#236c45;
+  --win-fg:#7ee2a0;
+  --loss-bg:#31151b;
+  --loss-line:#8a2c38;
+  --loss-fg:#fca5a5;
+  --draw-bg:#1a2438;
+  --draw-line:#3b4f73;
+  --draw-fg:#cbd5e1;
+  --warn-bg:#2e220d;
+  --warn-line:#805b16;
+  --warn-fg:#fcd34d;
+
+  --sq-light:#d6dfec;
+  --sq-dark:#4f6d94;
+  --sq-ink:#0a1224;
+
+  --scrim:rgba(4,8,18,.72);
+  --shadow-scroll:rgba(0,0,0,.55);
+  --shadow-sticky:rgba(0,0,0,.35);
+  --shadow-stage:rgba(0,0,0,.6);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0a1224;
+    --surface:#111d36;
+    --sunken:#0d172c;
+    --hover:#172748;
+    --selected:#1d315c;
+    --selected-line:#8aa8d6;
+
+    --shell-bg:#070e1c;
+    --shell-surface:#122140;
+    --shell-hover:#1a2d54;
+    --shell-line:#243963;
+    --shell-text:#f1f5fb;
+    --shell-muted:#9eb2d1;
+    --seg-active-bg:#f1f5fb;
+    --seg-active-fg:#0a1224;
+
+    --line:#233457;
+    --line-strong:#6d88b8;
+    --line-ui:#627ca8;
+
+    --text:#f1f5fb;
+    --text-2:#d2dff2;
+    --muted:#9eb2d1;
+    --muted-bright:#b2c3de;
+    --on-accent:#ffffff;
+
+    --accent:#d7262d;
+    --accent-hover:#b61d23;
+    --accent-bg:#31151b;
+    --carbon:#c4b5fd;
+    --link:#8db8ff;
+    --info:#8db8ff;
+
+    --ok:#3fb950;
+    --ok-soft:#6ee7a8;
+    --err:#f87171;
+    --warn:#f0b429;
+    --orange:#f59e0b;
+    --neutral:#8b9bb4;
+
+    --win-bg:#102a1e;
+    --win-line:#236c45;
+    --win-fg:#7ee2a0;
+    --loss-bg:#31151b;
+    --loss-line:#8a2c38;
+    --loss-fg:#fca5a5;
+    --draw-bg:#1a2438;
+    --draw-line:#3b4f73;
+    --draw-fg:#cbd5e1;
+    --warn-bg:#2e220d;
+    --warn-line:#805b16;
+    --warn-fg:#fcd34d;
+
+    --sq-light:#d6dfec;
+    --sq-dark:#4f6d94;
+    --sq-ink:#0a1224;
+
+    --scrim:rgba(4,8,18,.72);
+    --shadow-scroll:rgba(0,0,0,.55);
+    --shadow-sticky:rgba(0,0,0,.35);
+    --shadow-stage:rgba(0,0,0,.6);
+  }
 }
 
 *{box-sizing:border-box}
@@ -230,7 +364,7 @@ header{
 .btn-g{background:var(--surface);color:var(--text);border:1px solid var(--line-ui)}
 .btn-g:disabled{opacity:.5;cursor:default}
 .btn-g:hover:not(:disabled){background:var(--hover);border-color:var(--line-strong)}
-.btn[aria-pressed=true]{background:var(--shell-bg);border-color:var(--shell-bg);color:var(--shell-text)}
+.btn[aria-pressed=true]{background:var(--seg-active-bg);border-color:var(--seg-active-bg);color:var(--seg-active-fg)}
 
 /* Segmented control: hairline-ruled tab strip */
 .seg{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto;max-width:100%}
@@ -245,7 +379,7 @@ header{
   flex:0 0 auto;
 }
 .seg .btn:hover{color:var(--text);border-color:var(--line-ui);background:var(--hover)}
-.seg .btn[aria-pressed=true]{background:var(--shell-bg);border-color:var(--shell-bg);color:var(--shell-text)}
+.seg .btn[aria-pressed=true]{background:var(--seg-active-bg);border-color:var(--seg-active-bg);color:var(--seg-active-fg)}
 
 /* Layout shell */
 main{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
@@ -589,7 +723,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top))}
 /* Hoy: 7-day XP strip */
 .wk{display:flex;align-items:flex-end;gap:5px;padding-top:4px}
 .wk>div{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
-.wk i{display:block;width:100%;max-width:18px;background:var(--shell-bg);border-radius:var(--r-sm) var(--r-sm) 0 0}
+.wk i{display:block;width:100%;max-width:18px;background:var(--info);border-radius:var(--r-sm) var(--r-sm) 0 0}
 .wk span{font-size:var(--fs-xs);font-weight:700;color:var(--muted)}
 
 /* Game report */
@@ -854,7 +988,7 @@ summary{cursor:pointer}
 .lg-clsum{list-style:none;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .lg-clbody{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.lg-clbody .btn-sm{min-height:44px;padding:6px 12px;font-size:var(--fs-sm)}
 .row.row-sec{padding:6px 0;border-bottom:1px solid var(--line)}.row.row-sec-10{padding:10px 0;border-bottom:1px solid var(--line)}.row.row-p8{padding:8px 0}
-.progress-bar.pb-6{height:6px}.progress-bar>.pf-info{background:var(--shell-bg)}
+.progress-bar.pb-6{height:6px}.progress-bar>.pf-info{background:var(--info)}
 .lg-tl{height:60px;display:flex;align-items:flex-end;gap:2px;padding:8px 0}.lg-tlbar{flex:1;border-radius:var(--r-sm)}
 .hist-row span.lg-hist-name{width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg-hist-r120{min-width:120px;text-align:right}
