@@ -7,7 +7,7 @@ const TAGGED: Record<string, string[]> = {
   "features/chess/chess.html": ['event="chess-profile"'],
   "features/chess/components/matches-table.ts": ["'chess-game-open'"],
   "features/games/games.html": ['data-umami-event="games-weekday"'],
-  "features/games/game-report.html": ['event="report-more"', 'event="report-when"', 'event="report-regular"', 'event="report-trust"'],
+  "features/games/game-report.html": ['event="report-when"', 'event="report-regular"', 'event="report-trust"'],
   "features/languages/languages.html": ['data-umami-event="languages-detail"'],
   "shared/games-register/games-register.ts": ['data-umami-event="games-save"'],
   "shared/section.ts": ['[attr.data-umami-event]="event() || null"'],
