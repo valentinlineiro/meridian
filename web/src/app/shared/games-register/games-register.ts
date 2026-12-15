@@ -224,7 +224,7 @@ export class GamesRegister {
 
   protected requestClose(): void {
     if (this.saving()) return;
-    if (this.dirty().length) { this.pendingDate.set(null); this.discard.set(true); setTimeout(() => this.dlg().nativeElement.querySelector<HTMLElement>('#lgRegKeep')?.focus()); return; }
+    if (!this.dateErr() && this.dirty().length) { this.pendingDate.set(null); this.discard.set(true); setTimeout(() => this.dlg().nativeElement.querySelector<HTMLElement>('#lgRegKeep')?.focus()); return; }
     this.finish();
   }
   protected keepEditing(): void { this.discard.set(false); this.pendingDate.set(null); }
@@ -253,7 +253,7 @@ export class GamesRegister {
     const el = e.target as HTMLInputElement;
     const d = el.value;
     if (d === this.date()) return;
-    if (this.dirty().length) {
+    if (!this.dateErr() && this.dirty().length) {
       el.value = this.date();
       this.pendingDate.set(d);
       this.discard.set(true);

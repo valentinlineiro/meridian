@@ -31,14 +31,16 @@ export class Modal implements OnDestroy {
 
   constructor() {
     document.body.style.overflow = 'hidden';
-    for (const sel of ['header', '.shell', 'app-tab-bar']) {
-      const el = document.querySelector<HTMLElement>(sel);
-      if (el && !el.contains(this.host) && !el.hasAttribute('inert')) {
-        el.setAttribute('inert', '');
-        this.inerted.push(el);
+    afterNextRender(() => {
+      for (const sel of ['header', '.shell', 'app-tab-bar']) {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (el && !el.contains(this.host) && !el.hasAttribute('inert')) {
+          el.setAttribute('inert', '');
+          this.inerted.push(el);
+        }
       }
-    }
-    afterNextRender(() => this.host.querySelector<HTMLElement>(this.initialFocus())?.focus(), { injector: inject(Injector) });
+      this.host.querySelector<HTMLElement>(this.initialFocus())?.focus();
+    }, { injector: inject(Injector) });
   }
 
   ngOnDestroy(): void {
