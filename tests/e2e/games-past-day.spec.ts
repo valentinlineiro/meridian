@@ -36,6 +36,7 @@ test.describe('Games past day registration', () => {
     const openBtn = page.locator('#actionsGamesBtn');
     await expect(openBtn).toBeVisible();
     await expect(openBtn).toHaveText(/^(Registrar Games|Editar Games de hoy)$/);
+    await expect(page.locator('#actionsGamesCount')).toHaveText(/\d+ de \d+ hoy/);
     const todayBtnBefore = await openBtn.textContent();
     const todayCountBefore = await page.locator('#actionsGamesCount').textContent();
 
