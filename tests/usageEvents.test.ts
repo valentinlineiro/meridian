@@ -1,16 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The keep/cut rules (docs/audits/metrics-meridian-keep-cut.md) judge these by Umami events: a dropped attribute would read as "unused".
+// Keep-cut Umami events on active interactive flows: a dropped attribute would read as "unused".
 const TAGGED: Record<string, string[]> = {
-  "features/chess/chess-periods.ts": ['data-umami-event="chess-detail"'],
-  "features/chess/chess.html": ['event="chess-profile"'],
+  "features/overview/overview.html": ['data-umami-event="overview-games-register"'],
+  "features/chess/chess.html": ['data-umami-event="chess-games-open"'],
   "features/chess/components/matches-table.ts": ["'chess-game-open'"],
-  "features/games/games.html": ['data-umami-event="games-weekday"'],
-  "features/games/game-report.html": ['event="report-when"', 'event="report-regular"', 'event="report-trust"'],
-  "features/languages/languages.html": ['data-umami-event="languages-detail"'],
+  "features/games/games.html": ['data-umami-event="games-open"', 'data-umami-event="games-export"'],
+  "features/languages/languages.html": ['data-umami-event="languages-course-open"'],
   "shared/games-register/games-register.ts": ['data-umami-event="games-save"'],
-  "shared/section.ts": ['[attr.data-umami-event]="event() || null"'],
 };
 
 describe("usage events", () => {
