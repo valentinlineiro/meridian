@@ -139,12 +139,11 @@ describe('Changes', () => {
       expect(el.querySelector('.tab-panel, [hidden]')).toBeNull(); // ruling 1
     });
 
-    it('shouldFoldTheActivityBlockByDefault', async () => {
+    it('shouldRenderTheActivityBlockUnfoldedInACard', async () => {
       await open({ wc: () => activePayload });
-      const block = el.querySelector<HTMLDetailsElement>('#changesActivity details')!;
-      expect(block).not.toBeNull();
-      expect(block.open).toBe(false);
-      expect(block.querySelector('summary')!.textContent).toContain('Actividad en la ventana');
+      expect(el.querySelector('#changesActivity details')).toBeNull();
+      expect(el.querySelector('#changesActivity .card')).not.toBeNull();
+      expect(text('#changesActivity h2')).toBe('Actividad');
     });
 
     it('shouldShowTheGamesSectionWhenChessAndLanguagesHaveNoActivity', async () => {
@@ -185,11 +184,10 @@ describe('Changes', () => {
       });
       expect(empty()).toBeNull();
       expect(findings()).toContain('Salto de ELO');
-      expect(findings()).toContain('EVENTO CHESS');
+      expect(findings()).toContain('CHESS');
       expect(findings()).toContain('Incremento notable de rating (+35)');
-      expect(findings()).toContain('Evidencia: Rating inicial 1200 subió a 1235');
-      expect(text('#changesFindings h2')).toBe('🔎 Descubrimientos'); // no evaluations: the events are discoveries
-      expect(activity()).toContain('Actividad en la ventana');
+      expect(findings()).toContain('Rating inicial 1200 subió a 1235');
+      expect(text('#changesActivity h2')).toBe('Actividad');
       expect(row('Partidas jugadas')).toBe('15');
       expect(row('% de victorias en este periodo')).toBe('60,0 %');
       expect(row('XP ganado')).toBe('+450');
@@ -207,7 +205,8 @@ describe('Changes', () => {
       await open({ wc: () => ({ ...quiet('2026-09-24T00:00:00.000Z', '2026-10-01T00:00:00.000Z'),
         chess: { gamesCount: 3, ratingDelta: null, baselineRating: 800, currentRating: null, intervalWinRate: null, historicalDelta: null },
         languages: { xpGained: 0, sessionsCount: 2, totalSessionMinutes: 4, baselineCourseId: null, currentCourseId: null, courseChanged: false } }) });
-      expect(el.querySelectorAll('#changesActivity details')).toHaveLength(1);
+      expect(el.querySelectorAll('#changesActivity .card')).toHaveLength(1);
+      expect(el.querySelector('#changesActivity details')).toBeNull();
       const titles = [...el.querySelectorAll('#changesActivity .muted')].map((d) => d.textContent);
       for (const title of ['Ajedrez', 'Idiomas']) expect(titles).toContain(title);
       expect(titles).not.toContain('Racha');
@@ -306,10 +305,8 @@ describe('Changes', () => {
       expect(markBtn()).not.toBeNull();
       await click('7 días'); // starts after the anchor: 3 unseen days fall outside it
       expect(markBtn()).toBeNull();
-      expect(header()).toContain('Para marcar como visto, elige «Desde última visita»: esta ventana no cubre todo lo que no has visto.');
       await click('30 días'); // starts before the anchor: covers it all
       expect(markBtn()).not.toBeNull();
-      expect(header()).not.toContain('esta ventana no cubre');
     });
 
     it('shouldNotOfferMarkingInAFixedWindowWhenThereIsNoAnchor', async () => {
@@ -496,22 +493,14 @@ describe('Changes', () => {
     });
   });
 
-  describe('what changed: a quiet window still says what could not be judged', () => {
-    it('shouldKeepTheEvaluationsWhenTheWindowHasNoActivity', async () => {
-      await open({ wc: () => quietPayload([evaluation]) });
-      expect(empty()).toBeNull();
-      expect(activity()).toMatch(/^Actividad en la ventana\s*Sin actividad registrada de ajedrez ni idiomas entre/);
-      expect(findings()).toContain('Pocos datos');
-      expect(el.querySelectorAll('#changesActivity .row')).toHaveLength(0); // the block only says it was quiet
-    });
-  });
-
   describe("what changed: a failed load does not leave another window's data under the new header", () => {
     let mode: 'ok' | 'fail' | 'net' | 'malformed';
+    const withEvent = { ...activePayload, findings: [{ id: 'STREAK_MILESTONE', category: 'streak', title: 'Hito de racha', claim: 'Racha de 50 días', evidence: 'Racha 45 → 52' }] };
     const boot = async () => {
       mode = 'ok';
-      await open({ wc: () => mode === 'fail' ? FAIL : mode === 'net' ? NET : mode === 'malformed' ? {} : activePayload });
-      expect(findings()).toContain('Pocos datos');
+      await open({ wc: () => mode === 'fail' ? FAIL : mode === 'net' ? NET : mode === 'malformed' ? {} : withEvent });
+      expect(findings()).toContain('Hito de racha');
+      expect(row('XP ganado')).toBe('+40');
     };
 
     it('shouldClearFindingsAndActivityWhenTheRequestFails', async () => {
@@ -537,7 +526,7 @@ describe('Changes', () => {
       retry().click();
       await settle();
       expect(empty()).toBeNull();
-      expect(findings()).toContain('Pocos datos');
+      expect(findings()).toContain('Hito de racha');
     });
 
     it('shouldSayConnectionErrorAndNeverTheQuietCopyWhenTheRequestGetsNoAnswer', async () => {
@@ -685,28 +674,14 @@ describe('Changes', () => {
       expect(header()).not.toContain('10:37:59.169Z');
     });
 
-    it('shouldHeadTheSectionAsEvaluationsWithItsLegendAndKeepEventsAfterTheCards', async () => {
+    it('shouldRenderOnlyConcreteEventsInFindingsAndNotRepeatEvaluatedFindings', async () => {
       const base = CHANGES.base as Any;
       const event = { id: 'STREAK_MILESTONE', category: 'streak', title: 'Hito de racha', claim: 'Racha de 50 días', evidence: 'Racha 45 → 52' };
       await open({ wc: () => ({ ...activePayload, findings: [...base['findings'], event], evaluations: base['evaluations'] }) });
-      expect(text('#changesFindings h2')).toBe('Evaluaciones');
-      expect(findings()).toContain('Qué se observó, con qué criterio y qué no se puede afirmar todavía.');
       const cards = [...el.querySelectorAll('#changesFindings .card')];
-      expect(cards.at(-1)!.textContent).toContain('Hito de racha');
-      expect(cards.at(-1)!.querySelector('.pill-win')!.textContent).toBe('EVENTO');
-      expect(cards.at(-1)!.querySelector('.pill-scope')!.textContent).toBe('STREAK');
-      // an evaluated finding is not repeated as an event
-      expect(cards.filter((c) => c.textContent!.includes('EVENTO'))).toHaveLength(1);
-      expect(findings()).toContain('Del 1 al 8 de octubre');
-    });
-
-    it('shouldKeepTheDecimalCommaOfAFindingTextAsTheDomainWroteIt', async () => {
-      const base = CHANGES.base as Any; // A8: the domain writes "40,0 pp"; the view never reformats a claim
-      await open({ wc: () => ({ ...activePayload, findings: base['findings'], evaluations: base['evaluations'] }) });
-      const claim = (base['findings'] as Any[]).find((f) => f['id'] === 'CHESS_COLOR_ASYMMETRY')!['claim'] as string;
-      expect(claim).toMatch(/\d,\d/);
-      expect(findings()).toContain(claim);
-      expect(findings()).not.toMatch(/\d\.\d pp/);
+      expect(cards).toHaveLength(1);
+      expect(cards[0]!.textContent).toContain('Hito de racha');
+      expect(cards[0]!.querySelector('.pill-scope')!.textContent).toBe('STREAK');
     });
 
     it('shouldRenderNothingInFindingsWhenThereAreNeitherEvaluationsNorEvents', async () => {
@@ -723,7 +698,7 @@ describe('Changes', () => {
       await open2({ findings: [{ id: 'A', title: 'Roto', category: 7, claim: 'c', evidence: 'e' }, { id: 'B', title: 'Bueno', category: 'chess', claim: 'c2', evidence: 'e2' }] });
       const cards = [...el.querySelectorAll('#changesFindings .card')].map((c) => c.textContent!.replace(/\s+/g, ' '));
       expect(cards.find((c) => c.includes('Roto'))).toContain('No disponible');
-      expect(cards.find((c) => c.includes('Bueno'))).toContain('EVENTO CHESS');
+      expect(cards.find((c) => c.includes('Bueno'))).toContain('CHESS');
       expect(row('XP ganado')).toBe('+40');
     });
 
@@ -732,20 +707,16 @@ describe('Changes', () => {
       expect(findings()).toContain('Bueno');
     });
 
-    it('shouldShowEvaluationsAsUnavailableWhenTheyAreNotAList', async () => {
+    it('shouldKeepEventsAndActivityWhenEvaluationsAreNotAList', async () => {
       await open2({ evaluations: { a: 1 }, findings: [{ id: 'B', title: 'Bueno', category: 'chess', claim: 'c2', evidence: 'e2' }] });
-      const na = [...el.querySelectorAll('#changesFindings .card')].find((c) => c.querySelector('h3')?.textContent === 'Evaluaciones');
-      expect(na!.textContent).toContain('No disponible');
       expect(findings()).toContain('Bueno');
       expect(row('XP ganado')).toBe('+40');
     });
 
-    it('shouldShowFindingsAsUnavailableWhenTheyAreNotAList', async () => {
+    it('shouldKeepActivityWhenFindingsAreNotAList', async () => {
       await open2({ findings: 'oops' });
-      const na = [...el.querySelectorAll('#changesFindings .card')].find((c) => c.querySelector('h3')?.textContent === 'Hallazgos');
-      expect(na!.textContent).toContain('No disponible');
-      expect(findings()).toContain('Pocos datos'); // the evaluations still render
-      expect(empty()).toBeNull(); // not a quiet window: it could not be read
+      expect(row('XP ganado')).toBe('+40');
+      expect(empty()).toBeNull();
     });
 
     it('shouldShowDashesInsteadOfNaNWhenActivityNumbersAreNotNumbers', async () => {

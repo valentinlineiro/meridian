@@ -150,7 +150,7 @@ describe('Languages', () => {
       await tick();
       await answer(langApi());
       expect(q('#langPartial')).toBeNull();
-      expect(text('langXpTimeline')).not.toBe('No disponible');
+      expect(text('langSummary')).not.toBe('No disponible');
       http.verify();
     });
 
@@ -192,31 +192,6 @@ describe('Languages', () => {
   });
 
   describe('a body the view cannot read degrades its own card', () => {
-
-
-
-
-
-
-    it('shouldDegradeTheIntensityCardAlone', async () => {
-      await open('/languages', langApi({ '/api/languages/analytics': { ...analyticsBody(), intensity: null } }));
-      expect(text('langIntensityBody')).toBe('No disponible');
-      expect(text('langWeeklyBody')).toContain('Lun');
-    });
-
-    it('shouldDegradeTheWeekdayCardAlone', async () => {
-      await open('/languages', langApi({ '/api/languages/analytics': { ...analyticsBody(), weekdayProfile: [{ dayName: null }] } }));
-      expect(text('langWeeklyBody')).toBe('No disponible');
-      expect(text('langIntensityBody')).toContain('12,3');
-    });
-
-    it('shouldDegradeTheConcentrationCardAlone', async () => {
-      await open('/languages', langApi({ '/api/languages/analytics': { ...analyticsBody(), historicalConcentration: { courses: 'x' } } }));
-      expect(text('langConcentrationBody')).toBe('No disponible');
-      expect(text('langIntensityBody')).toContain('12,3');
-    });
-
-
     it('shouldDegradeTheCourseDetailAlone', async () => {
       await open('/languages', langApi({ '/api/languages/courses/XB_EN': { course: XB, sections: [{ ...section({}), lastSeenAt: 5 }] } }));
       await clickRow('XB_EN');
@@ -282,28 +257,6 @@ describe('Languages', () => {
 
   // Residual cases of tests/accountStaleNote, pruneLanguagesAnalytics and languagesBehaviour (legacy script).
   describe('legacy residuals', () => {
-    it('shouldKeepTheSessionWeekdayAndEffortCardsInOneClosedDetailBelowTheCourses', async () => {
-      await open();
-      const details = q('details#langDetail') as HTMLDetailsElement;
-      expect(details.open).toBe(false);
-      for (const id of ['langIntensityCard', 'langWeeklyCard', 'langConcentrationCard']) expect(details.querySelector('#' + id), id).not.toBeNull();
-      for (const id of ['langLimitsCard', 'langCoursesList', 'langSummary']) {
-        expect(q('#' + id), id).not.toBeNull();
-        expect(details.querySelector('#' + id), id).toBeNull();
-      }
-      for (const gone of ['langObservedChangesCard', 'langXpTimeline', 'langComparabilityCard', 'langCourseHero', 'langAccountCard', 'langWeekCard']) expect(q('#' + gone), gone).toBeNull();
-    });
-
-    it('shouldKeepTheLimitsNoticeAsAClosedDisclosureBelowTheDataAndAboveTheMethodology', async () => {
-      await open();
-      const limits = q('details#langLimitsCard') as HTMLDetailsElement;
-      expect(limits.open).toBe(false);
-      expect(limits.querySelector('summary')!.textContent).toContain('Lo que estos datos no pueden decir');
-      expect(q('#langCoursesList')!.compareDocumentPosition(limits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(limits.compareDocumentPosition(q('#langMethodology')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-
     describe('a stale sync is said on the summary', () => {
 
       it('shouldShowNoAgePillWhenTheSyncIsFresh', async () => {
@@ -332,17 +285,6 @@ describe('Languages', () => {
     it('shouldStaySilentWhenXpAndStreakWereObservedInTheLastSnapshot', async () => {
       await open();
       expect(text('langSyncMeta')).not.toMatch(/observados el|sin observar/);
-    });
-
-    it('shouldNotShowTheConcentrationIndicesNorXpPerMinute', async () => {
-      const a = analyticsBody() as ReturnType<typeof analyticsBody> & Record<string, unknown>;
-      Object.assign(a.historicalConcentration, { hhi: 0.3552, effectiveCourseCount: 2.82, top3SharePercentage: 90 });
-      Object.assign(a.intensity.global, { xpPerMinute: 28 });
-      Object.assign(a.intensity.dailyDistribution, { xpPerMinuteMedian: 29 });
-      await open('/languages', langApi({ '/api/languages/analytics': a }));
-      expect(text('langConcentrationBody')).not.toMatch(/HHI|Cursos efectivos|Cuota Top 3|0[.,]3552|2[.,]82/);
-      expect(text('langIntensityBody')).not.toMatch(/XP \/ minuto|29[.,]0/);
-      expect(text('langIntensityBody')).not.toMatch(/competencia|aprendes/); // the one caveat lives in the card at the top
     });
 
     it.each([[{ totalUnits: 4 }], [{}]])('shouldShowSectionsWithoutUnitCountsAsZeroNotAsNaN %j', async (units) => {

@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T10:26:00Z",
+  "title": "Design System: Meridian",
+  "seededFrom": "vernacular-ephemera-jet-age-ticket-wallet",
+  "extensions": {
+    "colorMeta": {
+      "stock-white": {
+        "role": "neutral",
+        "displayName": "Stock White",
+        "canonical": "#f2f2f0",
+        "tonalRamp": ["#262624", "#444440", "#656560", "#898983", "#adada8", "#cfcfcb", "#e4e4e1", "#f2f2f0"]
+      },
+      "coupon-white": {
+        "role": "neutral",
+        "displayName": "Coupon White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#242424", "#434343", "#666666", "#8c8c8c", "#b3b3b3", "#d4d4d4", "#efefef", "#ffffff"]
+      },
+      "paper-sunken": {
+        "role": "neutral",
+        "displayName": "Paper Sunken",
+        "canonical": "#eaeae6",
+        "tonalRamp": ["#252522", "#43433e", "#63635c", "#86867e", "#a9a9a1", "#cbcbc4", "#dfdfd9", "#eaeae6"]
+      },
+      "coupon-hover": {
+        "role": "neutral",
+        "displayName": "Coupon Hover",
+        "canonical": "#f5f7fb",
+        "tonalRamp": ["#1e2330", "#384156", "#55627d", "#7786a3", "#9daac4", "#c2cce0", "#e2e8f3", "#f5f7fb"]
+      },
+      "coupon-selected": {
+        "role": "neutral",
+        "displayName": "Coupon Selected",
+        "canonical": "#e8eef8",
+        "tonalRamp": ["#182236", "#2e3f61", "#485f8d", "#6882b5", "#8ea6d1", "#b5c7e6", "#d4dff2", "#e8eef8"]
+      },
+      "carrier-navy": {
+        "role": "primary",
+        "displayName": "Carrier Navy",
+        "canonical": "#0d1b3d",
+        "tonalRamp": ["#0d1b3d", "#182d5e", "#284485", "#3f60ab", "#6482c7", "#91a9dd", "#c3d1ee", "#e9eff9"]
+      },
+      "carrier-navy-lift": {
+        "role": "primary",
+        "displayName": "Carrier Navy Lift",
+        "canonical": "#162954",
+        "tonalRamp": ["#0f1d3d", "#162954", "#27417a", "#3e5ca0", "#627fc2", "#8fa6d9", "#c0ceec", "#e8eef9"]
+      },
+      "carrier-navy-rule": {
+        "role": "primary",
+        "displayName": "Carrier Navy Rule",
+        "canonical": "#243b6e",
+        "tonalRamp": ["#132140", "#243b6e", "#365494", "#5070b5", "#7490cc", "#9eb3e0", "#c9d6f0", "#ecf0fa"]
+      },
+      "carrier-slate": {
+        "role": "primary",
+        "displayName": "Carrier Slate",
+        "canonical": "#b7c4dc",
+        "tonalRamp": ["#1e2533", "#364259", "#516180", "#7182a3", "#93a3c2", "#b7c4dc", "#d6dfee", "#eef2f9"]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#243452",
+        "tonalRamp": ["#141e30", "#243452", "#3a4f75", "#566d96", "#7a8fb5", "#a3b3cf", "#ccd6e6", "#edf1f7"]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#4b5b76",
+        "tonalRamp": ["#1b222e", "#323e52", "#4b5b76", "#687a96", "#8a9ab3", "#aebacc", "#d1d8e3", "#eff2f6"]
+      },
+      "ink-muted-bright": {
+        "role": "neutral",
+        "displayName": "Ink Muted Bright",
+        "canonical": "#3b4b66",
+        "tonalRamp": ["#171e2b", "#29354a", "#3b4b66", "#586a87", "#7c8da8", "#a4b1c7", "#cbd3e0", "#edf0f5"]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d2d8e2",
+        "tonalRamp": ["#20252e", "#3a4250", "#576273", "#788496", "#9ca6b5", "#bec5d1", "#d2d8e2", "#eff2f6"]
+      },
+      "border-ui": {
+        "role": "neutral",
+        "displayName": "Border UI",
+        "canonical": "#5a6d8c",
+        "tonalRamp": ["#1c2430", "#334054", "#4a5c78", "#5a6d8c", "#7e90ad", "#a6b3c9", "#ccd4e2", "#eef1f6"]
+      },
+      "jet-red": {
+        "role": "tertiary",
+        "displayName": "Jet Red",
+        "canonical": "#d7262d",
+        "tonalRamp": ["#4a0b0e", "#781216", "#a81a20", "#d7262d", "#e35459", "#ee8488", "#f7b9bc", "#fdebec"]
+      },
+      "jet-red-deep": {
+        "role": "tertiary",
+        "displayName": "Jet Red Deep",
+        "canonical": "#b61d23",
+        "tonalRamp": ["#42090b", "#6b0f13", "#94161b", "#b61d23", "#d4464b", "#e67c80", "#f4b4b6", "#fce9ea"]
+      },
+      "jet-red-tint": {
+        "role": "tertiary",
+        "displayName": "Jet Red Tint",
+        "canonical": "#fdebec",
+        "tonalRamp": ["#3d1416", "#662427", "#8f393d", "#b5575b", "#d47f83", "#eab0b2", "#f6d2d4", "#fdebec"]
+      },
+      "carbon-purple": {
+        "role": "secondary",
+        "displayName": "Carbon Purple",
+        "canonical": "#4b2e83",
+        "tonalRamp": ["#1f1238", "#351f5e", "#4b2e83", "#6746a6", "#896bc2", "#ae96d9", "#d2c4ec", "#f0ebf9"]
+      },
+      "route-blue": {
+        "role": "secondary",
+        "displayName": "Route Blue",
+        "canonical": "#22407a",
+        "tonalRamp": ["#101f3d", "#1a315e", "#22407a", "#3a5c9e", "#607fc0", "#8fa8d9", "#c0d0ec", "#e8eef9"]
+      },
+      "verdict-win": {
+        "role": "neutral",
+        "displayName": "Verdict Win",
+        "canonical": "#157347",
+        "tonalRamp": ["#0a301e", "#0f4d30", "#157347", "#2b9462", "#52b383", "#85cfa9", "#bce6cf", "#e6f6ee"]
+      },
+      "verdict-win-bg": {
+        "role": "neutral",
+        "displayName": "Verdict Win Ground",
+        "canonical": "#e6f6ee",
+        "tonalRamp": ["#132b1f", "#244d39", "#397056", "#549476", "#77b598", "#a1d1ba", "#c8e8d9", "#e6f6ee"]
+      },
+      "verdict-win-line": {
+        "role": "neutral",
+        "displayName": "Verdict Win Rule",
+        "canonical": "#7bc99f",
+        "tonalRamp": ["#132e20", "#225239", "#367855", "#52a177", "#7bc99f", "#a3dbbd", "#cbead9", "#eaf7f0"]
+      },
+      "verdict-win-fg": {
+        "role": "neutral",
+        "displayName": "Verdict Win Ink",
+        "canonical": "#0f5132",
+        "tonalRamp": ["#082b1a", "#0f5132", "#1c754b", "#339968", "#59b88a", "#8ad1ae", "#bee8d3", "#e8f7ef"]
+      },
+      "verdict-loss": {
+        "role": "neutral",
+        "displayName": "Verdict Loss",
+        "canonical": "#c82333",
+        "tonalRamp": ["#450a10", "#70111a", "#9e1926", "#c82333", "#dc525f", "#ea838d", "#f5b8be", "#fdebec"]
+      },
+      "verdict-loss-line": {
+        "role": "neutral",
+        "displayName": "Verdict Loss Rule",
+        "canonical": "#eda3a9",
+        "tonalRamp": ["#3b1619", "#63272c", "#8c3d44", "#b55b63", "#d48087", "#eda3a9", "#f6c9cd", "#fcedee"]
+      },
+      "verdict-loss-fg": {
+        "role": "neutral",
+        "displayName": "Verdict Loss Ink",
+        "canonical": "#9f1b26",
+        "tonalRamp": ["#3d090d", "#6b1018", "#9f1b26", "#c43945", "#db656f", "#eb949b", "#f6c4c8", "#fdeced"]
+      },
+      "verdict-draw": {
+        "role": "neutral",
+        "displayName": "Verdict Draw",
+        "canonical": "#64748b",
+        "tonalRamp": ["#1d232b", "#343e4c", "#4b596c", "#64748b", "#8694a8", "#aab5c4", "#cfd6e0", "#eef1f6"]
+      },
+      "verdict-draw-bg": {
+        "role": "neutral",
+        "displayName": "Verdict Draw Ground",
+        "canonical": "#eef1f6",
+        "tonalRamp": ["#1f242c", "#38404d", "#545f70", "#758296", "#9aa5b5", "#bec6d2", "#d9dfe8", "#eef1f6"]
+      },
+      "verdict-draw-line": {
+        "role": "neutral",
+        "displayName": "Verdict Draw Rule",
+        "canonical": "#c2ccda",
+        "tonalRamp": ["#1e242e", "#364050", "#515e73", "#707f96", "#95a3b8", "#c2ccda", "#dce2ec", "#f0f3f8"]
+      },
+      "verdict-draw-fg": {
+        "role": "neutral",
+        "displayName": "Verdict Draw Ink",
+        "canonical": "#334155",
+        "tonalRamp": ["#151c26", "#232e3d", "#334155", "#4e6078", "#71839c", "#9aa8bc", "#c6cfd9", "#ecf0f5"]
+      },
+      "verdict-warn": {
+        "role": "neutral",
+        "displayName": "Verdict Warn",
+        "canonical": "#9a5b00",
+        "tonalRamp": ["#3b2200", "#663c00", "#9a5b00", "#bf7a17", "#d99d43", "#e8be7a", "#f4dbb2", "#fef6e4"]
+      },
+      "verdict-warn-bg": {
+        "role": "neutral",
+        "displayName": "Verdict Warn Ground",
+        "canonical": "#fef6e4",
+        "tonalRamp": ["#382a10", "#5e481e", "#876930", "#b08e4a", "#d1b26e", "#e8d19b", "#f5e6c2", "#fef6e4"]
+      },
+      "verdict-warn-line": {
+        "role": "neutral",
+        "displayName": "Verdict Warn Rule",
+        "canonical": "#e2ba60",
+        "tonalRamp": ["#38290d", "#5e4618", "#876727", "#b38c3c", "#e2ba60", "#ecd08d", "#f5e4bc", "#fcf5e4"]
+      },
+      "verdict-warn-fg": {
+        "role": "neutral",
+        "displayName": "Verdict Warn Ink",
+        "canonical": "#7a4700",
+        "tonalRamp": ["#331d00", "#573200", "#7a4700", "#a66712", "#c98c36", "#e0b36c", "#f0d4a5", "#fcf3e3"]
+      },
+      "verdict-orange": {
+        "role": "neutral",
+        "displayName": "Verdict Orange",
+        "canonical": "#b85c00",
+        "tonalRamp": ["#422000", "#703700", "#994c00", "#b85c00", "#d47d2a", "#e6a463", "#f3cba2", "#fcf0e3"]
+      },
+      "board-dark": {
+        "role": "neutral",
+        "displayName": "Board Dark Square",
+        "canonical": "#5d7aa0",
+        "tonalRamp": ["#192433", "#2d4059", "#435c7d", "#5d7aa0", "#7e98ba", "#a4b8d1", "#cbd7e6", "#edf2f8"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display / Numeric",
+        "purpose": "Primary numeric readouts on KPIs, Hoy strips (40px), Games reports (40px), and Idiomas level (56px) with tabular-nums."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Uppercase page titles (.content h1, .page-title) and header brand wordmark (22px, 0.12em tracking)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card subheadings (.card h3), course titles, and mobile game rival names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI copy, table cells, ledger rows, and desktop form controls."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase tracked section headers, KPI labels, table column headers, rail groups, and stamped pills."
+      }
+    },
+    "shadows": [
+      {
+        "name": "scrim",
+        "value": "rgba(13, 27, 61, 0.55)",
+        "purpose": "Backdrop scrim behind modal dialogs (.modal, .lgreg::backdrop) and mobile bottom sheet (.scrim)."
+      },
+      {
+        "name": "sticky-column",
+        "value": "2px 0 4px rgba(13, 27, 61, 0.1)",
+        "purpose": "Edge separation on the sticky first column of horizontally scrollable .gtable tables."
+      },
+      {
+        "name": "scroll-edge",
+        "value": "linear-gradient(to right, rgba(13, 27, 61, 0.18), transparent)",
+        "purpose": "14px local-vs-scroll overflow hint on .tblwrap containers."
+      },
+      {
+        "name": "sticky-stage",
+        "value": "0 8px 8px -8px rgba(13, 27, 61, 0.16)",
+        "purpose": "Bottom separation under the sticky mobile chess board in the game viewer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "0.15s ease-out",
+        "purpose": "Background, border, color, and disclosure chevron transitions on buttons, coupon cards, and expandable rows."
+      },
+      {
+        "name": "games-save-flash",
+        "value": "gtflash 2.5s ease-out",
+        "purpose": "Post-save row highlight fading from Coupon Selected (#e8eef8) to transparent on .gt-row.gt-flash."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Removes all interactive transitions and replaces .gt-flash animation with a static Coupon Selected fill."
+      }
+    ],
+    "breakpoints": [
+      { "name": "xs", "value": "360px" },
+      { "name": "sm", "value": "480px" },
+      { "name": "md-narrow", "value": "600px" },
+      { "name": "table-stack", "value": "700px" },
+      { "name": "mobile", "value": "760px" },
+      { "name": "split", "value": "860px" },
+      { "name": "desktop-wide", "value": "1000px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Jet Red 45-degree chamfered primary action reserved for the main daily CTA (e.g., Registrar Games).",
+      "html": "<button type=\"button\" class=\"ds-btn ds-btn-p\">Registrar Games</button>",
+      "css": ".ds-btn{font-family:var(--font-sans,'Barlow',system-ui,sans-serif);border:1px solid transparent;border-radius:var(--r-md,2px);padding:9px 16px;font-weight:700;cursor:pointer;font-size:var(--fs-sm,12px);letter-spacing:.05em;text-transform:uppercase;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}.ds-btn-p{background:var(--accent,#d7262d);color:var(--on-accent,#ffffff);border-color:var(--accent,#d7262d);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}.ds-btn-p:hover:not(:disabled){background:var(--accent-hover,#b61d23);border-color:var(--accent-hover,#b61d23)}.ds-btn-p:active:not(:disabled){background:#9c171c}.ds-btn-p:focus-visible{outline:2px solid var(--carbon,#4b2e83);outline-offset:2px}.ds-btn-p:disabled{opacity:.5;cursor:default}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Coupon White secondary action with 3:1 contrast Border UI frame.",
+      "html": "<button type=\"button\" class=\"ds-btn ds-btn-g\">Actualizar ahora</button>",
+      "css": ".ds-btn{font-family:var(--font-sans,'Barlow',system-ui,sans-serif);border-radius:var(--r-md,2px);padding:9px 16px;font-weight:700;cursor:pointer;font-size:var(--fs-sm,12px);letter-spacing:.05em;text-transform:uppercase;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}.ds-btn-g{background:var(--surface,#ffffff);color:var(--text,#0d1b3d);border:1px solid var(--line-ui,#5a6d8c)}.ds-btn-g:hover:not(:disabled){background:var(--hover,#f5f7fb);border-color:var(--line-strong,#0d1b3d)}.ds-btn-g:active:not(:disabled){background:var(--selected,#e8eef8)}.ds-btn-g:focus-visible{outline:2px solid var(--carbon,#4b2e83);outline-offset:2px}.ds-btn-g:disabled{opacity:.5;cursor:default}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "button-ghost",
+      "description": "Hairline-ruled tab strip for switching periods or filters, inverting active selection to Carrier Navy.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Periodo\"><button type=\"button\" class=\"ds-seg-btn\" aria-pressed=\"true\">30 DÍAS</button><button type=\"button\" class=\"ds-seg-btn\" aria-pressed=\"false\">90 DÍAS</button><button type=\"button\" class=\"ds-seg-btn\" aria-pressed=\"false\">TODO</button></div>",
+      "css": ".ds-seg{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center}.ds-seg-btn{font-family:var(--font-sans,'Barlow',system-ui,sans-serif);background:var(--surface,#ffffff);border:1px solid var(--line,#d2d8e2);border-radius:var(--r-md,2px);color:var(--muted,#4b5b76);padding:6px 10px;font-size:var(--fs-xs,11px);font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}.ds-seg-btn:hover{color:var(--text,#0d1b3d);border-color:var(--line-ui,#5a6d8c);background:var(--hover,#f5f7fb)}.ds-seg-btn:active{background:var(--selected,#e8eef8)}.ds-seg-btn[aria-pressed=\"true\"]{background:var(--shell-bg,#0d1b3d);border-color:var(--shell-bg,#0d1b3d);color:var(--shell-text,#ffffff)}.ds-seg-btn:focus-visible{outline:2px solid var(--carbon,#4b2e83);outline-offset:2px}"
+    },
+    {
+      "name": "Coupon Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Hoy coupon strip with 2px Carrier Navy top rule, Jet Red /// prefix, Carbon Purple tabular figure, and dashed perforation footer.",
+      "html": "<article class=\"ds-hc\"><div class=\"ds-hc-h\"><h2>Ajedrez</h2><span class=\"ds-pill-scope\">7 DÍAS</span></div><div class=\"ds-hc-n\"><strong class=\"ds-hc-big\">1482</strong><span class=\"ds-hc-sub\">ELO Blitz</span></div><p class=\"ds-hc-line\">3 victorias, 1 derrota en los últimos 4 días.</p><a class=\"ds-hc-go\" href=\"#chess\">Ver partidas →</a></article>",
+      "css": ".ds-hc{font-family:var(--font-sans,'Barlow',system-ui,sans-serif);display:flex;flex-direction:column;gap:10px;padding:18px;background:var(--surface,#ffffff);color:var(--text,#0d1b3d);border:1px solid var(--line,#d2d8e2);border-top:2px solid var(--line-strong,#0d1b3d);border-radius:0 0 2px 2px;transition:background-color .15s ease-out,border-color .15s ease-out}.ds-hc:hover{background:var(--hover,#f5f7fb)}.ds-hc:focus-within{border-color:var(--carbon,#4b2e83)}.ds-hc-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.ds-hc-h h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text,#0d1b3d)}.ds-hc-h h2::before{content:'///';color:var(--accent,#d7262d);margin-right:6px;letter-spacing:.02em;font-weight:700}.ds-pill-scope{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:2px;border:1px solid var(--line,#d2d8e2);color:var(--muted,#4b5b76);background:var(--sunken,#eaeae6)}.ds-hc-n{display:flex;align-items:baseline;gap:8px}.ds-hc-big{font-family:var(--font-display,'Barlow Condensed',sans-serif);font-size:40px;font-weight:700;line-height:.95;color:var(--carbon,#4b2e83);font-variant-numeric:tabular-nums}.ds-hc-sub{font-size:12px;color:var(--muted,#4b5b76)}.ds-hc-line{margin:0;font-size:14px;color:var(--text-2,#243452);font-weight:500}.ds-hc-go{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line,#d2d8e2);font-size:12px;font-weight:700;color:var(--link,#22407a);text-decoration:none}.ds-hc-go:hover{text-decoration:underline}.ds-hc-go:focus-visible{outline:2px solid var(--carbon,#4b2e83);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Coupon White form field with 3:1 Border UI contrast, Carbon Purple focus ring, and Verdict Loss error state.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-queens\">QUEENS (MM:SS)</label><input id=\"ds-queens\" class=\"ds-input\" type=\"text\" value=\"01:24\" placeholder=\"00:00\"></div>",
+      "css": ".ds-field{display:grid;gap:4px;font-family:var(--font-sans,'Barlow',system-ui,sans-serif)}.ds-label{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted,#4b5b76)}.ds-input{background:var(--surface,#ffffff);color:var(--carbon,#4b2e83);border:1px solid var(--line-ui,#5a6d8c);border-radius:var(--r-md,2px);padding:8px 10px;font:inherit;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.ds-input::placeholder{color:var(--muted,#4b5b76);font-weight:400}.ds-input:hover{border-color:var(--line-strong,#0d1b3d)}.ds-input:focus-visible{outline:2px solid var(--carbon,#4b2e83);outline-offset:1px;border-color:var(--carbon,#4b2e83)}.ds-input[aria-invalid=\"true\"]{border-color:var(--err,#c82333)}"
+    },
+    {
+      "name": "Verdict Stamp Pills",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "Squared 2px ticket stamps encoding the four Verdict triples (win, loss, draw, warn) plus selected state.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-pill-win\">Victoria</span><span class=\"ds-pill ds-pill-loss\">Derrota</span><span class=\"ds-pill ds-pill-draw\">Tablas</span><span class=\"ds-pill ds-pill-warn\">Pendiente</span><span class=\"ds-pill ds-pill-selected\">Activo</span></div>",
+      "css": ".ds-pills{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-sans,'Barlow',system-ui,sans-serif)}.ds-pill{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:2px;border:1px solid var(--line,#d2d8e2);background:var(--sunken,#eaeae6);color:var(--text-2,#243452);white-space:nowrap;font-variant-numeric:tabular-nums}.ds-pill-win{background:var(--win-bg,#e6f6ee);border-color:var(--win-line,#7bc99f);color:var(--win-fg,#0f5132)}.ds-pill-loss{background:var(--loss-bg,#fdebec);border-color:var(--loss-line,#eda3a9);color:var(--loss-fg,#9f1b26)}.ds-pill-draw{background:var(--draw-bg,#eef1f6);border-color:var(--draw-line,#c2ccda);color:var(--draw-fg,#334155)}.ds-pill-warn{background:var(--warn-bg,#fef6e4);border-color:var(--warn-line,#e2ba60);color:var(--warn-fg,#7a4700)}.ds-pill-selected{background:var(--selected,#e8eef8);border-color:var(--selected-line,#0d1b3d);color:var(--text,#0d1b3d)}"
+    },
+    {
+      "name": "Carrier Navy Navigation",
+      "kind": "nav",
+      "refersTo": "shell-nav",
+      "description": "Committed Carrier Navy desktop rail with Carrier Slate labels and Jet Red active route indicator.",
+      "html": "<nav class=\"ds-side\" aria-label=\"Secciones\"><div class=\"ds-side-group\">DIARIO</div><a class=\"ds-side-item ds-active\" href=\"#hoy\" aria-current=\"page\">Hoy</a><a class=\"ds-side-item\" href=\"#ajedrez\">Ajedrez</a><a class=\"ds-side-item\" href=\"#idiomas\">Idiomas</a><a class=\"ds-side-item\" href=\"#games\">Games</a></nav>",
+      "css": ".ds-side{font-family:var(--font-sans,'Barlow',system-ui,sans-serif);width:212px;background:var(--shell-bg,#0d1b3d);color:var(--shell-text,#ffffff);border-radius:2px;padding:14px 10px}.ds-side-group{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--shell-muted,#b7c4dc);margin:2px 0 6px;padding:0 10px}.ds-side-item{display:block;width:100%;text-align:left;text-decoration:none;background:none;border:1px solid transparent;border-radius:2px;color:var(--shell-muted,#b7c4dc);padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer}.ds-side-item:hover{background:var(--shell-surface,#162954);color:var(--shell-text,#ffffff)}.ds-side-item.ds-active{background:var(--accent,#d7262d);border-color:var(--accent,#d7262d);color:var(--on-accent,#ffffff);font-weight:700}.ds-side-item:focus-visible{outline:2px solid var(--accent,#d7262d);outline-offset:-2px}"
+    },
+    {
+      "name": "Carrier Header & Stub Head",
+      "kind": "custom",
+      "refersTo": "shell-nav",
+      "description": "Carrier Navy top bar with 3px Jet Red carrier stripe and skewed brand mark above a Stock White stub header.",
+      "html": "<div class=\"ds-frame\"><header class=\"ds-header\"><div class=\"ds-brand\"><span class=\"ds-mark\" aria-hidden=\"true\"></span>MERIDIAN</div><span class=\"ds-date\">15 DIC 2026</span></header><div class=\"ds-stub\"><h1>HOY</h1></div></div>",
+      "css": ".ds-frame{background:var(--bg,#f2f2f0);font-family:var(--font-sans,'Barlow',system-ui,sans-serif)}.ds-header{background:var(--shell-bg,#0d1b3d);color:var(--shell-text,#ffffff);border-bottom:3px solid var(--accent,#d7262d);display:flex;justify-content:space-between;align-items:center;padding:12px 20px;gap:16px}.ds-brand{font-family:var(--font-display,'Barlow Condensed',sans-serif);font-weight:700;font-size:22px;letter-spacing:.12em;text-transform:uppercase;display:flex;gap:10px;align-items:center}.ds-mark{display:inline-block;width:10px;height:10px;background:var(--accent,#d7262d);transform:skewX(-14deg)}.ds-date{font-family:var(--font-display,'Barlow Condensed',sans-serif);font-size:14px;font-weight:700;letter-spacing:.1em;color:var(--shell-muted,#b7c4dc);font-variant-numeric:tabular-nums}.ds-stub{padding:16px 20px;border-bottom:2px solid var(--line-strong,#0d1b3d)}.ds-stub h1{margin:0;font-family:var(--font-display,'Barlow Condensed',sans-serif);font-size:32px;font-weight:700;line-height:1.05;letter-spacing:.01em;text-transform:uppercase;color:var(--text,#0d1b3d)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Talonario",
+    "overview": "Meridian is built as a Jet-Age Ticket Wallet (`vernacular-ephemera-jet-age-ticket-wallet`): a daylight-legible personal logbook that reads like a stack of printed flight coupons bound in a dark navy carrier jacket. Every surface is designed to answer \"where do I stand today?\" in two seconds on a phone outdoors, replacing dark dashboard chrome, nested drawers, and statistical prose with crisp hairline-ruled paper coupons, stamped verdict tags, and tabular numerals.\n\nThe system rejects soft SaaS gradients, ambient drop shadows, rounded pill badges, and decorative gamification. Structure comes from ink contrast, 2px Carrier Navy top rules, dashed perforation footer dividers, `///` Jet Red triple-slash section prefixes, and 45-degree chamfered primary actions.",
+    "keyCharacteristics": [
+      "Matte Stock White (`#f2f2f0`) ground with crisp Coupon White (`#ffffff`) work surfaces and a committed Carrier Navy (`#0d1b3d`) shell.",
+      "Carbon Purple (`#4b2e83`) for recorded tabular figures, active inputs, text selection, and keyboard focus rings.",
+      "Jet Red (`#d7262d`) reserved strictly for the primary daily action, active navigation indicators, `///` section prefixes, and pending/error cues.",
+      "Self-hosted `Barlow` UI sans paired with `Barlow Condensed` uppercase display headers and `tabular-nums` figures.",
+      "Flat-at-rest 2px squared coupon geometry with 45-degree chamfered primary CTAs and dashed perforation dividers."
+    ],
+    "rules": [
+      {
+        "name": "The Verdict Vocabulary Rule",
+        "body": "Win, loss, draw, and warning each own one ground/line/text triple; never invent ad-hoc status colors outside these triples.",
+        "section": "colors"
+      },
+      {
+        "name": "The Carbon Ink Rule",
+        "body": "Recorded figures and keyboard focus rings belong to Carbon Purple (`#4b2e83`), separating measured data from structural Carrier Navy ink and Jet Red actions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Jet Red Discipline Rule",
+        "body": "Reserve Jet Red (`#d7262d`) strictly for the primary action, active navigation indicator, `///` section prefixes, and pending/error cues so it never dilutes into decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number that aligns in columns, compares across rows, or anchors a coupon readout uses `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-At-Rest Rule",
+        "body": "Cards, buttons, pills, and navigation rails carry zero drop shadow at rest; only scroll edges, sticky overlays, and modal scrims use navy-tinted depth cues.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pull every color, font size, and radius from `:root` tokens in `web/src/styles.css` before introducing any literal value.",
+      "Do apply `font-variant-numeric: tabular-nums` to all KPIs, tables, timestamps, ELO ratings, and game durations.",
+      "Do preserve `>=3:1` contrast on input and ghost-button borders (`--line-ui` `#5a6d8c`) and `44px` minimum touch targets at `<=760px`.",
+      "Do keep recorded figures and focus rings in Carbon Purple (`#4b2e83`) and reserve Jet Red (`#d7262d`) for primary actions, active nav, `///` prefixes, and pending/error cues.",
+      "Do honor `prefers-reduced-motion: reduce` by removing transitions and replacing animated flashes with static selection fills.",
+      "Do use native HTML elements (`<dialog>`, `<details>`, `<button>`, `<a>`) with visible focus-visible outlines before custom widgets."
+    ],
+    "donts": [
+      "Don't add ambient drop shadows, glows, or decorative gradients to cards, buttons, or navigation surfaces at rest.",
+      "Don't use rounded pill radii (`999px`) or soft `12px` corners—every surface and stamp uses `2px` squared coupon geometry (or 6px 45-degree chamfers on `.btn-p`).",
+      "Don't introduce status colors outside the four Verdict triples (win, loss, draw, warning) or revert to the retired dark-canvas theme.",
+      "Don't add streak counters, loss-framing copy, confetti, or completion-exploiting progress bars.",
+      "Don't use inline `style=\"...\"` attributes or `!important` overrides where `:root` tokens and standard selectors apply."
+    ]
+  }
+}

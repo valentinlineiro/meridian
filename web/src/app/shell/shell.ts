@@ -12,7 +12,12 @@ import { SyncService } from '../core/sync.service';
   imports: [RouterOutlet, RouterLink, SideNav, TabBar],
   template: `
     <a class="skip" href="#main" (click)="skip($event)">Saltar al contenido</a>
-    <header><div class="h-left"><p class="brand"><a routerLink="/overview">Meridian</a></p></div></header>
+    <header>
+      <div class="h-left">
+        <p class="brand"><a routerLink="/overview"><span class="brand-mark" aria-hidden="true"></span>Meridian</a></p>
+      </div>
+      <span class="h-date" id="shellDate">{{ headerDate }}</span>
+    </header>
     @if (sync.busy() || sync.completed() || sync.note()) {
       <div class="sync-banner" id="shellSyncBanner" role="status" aria-live="polite">
         <span>{{ sync.note() || sync.lastSyncLabel() }}</span>
@@ -28,6 +33,7 @@ import { SyncService } from '../core/sync.service';
 })
 export class Shell {
   protected readonly sync = inject(SyncService);
+  protected readonly headerDate = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').toUpperCase();
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   private readonly injector = inject(Injector);
 

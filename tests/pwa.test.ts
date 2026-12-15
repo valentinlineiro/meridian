@@ -24,10 +24,12 @@ describe("PWA manifest", () => {
     expect(html).toContain("viewport-fit=cover");
   });
 
-  it("shouldPaintTheBrowserChromeWithTheBackgroundToken", () => {
-    const bg = read("src/styles.css").toString("utf8").match(/--bg:(#[0-9a-f]{6})/i)![1];
-    expect(read("src/index.html").toString("utf8")).toContain(`name="theme-color" content="${bg}"`);
-    expect(manifest).toMatchObject({ theme_color: bg, background_color: bg });
+  it("shouldPaintTheBrowserChromeWithTheShellAndBackgroundTokens", () => {
+    const css = read("src/styles.css").toString("utf8");
+    const bg = css.match(/--bg:(#[0-9a-f]{6})/i)![1];
+    const shell = css.match(/--shell-bg:(#[0-9a-f]{6})/i)![1];
+    expect(read("src/index.html").toString("utf8")).toContain(`name="theme-color" content="${shell}"`);
+    expect(manifest).toMatchObject({ theme_color: shell, background_color: bg });
   });
 });
 

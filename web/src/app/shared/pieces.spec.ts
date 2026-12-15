@@ -1,27 +1,19 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Help } from './help';
-import { Section } from './section';
 import { Segmented } from './segmented';
-import { Stats } from './stats';
 import { VerdictPill } from './verdict';
 import { verdictFor } from '../core/words';
 
 @Component({
-  imports: [Segmented, Section, Help, Stats, VerdictPill],
+  imports: [Segmented, VerdictPill],
   template: `
     <app-segmented groupId="seg" label="Periodo" caption="Periodo" idPrefix="p-" [options]="opts" [value]="v()" (picked)="v.set($event)" />
-    <app-section title="Comparativa" sectionId="cg-x"><p id="inside">dentro</p></app-section>
-    <app-section title="Cerrada" [open]="false" sectionId="cg-y"><p>x</p></app-section>
-    <app-help helpId="hp"><span id="formula">×2,04</span></app-help>
-    <app-stats [items]="items" />
     <app-verdict [verdict]="verdict" />
   `,
 })
 class Host {
   opts = [{ k: 'a', l: 'Uno' }, { k: 'b', l: 'Dos' }];
   v = signal('a');
-  items = [{ l: 'Tiempo normal', v: '0:52', s: 'suele estar entre 0:47 y 1:00' }, { l: 'Mejor marca', v: '0:33' }];
   verdict = verdictFor({ label: 'deterioro', pending: null });
 }
 
@@ -44,24 +36,6 @@ describe('shared pieces', () => {
     expect(host.v()).toBe('b');
     expect(el.querySelector('#seg')!.getAttribute('aria-label')).toBe('Periodo');
     expect(el.querySelector('#seg .muted')!.textContent).toBe('Periodo');
-  });
-
-  it('shouldFoldASectionAndKeepItsContentInTheDocument', () => {
-    expect(el.querySelector<HTMLDetailsElement>('#cg-x')!.open).toBe(true);
-    expect(el.querySelector<HTMLDetailsElement>('#cg-y')!.open).toBe(false);
-    expect(el.querySelector('#cg-x summary')!.textContent).toBe('Comparativa');
-    expect(el.querySelector('#cg-x #inside')!.textContent).toBe('dentro');
-  });
-
-  it('shouldHideTheFormulaBehindComoSeCalculaWithoutRemovingIt', () => {
-    expect(el.querySelector('#hp summary')!.textContent).toBe('Cómo se calcula');
-    expect(el.querySelector<HTMLDetailsElement>('#hp')!.open).toBe(false);
-    expect(el.querySelector('#hp #formula')!.textContent).toBe('×2,04');
-  });
-
-  it('shouldListEachFactWithItsNoteOnlyWhenItHasOne', () => {
-    const rows = [...el.querySelectorAll('.stats > div')].map((d) => [...d.children].map((c) => c.textContent));
-    expect(rows).toEqual([['Tiempo normal', '0:52', 'suele estar entre 0:47 y 1:00'], ['Mejor marca', '0:33']]);
   });
 
   it('shouldGiveEveryVerdictStateAGlyphAndNeverRelyOnColourAlone', async () => {

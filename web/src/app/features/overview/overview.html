@@ -2,16 +2,17 @@
 @let l = lang();
 @let g = games();
 <section id="overviewTab">
-  <h1 class="page-title">Hoy</h1>
-  <div class="hero-card hc-hero" id="overviewHero">
+  <div class="stub-head" id="overviewHero">
     <div class="split-center">
-      <p class="muted t-sm m-0" id="overviewDate">{{ today() }}</p>
+      <div>
+        <h1 class="page-title m-0">Hoy</h1>
+        <p class="muted t-sm m-0" id="overviewDate">{{ today() }}</p>
+      </div>
       <div class="hc-act">
         <button id="overviewGamesRegister" data-umami-event="overview-games-register" type="button" [disabled]="opening()"
           [class]="'btn ' + (g && !g.registered ? 'btn-p' : 'btn-g')" (click)="openRegister()">{{ opening() ? 'Abriendo…' : g?.registered ? 'Editar Games de hoy' : 'Registrar Games' }}</button>
         @if (stale()) {
-          <button id="overviewSyncBtn" type="button" class="btn btn-g mobile-only" [disabled]="sync.busy()" aria-describedby="overviewSyncHint" title="Sincroniza Ajedrez e Idiomas. Games es registro manual." (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
-          <span id="overviewSyncHint" class="sr-only">Sincroniza Ajedrez e Idiomas; Games es registro manual.</span>
+          <button id="overviewSyncBtn" type="button" class="btn btn-g mobile-only" [disabled]="sync.busy()" title="Sincroniza Ajedrez e Idiomas. Games es registro manual." (click)="sync.start()">{{ sync.lastSyncLabel() }}</button>
         }
       </div>
     </div>
@@ -27,20 +28,16 @@
     @if (!c) {
       <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Ajedrez</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i><i class="sk" aria-hidden="true"></i></div>
     } @else {
-      <article class="hc card" id="overviewChessRow"
-        [class.hc-weak]="c.verdict?.state === 'few-data' || c.verdict?.state === 'no-signal'"
-        [class.hc-stale]="!!c.freshChip?.stale">
+      <article class="hc card" id="overviewChessRow" [class.hc-stale]="!!c.freshChip?.stale">
         <div class="hc-h">
           <h2><a class="hc-link" routerLink="/chess">Ajedrez</a></h2>
-          @if (c.verdict; as vd) {<app-verdict [verdict]="vd" />}
           @if (c.freshChip; as f) {<span id="overviewChessFresh" class="pill" [class.pill-warn]="f.stale">{{ f.text }}</span>}
         </div>
-        <div class="hc-n"><span class="hc-big" id="overviewChessBig">{{ c.elo ?? '—' }}</span><span class="muted">ELO</span><span class="hc-delta muted" id="overviewChessElo">{{ c.eloChange }}</span></div>
+        <div class="hc-n"><span class="hc-big" id="overviewChessBig">{{ c.elo ?? '—' }}</span><span class="muted">ELO</span>@if (c.eloChange) {<span class="hc-delta muted" id="overviewChessElo">{{ c.eloChange }}</span>}</div>
         @if (c.trend.length > 1) {<m-sparkline [points]="c.trend" />}
-        @if (c.verdict; as vd) {<p class="hc-line" id="overviewChessSentence">{{ vd.sentence }}</p>}
-        <p [class]="c.verdict ? 'muted hc-sub' : 'hc-line'" id="overviewChessForm">{{ c.form }}</p>
+        <p class="hc-line" id="overviewChessForm">{{ c.form }}</p>
         @if (c.lastGame; as lg) {<p class="muted hc-sub" id="overviewChessLast">{{ lg }}</p>}
-        <span class="hc-go muted" aria-hidden="true">Ver Ajedrez ›</span>
+        <span class="hc-go" aria-hidden="true">Ver Ajedrez ›</span>
       </article>
     }
 
@@ -50,42 +47,33 @@
       <article class="hc card" id="overviewLangRow" [class.hc-stale]="!!l.freshChip?.stale || l.big === '—'">
         <div class="hc-h">
           <h2><a class="hc-link" routerLink="/languages">Idiomas</a></h2>
-          <span class="grow-tag">toda la cuenta</span>
           @if (l.freshChip; as f) {<span id="overviewLangFresh" class="pill" [class.pill-warn]="f.stale">{{ f.text }}</span>}
         </div>
         @if (l.big !== '—') {
-          <div class="hc-n"><span class="hc-big" id="overviewLangBig">{{ l.big }}</span><span class="muted">XP en 7 días</span>@if (l.delta) {<span class="hc-delta muted" id="overviewLangDelta">{{ l.delta }}</span>}</div>
+          <div class="hc-n"><span class="hc-big" id="overviewLangBig">{{ l.big }}</span><span class="muted">XP · 7 días</span>@if (l.delta) {<span class="hc-delta muted" id="overviewLangDelta">{{ l.delta }}</span>}</div>
         }
         @if (l.bars.length) {<div class="wk" role="img" [attr.aria-label]="l.aria">@for (b of l.bars; track $index) {<div><i [style.height.px]="b.h"></i><span>{{ b.letter }}</span></div>}</div>}
         <p class="hc-line" id="overviewLangXp">{{ l.line }}</p>
-        <span class="hc-go muted" aria-hidden="true">Ver Idiomas ›</span>
+        <span class="hc-go" aria-hidden="true">Ver Idiomas ›</span>
       </article>
     }
 
     @if (!g) {
       <div class="hc card hc-sk" role="status" aria-busy="true"><span class="sr-only">Cargando Games</span><i class="sk sk-t" aria-hidden="true"></i><i class="sk sk-n" aria-hidden="true"></i><i class="sk sk-c" aria-hidden="true"></i><i class="sk" aria-hidden="true"></i></div>
     } @else {
-      <article class="hc card" id="overviewGamesRow" [class.hc-weak]="g.verdict?.state === 'few-data' || g.verdict?.state === 'no-signal'">
+      <article class="hc card" id="overviewGamesRow">
         <div class="hc-h">
           <h2><a class="hc-link" [routerLink]="g.link">Games</a></h2>
-          @if (g.verdict; as vd) {<app-verdict [verdict]="vd" />}
-          <span class="grow-tag">registro manual</span>
         </div>
         @if (g.focus; as f) {
           <div class="hc-n"><span class="hc-big" id="overviewGamesBig">{{ f.big }}</span><span class="muted" id="overviewGamesCap">{{ f.cap }}</span></div>
           <app-result-bars [data]="f.bars" />
         }
         <p class="hc-line" id="overviewGamesLine">{{ g.line }}</p>
-        <p class="muted hc-sub" id="overviewGamesNote">{{ g.note }}</p>
-        <span class="hc-go muted" aria-hidden="true">{{ g.linkLabel }} ›</span>
+        <span class="hc-go" aria-hidden="true">{{ g.linkLabel }} ›</span>
       </article>
     }
   </div>
-
-  <app-help class="block mt-md" label="Qué significan estas etiquetas">
-    <p><b>Mejorando / Bajando:</b> cambio claro frente a tu periodo anterior. <b>Estable:</b> sin cambio medible con estos datos.</p>
-    <p><b>Pocos datos:</b> faltan partidas o días con media para valorar.</p>
-  </app-help>
 
   <app-games-register [day]="day()" (saved)="saved($event)" />
 </section>

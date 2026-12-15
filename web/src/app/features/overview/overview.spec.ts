@@ -80,7 +80,6 @@ describe('Overview', () => {
     const el = await open(fullApi());
     expect(el.querySelector('#overviewTab h1')!.textContent!.trim()).toBe('Hoy'); // the cards say it; the header does not repeat them
 
-    expect(el.querySelector('#overviewChessRow .pill')!.textContent).toBe('▲ Mejorando');
     expect(text(el, 'overviewChessForm')).toMatch(/^Últimas 50 partidas \(desde el .+\): 60,0 % de victorias · \+6,0 puntos de % \(entre \+1,0 y \+11,0\) frente a las anteriores$/);
     expect(text(el, 'overviewChessBig')).toBe('900');
     expect(text(el, 'overviewChessElo')).toMatch(/^\+50 desde el /);
@@ -92,9 +91,7 @@ describe('Overview', () => {
     expect(el.querySelector('#overviewLangStreak')).toBeNull(); // the Duolingo streak lives in Idiomas
     expect(el.querySelectorAll('#overviewLangRow .wk > div')).toHaveLength(7);
 
-    expect(el.querySelector('#overviewGamesRow .pill')!.textContent).toBe('▼ Bajando');
     expect(text(el, 'overviewGamesLine')).toBe('Tango: Bajando · además 1 sin cambios');
-    expect(text(el, 'overviewGamesNote')).toBe(''); // a log is not a score: no streak line while logging
   });
 
   it('shouldGiveTheSpeedAndTheLastResultsOfTheGameBehindTheVerdict', async () => {
@@ -183,9 +180,8 @@ describe('Overview', () => {
         '/api/stats/recent': { limit: 50, games: 50, decided: 50, winRate: 0.5, delta: null, before: null },
       });
       expect(text(el, 'overviewChessBig')).toBe('880');
-      expect(text(el, 'overviewChessElo')).toBe('');
+      expect(el.querySelector('#overviewChessElo')).toBeNull();
       expect(el.querySelector('#overviewChessRow m-sparkline')).toBeNull(); // one reading is not a trend
-      expect(el.querySelector('#overviewChessRow .pill')!.textContent).toBe('○ Pocos datos');
     });
   });
 

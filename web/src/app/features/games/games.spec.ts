@@ -3,7 +3,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Games } from './games';
-import { chartGeometry } from './games-chart';
 
 // Port of tests/frontendGames.test.ts (the vm sandbox becomes component tests). Each legacy `it` keeps its name.
 const blk = (o: Record<string, any> = {}) => ({
@@ -72,19 +71,6 @@ describe('Games', () => {
       const links = [...el.querySelectorAll('#gamesNow a.gc')];
       expect(links.map((a) => a.getAttribute('href')).sort()).toEqual(['/games/queens', '/games/zip']);
       expect(links.every((a) => a.textContent!.includes('Queens') || a.textContent!.includes('Zip'))).toBe(true); // the whole row is the link, its name is its text
-    });
-  });
-
-  describe('the card says what its pill compares', () => {
-    it('shouldShowTheVerdictSentenceUnderEachGameRow', async () => {
-      await open({ queens: game({ interpretation: interp({ label: 'deterioro' }) }) });
-      expect(el.querySelector('#gamesNow .gc .gc-why')!.textContent!.trim().length).toBeGreaterThan(0);
-    });
-
-    it('shouldNotRepeatTheStableBadgeWithASentence', async () => {
-      await open({ queens: game() });
-      expect(el.querySelector('#gamesNow .gc')!.textContent).toContain('Estable');
-      expect(el.querySelector('#gamesNow .gc .gc-why')).toBeNull();
     });
   });
 
@@ -209,10 +195,9 @@ describe('Games', () => {
       expect(text('gamesHeroMeta')).toBe('registro manual');
     });
 
-    it('shouldExposeTodayAndHowYouAreDoingAsHeadingsWhenTheHubLoads', async () => {
+    it('shouldExposeTodayAsAHeadingWhenTheHubLoads', async () => {
       await open({ zip: game() });
       expect(el.querySelector('h2#gamesHeroToday')).not.toBeNull();
-      expect(el.querySelector('#gamesNow')!.parentElement!.contains(el.querySelector('#gamesOverview'))).toBe(true); // the sentence heads the games, not a card of its own
     });
 
     it('shouldCountTodaysRecordedGamesInTheHeroTitle', async () => {
@@ -238,8 +223,7 @@ describe('Games', () => {
     it('shouldPutTodayBeforeTheTrendOfTheGames', async () => {
       await open({ zip: game() });
       const before = (a: string, b: string) => el.querySelector(a)!.compareDocumentPosition(el.querySelector(b)!) & Node.DOCUMENT_POSITION_FOLLOWING;
-      expect(before('#gamesHeroToday', '#gamesOverview')).toBeTruthy();
-      expect(before('#gamesOverview', '#gamesNow')).toBeTruthy();
+      expect(before('#gamesHeroToday', '#gamesNow')).toBeTruthy();
     });
 
     it('shouldNotCountWhenTodayCouldNotBeReadSoItNeverClaimsZero', async () => {
@@ -388,79 +372,15 @@ describe('Games', () => {
     });
   });
 
-  describe('chart geometry', () => {
-    it('shouldNotStackTheLowestWordOnTopOfMediaWhenNoDayWasBelowTheAverage', () => {
-      const above = chartGeometry([{ start: 'a', n: 1, eff: 1.5, beat: 1 }, { start: 'b', n: 1, eff: 3, beat: 0 }])!;
-      expect(above.showLo).toBe(false); // the lowest point IS the average line: one label, "media"
-      expect(above.showHi).toBe(true);
-      const below = chartGeometry([{ start: 'a', n: 1, eff: 0.5, beat: 1 }, { start: 'b', n: 1, eff: 3, beat: 0 }])!;
-      expect([below.showLo, below.showHi]).toEqual([true, true]);
-      const under = chartGeometry([{ start: 'a', n: 1, eff: 0.5, beat: 1 }, { start: 'b', n: 1, eff: 0.8, beat: 0 }])!;
-      expect([under.showLo, under.showHi]).toEqual([true, false]); // the highest point is the average line
-    });
-
-    it('shouldUseTheWholeWidthItIsGiven', () => {
-      const b = [{ start: 'a', n: 1, eff: 1.5, beat: 1 }, { start: 'b', n: 1, eff: 3, beat: 0 }];
-      const g = chartGeometry(b, 900)!;
-      expect(g.viewBox).toBe('0 0 900 196');
-      expect(g.xr).toBe(892);
-      expect(g.eff.dots.map((d) => d.cx)).toEqual(['40.0', '892.0']);
-    });
-  });
-  describe('loss map', () => {
-    it('shouldNameTheWorstWeekdayOnlyWhenItHasEnoughGames', async () => {
-      await open({ queens: game() });
-      expect(text('gamesLossNote')).toBe('Donde más pierdes: Queens los lunes (70 %, 10 partidas).');
-      const cells = [...el.querySelectorAll('#gamesLoss tbody td')].map((c) => c.textContent!.trim());
-      expect(cells[0]).toBe('70 %10 partidas'); // rate + sample size
-      expect(cells[6]).toBe('—'); // Sunday has 3 games
-      expect(cells.length).toBe(7);
-      expect(text('gamesLossNear')).toBe('Por poco (menos de un 15 % más lento que la media): Queens 25 %.');
-    });
-
-    it('shouldStillNameTheWorstWeekdayWhenEveryRateIsLow', async () => {
-      const calm = game({ losses: { cells: [0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, n: 10, losses: dow === 3 ? 2 : 1, rate: dow === 3 ? 0.2 : 0.1, lo: 0.02, hi: 0.4 })), losses: 8, near: 0 } });
-      await open({ zip: calm });
-      expect(text('gamesLossNote')).toBe('Donde más pierdes: Zip los jueves (20 %, 10 partidas).');
-    });
-
-    it('shouldSayThereIsNotEnoughWhenNoWeekdayHasEightGames', async () => {
-      const few = game({ losses: { cells: [0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, n: 7, losses: 3, rate: 3 / 7, lo: 0.1, hi: 0.8 })), losses: 21, near: 0 } });
-      await open({ zip: few });
-      expect(text('gamesLossNote')).toContain('Aún no hay ningún día');
-    });
-  });
-  describe('how you are doing (the overview card)', () => {
-    const down = game({ interpretation: interp({ label: 'deterioro', reason: 'sostenido', candidate: 'deterioro', previousCandidate: 'deterioro' }) });
-    const up = game({ interpretation: interp({ label: 'mejora_sostenida', candidate: 'mejora_sostenida', previousCandidate: 'mejora_sostenida' }) });
-    const few = game({ interpretation: interp({ label: 'datos_insuficientes', reason: 'cobertura_insuficiente' }) });
-
-    it('shouldNameEachGameByItsStateInOneSentenceWithoutACount', async () => {
-      await open({ tango: down, queens: up, zip: game(), mini_sudoku: few });
-      expect(text('gamesOverviewSentence')).toBe('Tango baja. Queens mejora. Zip, sin cambios. Mini Sudoku, pocos datos.');
-    });
-
-    it('shouldJoinSeveralNamesAndUseThePlural', async () => {
-      await open({ queens: up, zip: up, tango: up });
-      expect(text('gamesOverviewSentence')).toBe('Queens, Tango y Zip mejoran.');
-    });
-
-    it('shouldShowNothingWhenThereAreNoGames', async () => {
-      await open({});
-      expect(el.querySelector('#gamesOverview')).toBeNull();
-    });
-  });
-
   describe('first look', () => {
     const withSeries = (effs: number[]) => effs.map((eff, i) => ({ date: `2026-10-${String(10 + i).padStart(2, '0')}`, eff, roll: 1.2 }));
     const rowOf = (name: string) => [...el.querySelectorAll('#gamesNow .gc')].find((r) => r.textContent!.includes(name))!;
 
-    it('shouldShowTheVerdictAndTheBigNumberOfEachGameAsOneCompactRow', async () => {
+    it('shouldShowTheBigNumberOfEachGameAsOneCompactRow', async () => {
       await open({ zip: game(), tango: game() });
       const zip = rowOf('Zip');
       expect(zip.querySelector('.gc-big')!.textContent!.trim()).toBe('+13 %');
       expect(zip.querySelector('.gc-cap')!.textContent!.trim()).toBe('más rápido que la media');
-      expect(zip.textContent).toContain('Estable');
     });
 
     it('shouldShowTheChangeAgainstThePreviousPeriodOnEachCard', async () => {
@@ -484,11 +404,10 @@ describe('Games', () => {
       expect(rowOf('Zip').getAttribute('data-umami-event')).toBe('games-open');
     });
 
-    it('shouldKeepOneComparisonOnTheCardAndExplainTheLabelInTheHelp', async () => {
+    it('shouldKeepOneComparisonOnTheCard', async () => {
       await open({ zip: game() });
       expect(rowOf('Zip').querySelector('.gc-cap')!.textContent).toContain('que la media');
       expect(rowOf('Zip').textContent).not.toContain('frente a antes');
-      expect(el.querySelector('#cg-games-now app-help')!.textContent).toContain('compara con tu periodo anterior');
     });
 
     it('shouldShowTheNumberOfGamesInsteadOfAPercentageWhenThereIsTooLittleData', async () => {
@@ -536,14 +455,6 @@ describe('Games', () => {
     it('shouldNotDrawTheOldDotsOrTheLineOnTheRows', async () => {
       await open({ zip: game() });
       expect(el.querySelector('#gamesNow .dot, #gamesNow .spark, #gamesNow .grow-tag')).toBeNull();
-    });
-
-    it('shouldFoldTheWeekdayMapIntoOneClosedDetail', async () => {
-      await open({ zip: game() });
-      const d = el.querySelector<HTMLDetailsElement>('details#gamesDetail')!;
-      expect(d.open).toBe(false);
-      expect(d.querySelector('#gamesLoss')).not.toBeNull();
-      expect(d.querySelector('summary')!.textContent).toContain('por día de la semana');
     });
 
     it('shouldNotOfferTheTrajectoryOrTheDifficultyOnTheHub', async () => {
