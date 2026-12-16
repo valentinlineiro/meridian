@@ -114,6 +114,16 @@ describe("/api/v1 machine API", () => {
     expect(r.days[0]).toMatchObject({ date: "2025-12-06", xp: 120, sessions: 3, session_seconds: 900 });
   });
 
+  it("shouldKeepSyncBehindTheWriteTokenAndAnswerInTheV1ErrorShape", async () => {
+    expect((await call("POST", "/sync", READ)).status).toBe(401);
+    const off = await call("POST", "/sync", WRITE, undefined, { ...env, GITHUB_ACTIONS_TOKEN: "t" } as Env);
+    expect(off.status).toBe(503);
+    expect(((await off.json()) as any).error.code).toBe("SYNC_NOT_CONFIGURED");
+    const noRun = await call("GET", "/sync/status", READ, undefined, { ...env, GITHUB_ACTIONS_TOKEN: "t", SYNC_REPO: "a/b", SYNC_WORKFLOW: "w.yml", SYNC_REF: "main" } as Env);
+    expect(noRun.status).toBe(400);
+    expect(((await noRun.json()) as any).error.message).toMatch(/runId/);
+  });
+
   it("shouldServeChessAndLanguagesWhenEmpty", async () => {
     expect(await (await call("GET", "/chess", READ)).json()).toMatchObject({ elo: null, games: 0 });
     expect(await (await call("GET", "/chess/history", READ)).json()).toMatchObject({ count: 0, next_cursor: null, series: [] });

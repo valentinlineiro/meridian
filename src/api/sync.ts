@@ -11,6 +11,9 @@ export interface SyncEnv {
   target: { repo: string; workflow: string; ref: string } | null; // null = Sync not configured on this deployment
 }
 
+export const syncTarget = (e: { SYNC_REPO?: string; SYNC_WORKFLOW?: string; SYNC_REF?: string }) =>
+  e.SYNC_REPO && e.SYNC_WORKFLOW && e.SYNC_REF ? { repo: e.SYNC_REPO, workflow: e.SYNC_WORKFLOW, ref: e.SYNC_REF } : null;
+
 function deps(env: SyncEnv) {
   const trigger = createGithubActionsTrigger({ ...(env.target as NonNullable<SyncEnv["target"]>), token: env.token as string });
   return { trigger, accounts: { resolveProviderUserId: (email: string) => resolveProviderUserId(env.db, email, "duolingo") } };
