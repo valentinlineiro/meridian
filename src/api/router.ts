@@ -15,7 +15,7 @@ import { handleStats, handleLangStats, handleMatches, handleSnapshots } from "./
 import { handleMeStats } from "./me.ts";
 import { handleExportMatches } from "./export.ts";
 import { handleMatchGame } from "./game.ts";
-import { handleSyncRequest, handleSyncStatus } from "./sync.ts";
+import { handleSyncRequest, handleSyncStatus, syncTarget } from "./sync.ts";
 import { handleSaveMatchDetail, handleGetMatchDetail, handleGetPendingMatchDetails, handleGetPendingThreats, handlePostMateThreats, handleGetPendingEngine, handlePostEngineEval } from "./chessDetail.ts";
 import { handleGetLanguages, handleGetLanguageCourse, handleGetLanguageXp } from "./languages.ts";
 import { handleGetLanguagesAnalytics } from "./languagesAnalytics.ts";
@@ -113,7 +113,6 @@ app.use("*", async (c, next) => {
   return next();
 });
 
-const syncTarget = (e: Env) => (e.SYNC_REPO && e.SYNC_WORKFLOW && e.SYNC_REF ? { repo: e.SYNC_REPO, workflow: e.SYNC_WORKFLOW, ref: e.SYNC_REF } : null);
 const emailOf = (c: Context<AppEnv>): string | null => c.get("email");
 
 app.get("/login", (c) => loginPage(safeNext(c.req.query("next"))));
