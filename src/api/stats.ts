@@ -47,7 +47,7 @@ export interface PhaseStat {
 // Only what the bodies read (never raw_json, the whole game): the same columns the bundle selects.
 const MATCH_COLS = "result, outcome, opponent_elo, opponent_type, user_color, reviewed";
 
-async function allMatches(db: D1Database, userId: string | null) {
+export async function allMatches(db: D1Database, userId: string | null) {
   const q = userId
     ? `SELECT ${MATCH_COLS} FROM matches WHERE user_id=? ORDER BY COALESCE(played_at, 0) ASC, rowid ASC`
     : `SELECT ${MATCH_COLS} FROM matches ORDER BY COALESCE(played_at, 0) ASC, rowid ASC`;
@@ -77,7 +77,7 @@ const num = (v: unknown) => (typeof v === "number" ? v : v == null ? null : Numb
 type Row = Record<string, any>;
 
 // Response bodies as pure functions of already-read rows: the individual routes and the bundle read differently but build the same body.
-function recentBody(rows: Row[], n: number) {
+export function recentBody(rows: Row[], n: number) {
   const slice = rows.slice(-n);
   const s = summarize(slice as any);
   // The games before the window: the baseline the window is compared with. It never overlaps the window.
@@ -91,7 +91,7 @@ function recentBody(rows: Row[], n: number) {
 }
 
 // eloRows: snapshots with a non-null eloRating, oldest first.
-function summaryBody(rows: Row[], eloRows: { elo: unknown }[]) {
+export function summaryBody(rows: Row[], eloRows: { elo: unknown }[]) {
   const sum = summarize(rows as any);
   const elo = eloStats(rows.map((r) => num(r.opponent_elo)));
   const st = streaks(rows.map((r) => resultOf(r as any)));

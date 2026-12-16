@@ -2,6 +2,8 @@ export interface Env {
   DB: D1Database;
   ASSETS: Fetcher; // Workers Assets: the Angular bundle (web/dist/browser), served at the root
   IMPORT_TOKEN?: string;
+  MERIDIAN_API_TOKEN?: string;       // /api/v1 read access (e.g. Muse)
+  MERIDIAN_API_WRITE_TOKEN?: string; // /api/v1 write access; without it the v1 API is read-only
   // Owner login (read policy). All three must be set or every user-read request is denied.
   ADMIN_EMAIL?: string;         // the only identity allowed
   ADMIN_PASSWORD_HASH?: string; // pbkdf2-sha256$iterations$salt$hash (scripts/hash-password.mjs)
