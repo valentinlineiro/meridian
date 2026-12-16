@@ -97,6 +97,12 @@ describe("/api/v1 machine API", () => {
     expect(p2.games.map((g: any) => g.match_id)).toEqual(["c"]);
     expect(p2.next_cursor).toBeNull();
     expect((await call("GET", "/chess/games?cursor=junk", READ)).status).toBe(400);
+    db.exec(`INSERT INTO match_details (match_id, user_id, status, move_history, move_timestamps, elo_after, is_hard_match, predicted_elo_win) VALUES ('a','u1','done','[]','[]',860,1,865), ('c','u1','done','[]','[]',840,0,NULL);`);
+    const withCtx = (await (await call("GET", "/chess/games", READ)).json()) as any;
+    expect(withCtx.games.map((g: any) => g.elo_before)).toEqual([null, 860, null]); // b has no detail, so c has no known ELO before
+    expect(withCtx.games[0]).toMatchObject({ is_hard_match: true, predicted_elo: { win: 865, loss: null, draw: null } });
+    const p3 = (await (await call("GET", `/chess/games?limit=1&cursor=${(await (await call("GET", "/chess/games?limit=1", READ)).json() as any).next_cursor}`, READ)).json()) as any;
+    expect(p3.games[0]).toMatchObject({ match_id: "b", elo_before: 860 }); // the page start looks one game back
     const s = (await (await call("GET", "/chess/summary", READ)).json()) as any;
     expect(s).toMatchObject({ n: 3, wins: 1, losses: 2, elo: { current: 880, peak: 880 } });
     expect(s.by_color.find((x: any) => x.key === "white")).toMatchObject({ n: 2, wins: 1 });
@@ -104,6 +110,17 @@ describe("/api/v1 machine API", () => {
     const e = (await (await call("GET", "/export", READ)).json()) as any;
     expect(e.chess.games).toHaveLength(3);
     expect(e.chess.elo_series).toEqual([{ observed_at: "2026-12-01T00:00:00.000Z", elo: 880 }]);
+  });
+
+  it("shouldDeriveXpGainedPerCourseAndDay", async () => {
+    const snap = db.prepare("INSERT INTO snapshots (id, created_at, source, user_id, raw_json, games_count, pages_count, checksum, size_bytes) VALUES (?,?,?,?,?,0,0,?,2)");
+    const obs = db.prepare("INSERT INTO course_observations (snapshot_id, course_id, user_id, observed_at, learning_language, xp, extractor_version) VALUES (?,?,?,?,?,?,1)");
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    [[3, 100], [3, 120], [1, 180]].forEach(([n, xp], i) => { snap.run(`s${i}`, day(n!), "duolingo-lang", "d1", "{}", `c${i}`); obs.run(`s${i}`, "ru", "d1", day(n!), "ru", xp); obs.run(`s${i}`, "fr", "d1", day(n!), "fr", 50); });
+    const r = (await (await call("GET", "/languages/courses/daily", READ)).json()) as any;
+    expect(r.rows.filter((x: any) => x.course_id === "ru")).toEqual([expect.objectContaining({ date: day(1).slice(0, 10), xp_gained: 60, xp_total: 180, from_date: day(3).slice(0, 10) })]);
+    expect(r.rows.find((x: any) => x.course_id === "fr").xp_gained).toBe(0);
+    expect((await call("GET", "/languages/courses/daily?from=2020-01-01&to=2026-12-01", READ)).status).toBe(400);
   });
 
   it("shouldServeDailyLanguageActivityWithGapsAsGaps", async () => {
