@@ -64,6 +64,7 @@ export const OPENAPI = {
       ChessGame: obj({ match_id: { type: "string" }, played_at: nullable("string"), color: nullable("string"), result: { type: "string", enum: ["win", "loss", "draw", "unknown"] }, opponent_elo: nullable("integer"), opponent_type: nullable("string"), end_condition: nullable("string"), opening: nullable("string"), plies: nullable("integer"), elo_after: nullable("integer") }),
       GameSummary: obj({
         game: { type: "string" }, plays: { type: "integer" }, first_date: { type: "string", format: "date" }, beat_daily_avg_pct: nullable("number"), best_seconds: { type: "number" },
+        avg_seconds: obj({ all: nullable("number"), last_30d: nullable("number"), last_90d: nullable("number") }), median_seconds: { type: "number" },
         windows: obj({ all: ref("Window"), last_30d: ref("Window"), last_90d: ref("Window") }),
         best_ratio: { type: ["object", "null"] }, worst_ratio: { type: ["object", "null"] },
         beat_streak: obj({ current: { type: "integer" }, max: { type: "integer" } }), trend: nullable("string"), last: ref("Play"),

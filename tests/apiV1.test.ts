@@ -66,7 +66,7 @@ describe("/api/v1 machine API", () => {
   it("shouldSummariseGamesHistoryRangeAndOverview", async () => {
     for (const [i, s] of [30, 20, 25].entries()) await call("POST", "/games/results", WRITE, result({ date: `2026-12-1${i}`, seconds: s }));
     const g = ((await (await call("GET", "/games", READ)).json()) as any).games[0];
-    expect(g).toMatchObject({ game: "zip", plays: 3, best_seconds: 20, windows: { all: { seconds: { n: 3, median: 25 } } }, last: { date: "2026-12-12", seconds: 25 } });
+    expect(g).toMatchObject({ game: "zip", plays: 3, best_seconds: 20, median_seconds: 25, avg_seconds: { all: 25 }, windows: { all: { seconds: { n: 3, median: 25 } } }, last: { date: "2026-12-12", seconds: 25 } });
     const h = (await (await call("GET", "/games/zip/history?from=2026-12-11&to=2026-12-11", READ)).json()) as any;
     expect(h.series.map((p: any) => p.seconds)).toEqual([20]);
     expect((await call("GET", "/games/zip/history?from=bad", READ)).status).toBe(400);

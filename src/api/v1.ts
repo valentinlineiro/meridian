@@ -115,6 +115,9 @@ const gameBody = (game: string, p: Play[], s: Summary["games"][string] | undefin
     game, plays: p.length, first_date: p[0]!.date,
     beat_daily_avg_pct: pct(s?.beatAvgRate), // share of days faster than that day's published average (n = windows.all.ratio.n)
     best_seconds: Math.min(...p.map((x) => x.seconds)),
+    // kept from the first v1 shape so connected clients keep working; `windows` is the richer form
+    avg_seconds: { all: mean(p.map((x) => x.seconds)), last_30d: mean(since(p, 30).map((x) => x.seconds)), last_90d: mean(since(p, 90).map((x) => x.seconds)) },
+    median_seconds: median(p.map((x) => x.seconds)),
     windows: { all: window(p), last_30d: window(since(p, 30)), last_90d: window(since(p, 90)) },
     best_ratio: best, worst_ratio: worst,
     beat_streak: { current: s?.beatStreak.current ?? 0, max: s?.beatStreak.max ?? 0 }, // consecutive days faster than the day's average
