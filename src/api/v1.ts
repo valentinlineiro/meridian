@@ -18,7 +18,7 @@ import { getLanguages } from "../application/getLanguages.ts";
 import { InvalidCommandError, NotFoundError } from "../application/errors.ts";
 import { DAY_RECORD_STORE, GET_DAY, OWNER_LOOKUP, RECORD_GAME_RESULT } from "../slices/linkedin-games/module.ts";
 import { summarize, type Summary } from "../slices/linkedin-games/domain/GameStats.ts";
-import { assertPlayDate } from "../slices/linkedin-games/domain/LinkedinGames.ts";
+import { GAME_KEYS, assertPlayDate, playerToday } from "../slices/linkedin-games/domain/LinkedinGames.ts";
 import { handleSyncRequest, handleSyncStatus, syncTarget } from "./sync.ts";
 import { OPENAPI } from "./v1.openapi.ts";
 
@@ -330,5 +330,54 @@ const syncEnv = (c: Context<V1>) => ({ db: c.env.DB, email: c.env.ADMIN_EMAIL ??
 // Starts a sync run (needs the write token). 409 when one is already running, with its runId.
 v1.post("/sync", async (c) => syncReply(c, await handleSyncRequest(syncEnv(c))));
 v1.get("/sync/status", async (c) => syncReply(c, await handleSyncStatus(syncEnv(c), new URL(c.req.url))));
+
+
+// ── freshness and pending (derived; nothing stored) ──
+const ageHours = (iso: string | null) => (iso == null ? null : round((Date.now() - Date.parse(iso)) / 3_600_000));
+const STALE_HOURS = 24;
+// Dates in the last `days` days (today excluded: it is not over) from `start` on that have no row.
+const gapDates = (have: Set<string>, start: string, today: string, days = 30) => {
+  const out: string[] = [];
+  for (let d = start > shift(today, -days) ? start : shift(today, -days); d < today; d = shift(d, 1)) if (!have.has(d)) out.push(d);
+  return out;
+};
+const lastWrite = async (db: D1Database, source: string) => (await db.prepare("SELECT MAX(created_at) AS t FROM snapshots WHERE source = ?").bind(source).first<{ t: string | null }>())?.t ?? null;
+
+v1.get("/freshness", async (c) => {
+  const db = c.env.DB, t = today();
+  const [{ plays }, chessAt, lastGame, langAt, daily, gamesAt] = await Promise.all([
+    loadGames(c), lastWrite(db, CHESS), db.prepare("SELECT MAX(played_at) AS t FROM matches").first<{ t: number | null }>(),
+    lastWrite(db, "duolingo-lang"), languagesDaily(db), lastWrite(db, "linkedin-games"),
+  ]);
+  const stale = (h: number | null) => h == null || h > STALE_HOURS;
+  const chess = { last_snapshot_at: chessAt, age_hours: ageHours(chessAt), last_game_at: iso(lastGame?.t ?? null), stale: stale(ageHours(chessAt)) };
+  const dayset = new Set(daily.map((d) => d.date)), lastDay = daily[daily.length - 1]?.date ?? null;
+  const languages = { last_snapshot_at: langAt, age_hours: ageHours(langAt), daily_last_date: lastDay, gap_dates: lastDay ? gapDates(dayset, daily[0]!.date, t) : [], stale: stale(ageHours(langAt)) };
+  const perGame = Object.entries(plays).map(([game, p]) => {
+    const last = p[p.length - 1]!.date;
+    return { game, last_date: last, gap_dates: gapDates(new Set(p.map((x) => x.date)), p[0]!.date, t), stale: last < shift(t, -1) }; // no result for yesterday or today
+  });
+  const games = { last_write_at: gamesAt, age_hours: ageHours(gamesAt), per_game: perGame, stale: perGame.some((g) => g.stale) };
+  return ok(c, { as_of: new Date().toISOString(), stale_after_hours: STALE_HOURS, sources: { chess, languages, games }, stale: Object.entries({ chess, languages, games }).filter(([, v]) => v.stale).map(([k]) => k) });
+});
+
+// What is still missing today, in the player's timezone (?tz=Europe/Madrid; invalid or absent = the latest date any zone can be on).
+// Duolingo is only as fresh as the last sync: read languages_synced_at before trusting a "missing".
+v1.get("/pending", async (c) => {
+  const tz = c.req.query("tz"), now = new Date(), t = playerToday(now, tz), y = shift(t, -1);
+  let hour: number | null = null;
+  try { if (tz) hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(now)); } catch { /* unknown zone */ }
+  const [{ plays }, daily, langs, langAt] = await Promise.all([loadGames(c), languagesDaily(c.env.DB), languagesBody(c.env.DB), lastWrite(c.env.DB, "duolingo-lang")]);
+  const games = GAME_KEYS.map((game) => {
+    const dates = new Set((plays[game] ?? []).map((x) => x.date)), today_ = dates.has(t);
+    let run = 0; // consecutive days played, ending today or yesterday
+    for (let d = today_ ? t : y; dates.has(d); d = shift(d, -1)) run++;
+    return { game, played_today: today_, play_streak: run, at_risk: !today_ && run > 0 };
+  });
+  const xpToday = daily.find((d) => d.date === t)?.xp ?? 0;
+  const duolingo = { played_today: xpToday > 0, xp_today: xpToday, streak: langs.streak, at_risk: xpToday === 0 && (langs.streak ?? 0) > 0, languages_synced_at: langAt };
+  const missing = [...games.filter((g) => !g.played_today).map((g) => g.game), ...(duolingo.played_today ? [] : ["duolingo"])];
+  return ok(c, { date: t, tz: tz ?? null, local_hour: hour, games, duolingo, missing, at_risk: [...games.filter((g) => g.at_risk).map((g) => g.game), ...(duolingo.at_risk ? ["duolingo"] : [])] });
+});
 
 v1.all("*", () => fail(404, "NOT_FOUND", "unknown v1 route"));

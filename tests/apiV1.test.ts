@@ -124,6 +124,24 @@ describe("/api/v1 machine API", () => {
     expect(((await noRun.json()) as any).error.message).toMatch(/runId/);
   });
 
+  it("shouldReportFreshnessGapsAndWhatIsPendingToday", async () => {
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    for (const n of [4, 3, 1]) await call("POST", "/games/results", WRITE, result({ date: day(n) })); // zip: played yesterday, gap 2 days ago
+    const f = (await (await call("GET", "/freshness", READ)).json()) as any;
+    expect(f.sources.games.per_game).toEqual([{ game: "zip", last_date: day(1), gap_dates: [day(2)], stale: false }]);
+    expect(f.stale).toEqual(expect.arrayContaining(["chess", "languages"])); // nothing ever synced
+    expect(f.stale).not.toContain("games");
+    const p = (await (await call("GET", "/pending?tz=UTC", READ)).json()) as any;
+    expect(p.games.find((g: any) => g.game === "zip")).toEqual({ game: "zip", played_today: false, play_streak: 1, at_risk: true });
+    expect(p.games.find((g: any) => g.game === "tango")).toMatchObject({ played_today: false, play_streak: 0, at_risk: false });
+    expect(p.at_risk).toEqual(["zip"]);
+    expect(p.missing).toContain("duolingo");
+    await call("POST", "/games/results", WRITE, result({ date: day(0) }));
+    const after = (await (await call("GET", "/pending?tz=UTC", READ)).json()) as any;
+    expect(after.at_risk).toEqual([]);
+    expect(after.games.find((g: any) => g.game === "zip")).toMatchObject({ played_today: true, play_streak: 2 });
+  });
+
   it("shouldServeChessAndLanguagesWhenEmpty", async () => {
     expect(await (await call("GET", "/chess", READ)).json()).toMatchObject({ elo: null, games: 0 });
     expect(await (await call("GET", "/chess/history", READ)).json()).toMatchObject({ count: 0, next_cursor: null, series: [] });
