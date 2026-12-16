@@ -32,3 +32,9 @@
 - Why: without events the folded blocks could not be judged.
 - Rejected: leaving them unjudged.
 - Rests on: web/src/app, `data-umami-event` attributes checked by tests/usageEvents.test.ts.
+
+## 2026-12-16 · Umami reading applied as written; the two cuts still in code wait for the owner
+- Decided by: measure (default)
+- Why: the rule was fixed before reading and the reading is valid (18 of 18 days). Most zero-use surfaces were already removed by the redesign. The two left, the `/profile` route and opening a game from Partidas, touch navigation, tests and the game viewer, so they are not removed without the owner.
+- Rejected: editing thresholds after reading; removing `/profile` blind.
+- Rests on: docs/audits/metrics-meridian-keep-cut.md, "Reading, 2026-12-16".
