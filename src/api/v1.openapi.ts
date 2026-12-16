@@ -9,7 +9,7 @@ const errors = { "400": err("Invalid input"), "401": err("Missing or wrong token
 
 export const OPENAPI = {
   openapi: "3.1.0",
-  info: { title: "Meridian API", version: "1", description: "Machine API. Seconds are numbers, percentages 0-100, dates ISO 8601. beat_daily_avg_pct and vs_daily_avg_pct: positive = faster than that day's published average." },
+  info: { title: "Meridian API", version: "1", description: "Machine API. Seconds are numbers, percentages 0-100, dates ISO 8601. ratio = seconds / the day's published average (below 1 = faster than the day); it separates a hard puzzle from a bad day. beat_daily_avg_pct and vs_daily_avg_pct: positive = faster than that day's published average." },
   servers: [{ url: "/api/v1" }],
   security: [{ bearer: [] }],
   paths: {
@@ -37,16 +37,35 @@ export const OPENAPI = {
         responses: { "200": json(obj({ from: nullable("string"), to: nullable("string"), count: { type: "integer" }, next_cursor: nullable("string"), series: { type: "array", items: obj({ observed_at: { type: "string" }, elo: { type: "number" } }) } })), ...errors },
       },
     },
+    "/chess/games": {
+      get: {
+        summary: "Raw games, oldest first, paged by cursor. No time control, rated flag, own ELO before the game or platform: the collector does not store them.",
+        parameters: [dateParam("from"), dateParam("to"), { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 1000, default: 200 } }, { name: "cursor", in: "query", schema: { type: "string" } }],
+        responses: { "200": json(obj({ from: nullable("string"), to: nullable("string"), count: { type: "integer" }, next_cursor: nullable("string"), synced_at: nullable("string"), games: { type: "array", items: ref("ChessGame") } })), ...errors },
+      },
+    },
+    "/chess/summary": { get: { summary: "Breakdowns by colour, end condition, opponent ELO band (expected vs real, using the CURRENT ELO as the own rating) and opening (min n). Every group carries n.", responses: { "200": json({ type: "object" }), ...errors } } },
+    "/languages/daily": {
+      get: {
+        summary: "Daily Duolingo activity (XP, sessions, seconds, streak flags). Missing dates are gaps, not zeros. No per-language split, precision or review/new mix is stored.",
+        parameters: [dateParam("from"), dateParam("to")], responses: { "200": json({ type: "object" }), ...errors },
+      },
+    },
+    "/export": { get: { summary: "Full raw dump: every game play, chess game, ELO snapshot and Duolingo day", responses: { "200": json({ type: "object" }), ...errors } } },
     "/languages": { get: { summary: "Courses with level and last reading", responses: { "200": json(ref("Languages")), ...errors } } },
   },
   components: {
     securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "MERIDIAN_API_TOKEN (or the write token)" }, bearerWrite: { type: "http", scheme: "bearer", description: "MERIDIAN_API_WRITE_TOKEN" } },
     schemas: {
       Error: obj({ error: obj({ code: { type: "string" }, message: { type: "string" } }) }),
-      Play: obj({ game: { type: "string" }, date: { type: "string", format: "date" }, seconds: { type: "number" }, daily_avg_seconds: nullable("number"), number: nullable("integer"), vs_daily_avg_pct: nullable("number") }, ["date", "seconds", "daily_avg_seconds", "number"]),
+      Play: obj({ game: { type: "string" }, date: { type: "string", format: "date" }, seconds: { type: "number" }, daily_avg_seconds: nullable("number"), number: nullable("integer"), ratio: nullable("number"), vs_daily_avg_pct: nullable("number") }, ["date", "seconds", "daily_avg_seconds", "number"]),
+      Spread: obj({ n: { type: "integer" }, mean: nullable("number"), median: nullable("number"), p25: nullable("number"), p75: nullable("number"), std: nullable("number"), min: nullable("number"), max: nullable("number") }),
+      Window: obj({ seconds: ref("Spread"), ratio: ref("Spread") }),
+      ChessGame: obj({ match_id: { type: "string" }, played_at: nullable("string"), color: nullable("string"), result: { type: "string", enum: ["win", "loss", "draw", "unknown"] }, opponent_elo: nullable("integer"), opponent_type: nullable("string"), end_condition: nullable("string"), opening: nullable("string"), plies: nullable("integer"), elo_after: nullable("integer") }),
       GameSummary: obj({
-        game: { type: "string" }, plays: { type: "integer" }, beat_daily_avg_pct: nullable("number"), best_seconds: { type: "number" },
-        avg_seconds: obj({ all: nullable("number"), last_30d: nullable("number"), last_90d: nullable("number") }), median_seconds: { type: "number" },
+        game: { type: "string" }, plays: { type: "integer" }, first_date: { type: "string", format: "date" }, beat_daily_avg_pct: nullable("number"), best_seconds: { type: "number" },
+        windows: obj({ all: ref("Window"), last_30d: ref("Window"), last_90d: ref("Window") }),
+        best_ratio: { type: ["object", "null"] }, worst_ratio: { type: ["object", "null"] },
         beat_streak: obj({ current: { type: "integer" }, max: { type: "integer" } }), trend: nullable("string"), last: ref("Play"),
       }),
       Chess: obj({
