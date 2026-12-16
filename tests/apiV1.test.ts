@@ -66,7 +66,7 @@ describe("/api/v1 machine API", () => {
   it("shouldSummariseGamesHistoryRangeAndOverview", async () => {
     for (const [i, s] of [30, 20, 25].entries()) await call("POST", "/games/results", WRITE, result({ date: `2026-12-1${i}`, seconds: s }));
     const g = ((await (await call("GET", "/games", READ)).json()) as any).games[0];
-    expect(g).toMatchObject({ game: "zip", plays: 3, best_seconds: 20, median_seconds: 25, last: { date: "2026-12-12", seconds: 25 } });
+    expect(g).toMatchObject({ game: "zip", plays: 3, best_seconds: 20, median_seconds: 25, avg_seconds: { all: 25 }, windows: { all: { seconds: { n: 3, median: 25 } } }, last: { date: "2026-12-12", seconds: 25 } });
     const h = (await (await call("GET", "/games/zip/history?from=2026-12-11&to=2026-12-11", READ)).json()) as any;
     expect(h.series.map((p: any) => p.seconds)).toEqual([20]);
     expect((await call("GET", "/games/zip/history?from=bad", READ)).status).toBe(400);
@@ -74,6 +74,44 @@ describe("/api/v1 machine API", () => {
     const o = (await (await call("GET", "/overview", READ)).json()) as any;
     expect(o.games[0].game).toBe("zip");
     expect(o.chess.elo).toBeNull();
+  });
+
+  it("shouldExposeRatioAndSpreadWithN", async () => {
+    for (const [i, s] of [34, 17, 25].entries()) await call("POST", "/games/results", WRITE, result({ date: `2026-12-1${i}`, seconds: s }));
+    const g = ((await (await call("GET", "/games", READ)).json()) as any).games[0];
+    expect(g.windows.all.ratio).toMatchObject({ n: 3, median: 1.47, min: 1, max: 2 });
+    expect(g.best_ratio).toEqual({ date: "2026-12-11", ratio: 1 });
+    expect(g.worst_ratio).toEqual({ date: "2026-12-10", ratio: 2 });
+    const h = (await (await call("GET", "/games/zip/history", READ)).json()) as any;
+    expect(h.series[0].ratio).toBe(2);
+    expect(h.summary.seconds.n).toBe(3);
+  });
+
+  it("shouldServeRawChessGamesSummaryAndExport", async () => {
+    const ins = db.prepare("INSERT INTO matches (match_id, user_id, snapshot_id, first_seen_at, last_seen_at, raw_json, played_at, result, user_color, opponent_elo) VALUES (?, 'u1', 's', 'd', 'd', '{}', ?, ?, ?, ?)");
+    ins.run("a", 1_765_000_000, "win", "white", 850); ins.run("b", 1_765_100_000, "loss", "black", 905); ins.run("c", 1_765_200_000, "loss", "white", 910);
+    db.prepare("INSERT INTO snapshots (id, created_at, source, user_id, raw_json, games_count, pages_count, checksum, size_bytes, elo) VALUES ('s0','2026-12-01T00:00:00.000Z','duolingo-chess','u1','{}',0,0,'c',2,880)").run();
+    const p1 = (await (await call("GET", "/chess/games?limit=2", READ)).json()) as any;
+    expect(p1.games.map((g: any) => g.match_id)).toEqual(["a", "b"]);
+    const p2 = (await (await call("GET", `/chess/games?limit=2&cursor=${p1.next_cursor}`, READ)).json()) as any;
+    expect(p2.games.map((g: any) => g.match_id)).toEqual(["c"]);
+    expect(p2.next_cursor).toBeNull();
+    expect((await call("GET", "/chess/games?cursor=junk", READ)).status).toBe(400);
+    const s = (await (await call("GET", "/chess/summary", READ)).json()) as any;
+    expect(s).toMatchObject({ n: 3, wins: 1, losses: 2, elo: { current: 880, peak: 880 } });
+    expect(s.by_color.find((x: any) => x.key === "white")).toMatchObject({ n: 2, wins: 1 });
+    expect(s.by_opponent_elo_band.bands.map((b: any) => b.key)).toEqual(["800-899", "900-999"]);
+    const e = (await (await call("GET", "/export", READ)).json()) as any;
+    expect(e.chess.games).toHaveLength(3);
+    expect(e.chess.elo_series).toEqual([{ observed_at: "2026-12-01T00:00:00.000Z", elo: 880 }]);
+  });
+
+  it("shouldServeDailyLanguageActivityWithGapsAsGaps", async () => {
+    db.exec(`INSERT INTO user_state (user_id, updated_at) VALUES ('d1', 'x');
+      INSERT INTO xp_summaries (user_id, date, gained_xp, num_sessions, total_session_time, updated_at) VALUES ('d1', 1765000000, 120, 3, 900, 'x'), ('d1', 1765259200, 0, 0, 0, 'x');`);
+    const r = (await (await call("GET", "/languages/daily", READ)).json()) as any;
+    expect(r).toMatchObject({ n_days: 2, active_days: 1, xp: { n: 1, median: 120 } });
+    expect(r.days[0]).toMatchObject({ date: "2025-12-06", xp: 120, sessions: 3, session_seconds: 900 });
   });
 
   it("shouldServeChessAndLanguagesWhenEmpty", async () => {

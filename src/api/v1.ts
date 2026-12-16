@@ -11,6 +11,8 @@ import { hasBearer } from "./bearer.ts";
 import { internalErrorResponse, mapErrorToResponse } from "./errors.ts";
 import { allMatches, recentBody, summaryBody } from "./stats.ts";
 import { median } from "../analytics/median.ts";
+import { resultOf, summarize as summarizeResults } from "../domain/result.ts";
+import { streaks } from "../analytics/stats.ts";
 import { createD1LanguageAdapter } from "../infrastructure/d1/d1LanguageAdapter.ts";
 import { getLanguages } from "../application/getLanguages.ts";
 import { InvalidCommandError, NotFoundError } from "../application/errors.ts";
@@ -52,10 +54,8 @@ v1.onError(async (e) => {
   return fail(res.status, b.code ?? (res.status === 500 ? "INTERNAL" : "ERROR"), b.error ?? "error", retry ? { "Retry-After": retry } : undefined);
 });
 
-v1.get("/health", async (c) => {
-  const row = await c.env.DB.prepare("SELECT MAX(created_at) AS t FROM snapshots").first<{ t: string | null }>().catch(() => null);
-  return ok(c, { ok: true, version: "1", synced_at: row?.t ?? null });
-});
+const syncedAt = async (db: D1Database) => (await db.prepare("SELECT MAX(created_at) AS t FROM snapshots").first<{ t: string | null }>().catch(() => null))?.t ?? null;
+v1.get("/health", async (c) => ok(c, { ok: true, version: "1", synced_at: await syncedAt(c.env.DB) }));
 
 v1.get("/openapi.json", (c) => c.json(OPENAPI)); // public: describes the contract, holds no data
 
@@ -87,27 +87,48 @@ const loadGames = async (c: Context<V1>) => {
   }
   return { plays, summary: summarize(days, today()) as Summary };
 };
-const lastDays = (p: Play[], n: number) => p.filter((x) => x.date > shift(today(), -n)).map((x) => x.seconds);
+const since = (p: Play[], days: number) => p.filter((x) => x.date > shift(today(), -days));
 // Positive = faster than the day's average.
 const vsAvgPct = (p: Play) => (p.daily_avg_seconds ? round(((p.daily_avg_seconds - p.seconds) / p.daily_avg_seconds) * 100) : null);
+// time / the day's published average: below 1 is faster than the day. It separates a hard puzzle from a bad day.
+const ratioOf = (p: Play) => (p.daily_avg_seconds ? round(p.seconds / p.daily_avg_seconds, 3) : null);
+
+const quantile = (sorted: number[], q: number) => {
+  if (!sorted.length) return null;
+  const i = (sorted.length - 1) * q, lo = Math.floor(i);
+  return round(sorted[lo]! + (sorted[Math.ceil(i)]! - sorted[lo]!) * (i - lo), 2);
+};
+// Every aggregate carries its n.
+const spread = (xs: number[], d = 2) => {
+  const v = [...xs].sort((a, b) => a - b), m = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  return { n: v.length, mean: m == null ? null : round(m, d), median: quantile(v, 0.5), p25: quantile(v, 0.25), p75: quantile(v, 0.75),
+    std: m == null || v.length < 2 ? null : round(Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)), d), min: v[0] ?? null, max: v[v.length - 1] ?? null };
+};
+const window = (p: Play[]) => ({ seconds: spread(p.map((x) => x.seconds)), ratio: spread(p.flatMap((x) => ratioOf(x) ?? [])) });
 
 const gameBody = (game: string, p: Play[], s: Summary["games"][string] | undefined) => {
   const last = p[p.length - 1]!;
+  const ratios = p.flatMap((x) => (ratioOf(x) == null ? [] : [{ date: x.date, ratio: ratioOf(x)! }]));
+  const best = ratios.reduce<typeof ratios[number] | null>((b, r) => (!b || r.ratio < b.ratio ? r : b), null);
+  const worst = ratios.reduce<typeof ratios[number] | null>((b, r) => (!b || r.ratio > b.ratio ? r : b), null);
   return {
-    game, plays: p.length,
-    beat_daily_avg_pct: pct(s?.beatAvgRate), // share of days faster than that day's published average
+    game, plays: p.length, first_date: p[0]!.date,
+    beat_daily_avg_pct: pct(s?.beatAvgRate), // share of days faster than that day's published average (n = windows.all.ratio.n)
     best_seconds: Math.min(...p.map((x) => x.seconds)),
-    avg_seconds: { all: mean(p.map((x) => x.seconds)), last_30d: mean(lastDays(p, 30)), last_90d: mean(lastDays(p, 90)) },
+    // kept from the first v1 shape so connected clients keep working; `windows` is the richer form
+    avg_seconds: { all: mean(p.map((x) => x.seconds)), last_30d: mean(since(p, 30).map((x) => x.seconds)), last_90d: mean(since(p, 90).map((x) => x.seconds)) },
     median_seconds: median(p.map((x) => x.seconds)),
+    windows: { all: window(p), last_30d: window(since(p, 30)), last_90d: window(since(p, 90)) },
+    best_ratio: best, worst_ratio: worst,
     beat_streak: { current: s?.beatStreak.current ?? 0, max: s?.beatStreak.max ?? 0 }, // consecutive days faster than the day's average
     trend: s?.interpretation.label ?? null,
-    last: { ...last, vs_daily_avg_pct: vsAvgPct(last) },
+    last: { ...last, ratio: ratioOf(last), vs_daily_avg_pct: vsAvgPct(last) },
   };
 };
 
 v1.get("/games", async (c) => {
   const { plays, summary } = await loadGames(c);
-  return ok(c, { as_of: today(), games: Object.entries(plays).map(([g, p]) => gameBody(g, p, summary.games[g])) });
+  return ok(c, { as_of: today(), synced_at: await syncedAt(c.env.DB), games: Object.entries(plays).map(([g, p]) => gameBody(g, p, summary.games[g])) });
 });
 
 v1.get("/games/:game/history", async (c) => {
@@ -116,7 +137,7 @@ v1.get("/games/:game/history", async (c) => {
   if (!p) throw new NotFoundError(`no results for game "${c.req.param("game")}"`);
   const { from, to } = range(c);
   const rows = p.filter((x) => (!from || x.date >= from) && (!to || x.date <= to));
-  return ok(c, { game: c.req.param("game"), from: from ?? null, to: to ?? null, count: rows.length, series: rows.map((x) => ({ ...x, vs_daily_avg_pct: vsAvgPct(x) })) });
+  return ok(c, { game: c.req.param("game"), from: from ?? null, to: to ?? null, count: rows.length, series: rows.map((x) => ({ ...x, ratio: ratioOf(x), vs_daily_avg_pct: vsAvgPct(x) })), summary: window(rows) });
 });
 
 const resultBody = z.object({
@@ -193,8 +214,106 @@ v1.get("/overview", async (c) => {
     languages: { language: cur?.language ?? null, level: cur?.level ?? null, streak: langs.streak },
     games: Object.entries(plays).map(([g, p]) => {
       const b = gameBody(g, p, summary.games[g]), todays = p.find((x) => x.date === t) ?? null;
-      return { game: g, today: todays && { seconds: todays.seconds, daily_avg_seconds: todays.daily_avg_seconds, vs_daily_avg_pct: vsAvgPct(todays) }, avg_seconds: b.avg_seconds.all, trend: b.trend, beat_streak: b.beat_streak.current };
+      return { game: g, today: todays && { seconds: todays.seconds, daily_avg_seconds: todays.daily_avg_seconds, vs_daily_avg_pct: vsAvgPct(todays) }, avg_seconds: b.windows.all.seconds.mean, trend: b.trend, beat_streak: b.beat_streak.current };
     }),
+  });
+});
+
+
+// ── chess games (raw), summary ──
+const iso = (sec: number | null) => (sec == null ? null : new Date(sec * 1000).toISOString());
+const MATCH_SQL = `SELECT m.rowid AS rid, m.match_id, m.played_at, m.user_color, m.opponent_elo, m.opponent_type, m.result, m.outcome, m.reviewed,
+  md.end_condition, md.opening_family, md.opening_key, md.ply_count, md.elo_after
+  FROM matches m LEFT JOIN match_details md ON m.match_id = md.match_id`;
+interface MatchRow { rid: number; match_id: string; played_at: number | null; user_color: string | null; opponent_elo: number | null; opponent_type: string | null; result: string | null; outcome: string | null; reviewed: number | null; end_condition: string | null; opening_family: string | null; opening_key: string | null; ply_count: number | null; elo_after: number | null }
+const matchOut = (r: MatchRow) => ({
+  match_id: r.match_id, played_at: iso(r.played_at), color: r.user_color?.toLowerCase() ?? null, result: resultOf(r), opponent_elo: r.opponent_elo, opponent_type: r.opponent_type,
+  end_condition: r.end_condition, opening: r.opening_family ?? r.opening_key, plies: r.ply_count, elo_after: r.elo_after,
+});
+// Not stored by the collector: time control, rated flag, own ELO before the game, platform.
+const MATCH_ORDER = "ORDER BY COALESCE(m.played_at, 0) ASC, m.rowid ASC";
+const epochRange = (from: string | undefined, to: string | undefined) => [from ? Date.parse(`${from}T00:00:00Z`) / 1000 : 0, to ? Date.parse(`${to}T00:00:00Z`) / 1000 + 86_400 : 9e12];
+
+v1.get("/chess/games", async (c) => {
+  const { from, to } = range(c);
+  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 200) || 200, 1), 1000), cursor = c.req.query("cursor");
+  const [lo, hi] = epochRange(from, to);
+  const [cp, cr] = cursor ? cursor.split(":").map(Number) : [-1, -1];
+  if (cursor && (cp === undefined || cr === undefined || Number.isNaN(cp) || Number.isNaN(cr))) throw new InvalidCommandError("cursor is not valid");
+  const rows = ((await c.env.DB.prepare(`${MATCH_SQL} WHERE COALESCE(m.played_at, 0) >= ? AND COALESCE(m.played_at, 0) < ? AND (COALESCE(m.played_at, 0) > ? OR (COALESCE(m.played_at, 0) = ? AND m.rowid > ?)) ${MATCH_ORDER} LIMIT ?`)
+    .bind(lo, hi, cp, cp, cr, limit + 1).all<MatchRow>()).results ?? []);
+  const page = rows.slice(0, limit), last = page[page.length - 1];
+  return ok(c, { from: from ?? null, to: to ?? null, count: page.length, next_cursor: rows.length > limit && last ? `${last.played_at ?? 0}:${last.rid}` : null, synced_at: await syncedAt(c.env.DB), games: page.map(matchOut) });
+});
+
+const tally = (rows: MatchRow[]) => {
+  const s = summarizeResults(rows);
+  return { n: s.games, wins: s.wins, losses: s.losses, draws: s.draws, win_rate_pct: pct(s.winRate), score_rate_pct: pct(s.scoreRate) };
+};
+const groupBy = (rows: MatchRow[], key: (r: MatchRow) => string | null, minN = 1) => {
+  const m = new Map<string, MatchRow[]>();
+  for (const r of rows) { const k = key(r); if (k != null) (m.get(k) ?? m.set(k, []).get(k)!).push(r); }
+  return [...m].filter(([, v]) => v.length >= minN).map(([k, v]) => ({ key: k, ...tally(v) })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+};
+
+v1.get("/chess/summary", async (c) => {
+  const db = c.env.DB;
+  const [rows, latest, peak] = await Promise.all([
+    db.prepare(`${MATCH_SQL} ${MATCH_ORDER}`).all<MatchRow>().then((r) => r.results ?? []),
+    eloRows(db),
+    db.prepare("SELECT elo, created_at FROM snapshots WHERE source = ? AND elo IS NOT NULL ORDER BY elo DESC, created_at ASC LIMIT 1").bind(CHESS).first<{ elo: number; created_at: string }>(),
+  ]);
+  const OPENING_MIN_N = 5, band = (e: number) => `${Math.floor(e / 100) * 100}-${Math.floor(e / 100) * 100 + 99}`;
+  // Expected score by Elo needs the own rating at each game; the collector does not store it, so the CURRENT rating stands in. Read it as an approximation.
+  const own = latest?.elo ?? null;
+  const bands = groupBy(rows, (r) => (r.opponent_elo == null ? null : band(r.opponent_elo))).map((g) => {
+    const mid = Number(g.key.split("-")[0]) + 50;
+    return { ...g, expected_score_pct: own == null ? null : pct(1 / (1 + 10 ** ((mid - own) / 400))) };
+  }).sort((a, b) => Number(a.key.split("-")[0]) - Number(b.key.split("-")[0]));
+  const recent = rows.slice(-50), before = rows.slice(0, Math.max(rows.length - 50, 0)), st = streaks(rows.map(resultOf));
+  return ok(c, {
+    synced_at: await syncedAt(db), ...tally(rows),
+    elo: { current: latest?.elo ?? null, peak: peak?.elo ?? null, peak_observed_at: peak?.created_at ?? null },
+    recent_50: tally(recent), before_recent_50: tally(before),
+    streaks: { current: { kind: st.currentKind, length: st.currentStreak }, longest_win: st.longestWin, longest_loss: st.longestLoss },
+    by_color: groupBy(rows, (r) => r.user_color?.toLowerCase() ?? null),
+    by_end_condition: groupBy(rows, (r) => r.end_condition),
+    by_opponent_elo_band: { expected_basis: "current_elo", bands },
+    by_opening: { min_n: OPENING_MIN_N, openings: groupBy(rows, (r) => r.opening_family ?? r.opening_key, OPENING_MIN_N) },
+  });
+});
+
+// ── languages daily ──
+// Duolingo's xp_summaries carry a day as a Unix timestamp or a date string; the API always answers YYYY-MM-DD.
+const dayOf = (d: string | number) => (typeof d === "number" || /^\d+$/.test(String(d)) ? new Date((Number(d) > 1e11 ? Number(d) : Number(d) * 1000)).toISOString().slice(0, 10) : String(d).slice(0, 10));
+const languagesDaily = async (db: D1Database, from?: string, to?: string) => {
+  const a = createD1LanguageAdapter(db), userId = await a.resolveUserId(null);
+  const rows = userId ? await a.getXpSummaries(userId, 3650) : [];
+  const days = rows.map((r) => ({ date: dayOf(r.date), xp: r.gained_xp, sessions: r.num_sessions, session_seconds: r.total_session_time, streak_extended: !!r.streak_extended, frozen: !!r.frozen, repaired: !!r.repaired }))
+    .filter((d) => (!from || d.date >= from) && (!to || d.date <= to)).sort((x, y) => x.date.localeCompare(y.date));
+  return days;
+};
+v1.get("/languages/daily", async (c) => {
+  const { from, to } = range(c);
+  const days = await languagesDaily(c.env.DB, from, to), active = days.filter((d) => d.xp > 0);
+  // Gaps stay gaps: a date with no row is "not synced or not played", never 0 XP. Duolingo's data has no per-language split, precision, lessons or review/new mix.
+  return ok(c, { from: from ?? null, to: to ?? null, synced_at: await syncedAt(c.env.DB), n_days: days.length, active_days: active.length, xp: spread(active.map((d) => d.xp), 1), days });
+});
+
+// ── full raw dump ──
+v1.get("/export", async (c) => {
+  const db = c.env.DB;
+  const [{ plays }, matches, elo, xp] = await Promise.all([
+    loadGames(c),
+    db.prepare(`${MATCH_SQL} ${MATCH_ORDER}`).all<MatchRow>().then((r) => r.results ?? []),
+    db.prepare("SELECT created_at, elo FROM snapshots WHERE source = ? AND elo IS NOT NULL ORDER BY created_at").bind(CHESS).all<{ created_at: string; elo: number }>().then((r) => r.results ?? []),
+    languagesDaily(db),
+  ]);
+  return ok(c, {
+    exported_at: new Date().toISOString(), synced_at: await syncedAt(db),
+    games: Object.fromEntries(Object.entries(plays).map(([g, p]) => [g, p.map((x) => ({ ...x, ratio: ratioOf(x) }))])),
+    chess: { games: matches.map(matchOut), elo_series: elo.map((e) => ({ observed_at: e.created_at, elo: e.elo })) },
+    languages: { daily: xp },
   });
 });
 
