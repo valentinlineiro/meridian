@@ -39,11 +39,12 @@ export const OPENAPI = {
     },
     "/chess/games": {
       get: {
-        summary: "Raw games, oldest first, paged by cursor. No time control, rated flag, own ELO before the game or platform: the collector does not store them.",
+        summary: "Raw games, oldest first, paged by cursor. Duolingo's chess has no time control, rated flag or platform (pvpMatchType is always normal); most opponents are bots. elo_before is the previous game's elo_after, null if that game has no detail. predicted_elo are the post-result ELOs Duolingo predicted.",
         parameters: [dateParam("from"), dateParam("to"), { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 1000, default: 200 } }, { name: "cursor", in: "query", schema: { type: "string" } }],
         responses: { "200": json(obj({ from: nullable("string"), to: nullable("string"), count: { type: "integer" }, next_cursor: nullable("string"), synced_at: nullable("string"), games: { type: "array", items: ref("ChessGame") } })), ...errors },
       },
     },
+    "/languages/courses/daily": { get: { summary: "XP gained per course (language) and day, derived from snapshots (default last 90 days, max 366). xp_gained of a day after a sync gap holds the whole gap: see from_date. No unit or CEFR progress here.", parameters: [dateParam("from"), dateParam("to")], responses: { "200": json({ type: "object" }), ...errors } } },
     "/chess/summary": { get: { summary: "Breakdowns by colour, end condition, opponent ELO band (expected vs real, using the CURRENT ELO as the own rating) and opening (min n). Every group carries n.", responses: { "200": json({ type: "object" }), ...errors } } },
     "/languages/daily": {
       get: {
@@ -70,7 +71,7 @@ export const OPENAPI = {
       Play: obj({ game: { type: "string" }, date: { type: "string", format: "date" }, seconds: { type: "number" }, daily_avg_seconds: nullable("number"), number: nullable("integer"), ratio: nullable("number"), vs_daily_avg_pct: nullable("number") }, ["date", "seconds", "daily_avg_seconds", "number"]),
       Spread: obj({ n: { type: "integer" }, mean: nullable("number"), median: nullable("number"), p25: nullable("number"), p75: nullable("number"), std: nullable("number"), min: nullable("number"), max: nullable("number") }),
       Window: obj({ seconds: ref("Spread"), ratio: ref("Spread") }),
-      ChessGame: obj({ match_id: { type: "string" }, played_at: nullable("string"), color: nullable("string"), result: { type: "string", enum: ["win", "loss", "draw", "unknown"] }, opponent_elo: nullable("integer"), opponent_type: nullable("string"), end_condition: nullable("string"), opening: nullable("string"), plies: nullable("integer"), elo_after: nullable("integer") }),
+      ChessGame: obj({ match_id: { type: "string" }, played_at: nullable("string"), color: nullable("string"), result: { type: "string", enum: ["win", "loss", "draw", "unknown"] }, opponent_elo: nullable("integer"), opponent_type: nullable("string"), end_condition: nullable("string"), opening: nullable("string"), plies: nullable("integer"), elo_after: nullable("integer"), elo_before: nullable("integer"), is_hard_match: nullable("boolean"), predicted_elo: { type: ["object", "null"] } }),
       GameSummary: obj({
         game: { type: "string" }, plays: { type: "integer" }, first_date: { type: "string", format: "date" }, beat_daily_avg_pct: nullable("number"), best_seconds: { type: "number" },
         avg_seconds: obj({ all: nullable("number"), last_30d: nullable("number"), last_90d: nullable("number") }), median_seconds: { type: "number" },

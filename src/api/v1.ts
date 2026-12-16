@@ -224,13 +224,18 @@ v1.get("/overview", async (c) => {
 // ── chess games (raw), summary ──
 const iso = (sec: number | null) => (sec == null ? null : new Date(sec * 1000).toISOString());
 const MATCH_SQL = `SELECT m.rowid AS rid, m.match_id, m.played_at, m.user_color, m.opponent_elo, m.opponent_type, m.result, m.outcome, m.reviewed,
-  md.end_condition, md.opening_family, md.opening_key, md.ply_count, md.elo_after
+  md.end_condition, md.opening_family, md.opening_key, md.ply_count, md.elo_after, md.is_hard_match, md.predicted_elo_win, md.predicted_elo_loss, md.predicted_elo_draw
   FROM matches m LEFT JOIN match_details md ON m.match_id = md.match_id`;
-interface MatchRow { rid: number; match_id: string; played_at: number | null; user_color: string | null; opponent_elo: number | null; opponent_type: string | null; result: string | null; outcome: string | null; reviewed: number | null; end_condition: string | null; opening_family: string | null; opening_key: string | null; ply_count: number | null; elo_after: number | null }
+interface MatchRow { rid: number; match_id: string; played_at: number | null; user_color: string | null; opponent_elo: number | null; opponent_type: string | null; result: string | null; outcome: string | null; reviewed: number | null; end_condition: string | null; opening_family: string | null; opening_key: string | null; ply_count: number | null; elo_after: number | null; is_hard_match: number | null; predicted_elo_win: number | null; predicted_elo_loss: number | null; predicted_elo_draw: number | null }
 const matchOut = (r: MatchRow) => ({
   match_id: r.match_id, played_at: iso(r.played_at), color: r.user_color?.toLowerCase() ?? null, result: resultOf(r), opponent_elo: r.opponent_elo, opponent_type: r.opponent_type,
   end_condition: r.end_condition, opening: r.opening_family ?? r.opening_key, plies: r.ply_count, elo_after: r.elo_after,
+  is_hard_match: r.is_hard_match == null ? null : r.is_hard_match === 1,
+  predicted_elo: r.predicted_elo_win == null && r.predicted_elo_loss == null && r.predicted_elo_draw == null ? null : { win: r.predicted_elo_win, loss: r.predicted_elo_loss, draw: r.predicted_elo_draw },
 });
+// Own ELO before a game = elo_after of the game right before it, and only then: if that one has no detail, it is null (never a stale value).
+const withEloBefore = (rows: MatchRow[], previousEloAfter: number | null) =>
+  rows.map((r, i) => ({ ...matchOut(r), elo_before: i === 0 ? previousEloAfter : rows[i - 1]!.elo_after }));
 // Not stored by the collector: time control, rated flag, own ELO before the game, platform.
 const MATCH_ORDER = "ORDER BY COALESCE(m.played_at, 0) ASC, m.rowid ASC";
 const epochRange = (from: string | undefined, to: string | undefined) => [from ? Date.parse(`${from}T00:00:00Z`) / 1000 : 0, to ? Date.parse(`${to}T00:00:00Z`) / 1000 + 86_400 : 9e12];
@@ -243,8 +248,10 @@ v1.get("/chess/games", async (c) => {
   if (cursor && (cp === undefined || cr === undefined || Number.isNaN(cp) || Number.isNaN(cr))) throw new InvalidCommandError("cursor is not valid");
   const rows = ((await c.env.DB.prepare(`${MATCH_SQL} WHERE COALESCE(m.played_at, 0) >= ? AND COALESCE(m.played_at, 0) < ? AND (COALESCE(m.played_at, 0) > ? OR (COALESCE(m.played_at, 0) = ? AND m.rowid > ?)) ${MATCH_ORDER} LIMIT ?`)
     .bind(lo, hi, cp, cp, cr, limit + 1).all<MatchRow>()).results ?? []);
-  const page = rows.slice(0, limit), last = page[page.length - 1];
-  return ok(c, { from: from ?? null, to: to ?? null, count: page.length, next_cursor: rows.length > limit && last ? `${last.played_at ?? 0}:${last.rid}` : null, synced_at: await syncedAt(c.env.DB), games: page.map(matchOut) });
+  const page = rows.slice(0, limit), last = page[page.length - 1], first = page[0];
+  const prev = first && (await c.env.DB.prepare(`${MATCH_SQL} WHERE COALESCE(m.played_at, 0) < ? OR (COALESCE(m.played_at, 0) = ? AND m.rowid < ?) ORDER BY COALESCE(m.played_at, 0) DESC, m.rowid DESC LIMIT 1`)
+    .bind(first.played_at ?? 0, first.played_at ?? 0, first.rid).first<MatchRow>());
+  return ok(c, { from: from ?? null, to: to ?? null, count: page.length, next_cursor: rows.length > limit && last ? `${last.played_at ?? 0}:${last.rid}` : null, synced_at: await syncedAt(c.env.DB), games: withEloBefore(page, prev?.elo_after ?? null) });
 });
 
 const tally = (rows: MatchRow[]) => {
@@ -279,6 +286,7 @@ v1.get("/chess/summary", async (c) => {
     streaks: { current: { kind: st.currentKind, length: st.currentStreak }, longest_win: st.longestWin, longest_loss: st.longestLoss },
     by_color: groupBy(rows, (r) => r.user_color?.toLowerCase() ?? null),
     by_end_condition: groupBy(rows, (r) => r.end_condition),
+    by_opponent_type: groupBy(rows, (r) => r.opponent_type), // bot vs pvp: the source has no time control, rated flag or platform
     by_opponent_elo_band: { expected_basis: "current_elo", bands },
     by_opening: { min_n: OPENING_MIN_N, openings: groupBy(rows, (r) => r.opening_family ?? r.opening_key, OPENING_MIN_N) },
   });
@@ -301,6 +309,29 @@ v1.get("/languages/daily", async (c) => {
   return ok(c, { from: from ?? null, to: to ?? null, synced_at: await syncedAt(c.env.DB), n_days: days.length, active_days: active.length, xp: spread(active.map((d) => d.xp), 1), days });
 });
 
+
+// XP gained per course (language) and day, derived from the course snapshots: this day's highest XP minus the highest of the previous
+// observed day of that course. A gap in the sync makes `from_date` older than the day before: the XP of the whole gap lands on `date`.
+// Unit/CEFR progress is not here: the source only carries the path of the active course.
+v1.get("/languages/courses/daily", async (c) => {
+  const { from, to } = range(c), t = today();
+  const start = from ?? shift(t, -90);
+  if (Date.parse(`${to ?? t}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`) > 366 * DAY_MS) throw new InvalidCommandError("the range cannot exceed 366 days");
+  // snapshots are read through their created_at index, one day before `start` so the first day has a baseline
+  const rows = ((await c.env.DB.prepare(
+    `SELECT o.course_id, MAX(o.learning_language) AS language, MAX(o.title) AS title, substr(o.observed_at, 1, 10) AS day, MAX(o.xp) AS xp, COUNT(*) AS observations
+     FROM snapshots s JOIN course_observations o ON o.snapshot_id = s.id
+     WHERE s.source = 'duolingo-lang' AND s.created_at >= ? AND o.xp IS NOT NULL AND substr(o.observed_at, 1, 10) <= ?
+     GROUP BY o.course_id, day ORDER BY o.course_id, day`).bind(shift(start, -1), to ?? "9999-99-99").all<{ course_id: string; language: string | null; title: string | null; day: string; xp: number; observations: number }>()).results ?? []);
+  const out: Array<{ date: string; course_id: string; language: string | null; xp_gained: number; xp_total: number; observations: number; from_date: string }> = [];
+  let prev: (typeof rows)[number] | undefined;
+  for (const r of rows) {
+    if (prev && prev.course_id === r.course_id && r.day >= start) out.push({ date: r.day, course_id: r.course_id, language: r.language, xp_gained: Math.max(r.xp - prev.xp, 0), xp_total: r.xp, observations: r.observations, from_date: prev.day });
+    prev = r;
+  }
+  return ok(c, { from: start, to: to ?? null, synced_at: await syncedAt(c.env.DB), n: out.length, rows: out.sort((a, b) => a.date.localeCompare(b.date) || a.course_id.localeCompare(b.course_id)) });
+});
+
 // ── full raw dump ──
 v1.get("/export", async (c) => {
   const db = c.env.DB;
@@ -313,7 +344,7 @@ v1.get("/export", async (c) => {
   return ok(c, {
     exported_at: new Date().toISOString(), synced_at: await syncedAt(db),
     games: Object.fromEntries(Object.entries(plays).map(([g, p]) => [g, p.map((x) => ({ ...x, ratio: ratioOf(x) }))])),
-    chess: { games: matches.map(matchOut), elo_series: elo.map((e) => ({ observed_at: e.created_at, elo: e.elo })) },
+    chess: { games: withEloBefore(matches, null), elo_series: elo.map((e) => ({ observed_at: e.created_at, elo: e.elo })) },
     languages: { daily: xp },
   });
 });
