@@ -39,7 +39,7 @@ export const OPENAPI = {
     },
     "/chess/games": {
       get: {
-        summary: "Raw games, oldest first, paged by cursor. Duolingo's chess has no time control, rated flag or platform (pvpMatchType is always normal); most opponents are bots. elo_before is the previous game's elo_after, null if that game has no detail. predicted_elo are the post-result ELOs Duolingo predicted.",
+        summary: "Raw games, oldest first, paged by cursor. Duolingo's chess has no time control, rated flag or platform (pvpMatchType is always normal); most opponents are bots. elo_after, elo_before, is_hard_match and predicted_elo have no source today: the collector's hydrated details never carry eloAfter, match flags or predictedEloAfterResult, so they are always null (checked in production, 2026-12-16). Do not build on them.",
         parameters: [dateParam("from"), dateParam("to"), { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 1000, default: 200 } }, { name: "cursor", in: "query", schema: { type: "string" } }],
         responses: { "200": json(obj({ from: nullable("string"), to: nullable("string"), count: { type: "integer" }, next_cursor: nullable("string"), synced_at: nullable("string"), games: { type: "array", items: ref("ChessGame") } })), ...errors },
       },
