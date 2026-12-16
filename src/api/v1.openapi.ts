@@ -53,6 +53,13 @@ export const OPENAPI = {
     },
     "/sync": { post: { summary: "Start a Duolingo sync run (the GitHub collector). Write token. 409 if one is already running; poll /sync/status?runId and /health synced_at.", security: [{ bearerWrite: [] }], responses: { "200": json({ type: "object" }, "Run started: contains runId"), "409": err("Already running"), "502": err("GitHub refused"), "503": err("Sync not configured"), ...errors } } },
     "/sync/status": { get: { summary: "Status of a sync run", parameters: [{ name: "runId", in: "query", required: true, schema: { type: "integer" } }], responses: { "200": json({ type: "object" }), "503": err("Sync not configured"), ...errors } } },
+    "/freshness": { get: { summary: "Last sync per source (chess, languages, games), gap dates in the last 30 days, and which sources are stale (> 24 h; games: no result for yesterday or today)", responses: { "200": json({ type: "object" }), ...errors } } },
+    "/pending": {
+      get: {
+        summary: "What is missing today in the player's timezone and which streaks are at risk. A game is at risk when it was played yesterday but not today. Duolingo is only as fresh as languages_synced_at. Only the 6 tracked games are listed.",
+        parameters: [{ name: "tz", in: "query", schema: { type: "string", examples: ["Europe/Madrid"] } }], responses: { "200": json({ type: "object" }), ...errors },
+      },
+    },
     "/export": { get: { summary: "Full raw dump: every game play, chess game, ELO snapshot and Duolingo day", responses: { "200": json({ type: "object" }), ...errors } } },
     "/languages": { get: { summary: "Courses with level and last reading", responses: { "200": json(ref("Languages")), ...errors } } },
   },
