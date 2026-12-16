@@ -71,3 +71,17 @@ A tap that opens or closes the block counts. Cut removes the block.
 |---|---|---|
 | Open a game from Partidas | `chess-game-open` | Partidas stops opening the viewer |
 | Save results (sheet or quick entry) | `games-save` | Owner decides: the register is the product's Games source |
+
+## Reading, 2026-12-16
+
+Read from Umami with the rules above, unchanged. Valid: page views on 18 of 18 days (rule: 10). Days are Europe/Madrid days with at least one hit. The window measured the pre-redesign interface; #275, #278 and #279 merged on 2026-12-15, after it.
+
+| Verdict | Surface (days) |
+|---|---|
+| Keep | Hoy register button (16), games-save (17), `/overview` (18), `/games` (10), games-period (7), `/chess` (8), `/languages` (4), games-open (3) |
+| Owner decides | chess-period (2), `/chess/partidas` (2), engine-game-open (1), languages-course-open (1), chess-detail (1), chess-profile (1), games-weekday (1), `/changes` (1, already removed in #278) |
+| Cut | `/profile` (0), languages-period (0), languages-detail (0), report-more/when/regular/trust (0), chess-game-open (0) |
+
+State in code on 2026-12-16: the Idiomas period chooser, Idiomas detail fold, the four report folds and `CHESS_LEGACY` are already gone (redesign). Still present: the `/profile` route (alias of Chess, wired into legacy URLs, nav highlighting and tests) and row-opening in Partidas (`chess-game-open`).
+
+Caveat: one user, 18 days; 1-2 day results are weak signal either way.
