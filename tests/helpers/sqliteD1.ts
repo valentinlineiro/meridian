@@ -12,6 +12,7 @@ export function createSqliteD1(migrations: string[]) {
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     first: async () => db.prepare(sql).get(...args) ?? null,
     run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
+    exec: () => db.prepare(sql).run(...args),
   });
-  return { db, d1: { prepare: (sql: string) => stmt(sql) } as unknown as D1Database };
+  return { db, d1: { prepare: (sql: string) => stmt(sql), batch: async (ss: { exec(): unknown }[]) => ss.map((x) => ({ meta: { changes: Number((x.exec() as any).changes) } })) } as unknown as D1Database };
 }

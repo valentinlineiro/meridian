@@ -9,6 +9,8 @@ import { linkedinGamesRoutes } from "../slices/linkedin-games/delivery/routes.ts
 import { dailyGoalRoutes } from "../slices/daily-goal/delivery/routes.ts";
 import { visitAnchorRoutes } from "../slices/visit-anchor/delivery/routes.ts";
 import { handleImport, json } from "./import.ts";
+import { hasBearer } from "./bearer.ts";
+import { v1 } from "./v1.ts";
 import { handleStats, handleLangStats, handleMatches, handleSnapshots } from "./stats.ts";
 import { handleMeStats } from "./me.ts";
 import { handleExportMatches } from "./export.ts";
@@ -58,6 +60,7 @@ app.use("/api/*", async (c, next) => {
 
 // ── Access policy: ONE place decides who may call what; anything not listed is closed. ──
 //   GET|HEAD /login, POST /login                -> public (the login itself; POST is same-origin + throttled)
+//   /api/v1/*                                   -> MERIDIAN_API_TOKEN (read) / MERIDIAN_API_WRITE_TOKEN (write), checked in v1.ts; /api/v1/health is open
 //   write (not GET/HEAD)                        -> IMPORT_TOKEN (machine)        [except identity writes below]
 //   machine read (pending-details, pending-threats, pending-engine) -> IMPORT_TOKEN
 //   POST /api/me/sync, PUT /api/me/settings, PUT /api/me/linkedin-games, PUT /api/me/linkedin-games/day, POST /api/me/linkedin-games/import, PUT /api/me/changes-anchor, POST /logout -> owner session + same-origin (CSRF)
@@ -66,21 +69,7 @@ app.use("/api/*", async (c, next) => {
 const MACHINE_READ = new Set(["/api/chess/matches/pending-details", "/api/chess/matches/pending-threats", "/api/chess/matches/pending-engine"]);
 const IDENTITY_WRITE = new Set(["/api/me/sync", "/api/me/settings", "/api/me/linkedin-games", "/api/me/linkedin-games/day", "/api/me/linkedin-games/import", "/api/me/changes-anchor", "/logout"]);
 
-const sha256 = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-
-// hash both sides to equal length, then compare without early exit
-const tokenMatches = async (given: string, expected: string): Promise<boolean> => {
-  const [a, b] = await Promise.all([sha256(given), sha256(expected)]);
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
-  return diff === 0;
-};
-
-const hasImportToken = async (c: Context<AppEnv>): Promise<boolean> => {
-  const given = /^Bearer (.+)$/i.exec(c.req.header("Authorization") ?? "")?.[1];
-  // fail closed: a missing IMPORT_TOKEN secret must never leave anything open
-  return !!c.env.IMPORT_TOKEN && !!given && (await tokenMatches(given, c.env.IMPORT_TOKEN));
-};
+const hasImportToken = (c: Context<AppEnv>) => hasBearer(c.req.raw, c.env.IMPORT_TOKEN);
 
 const sessionIdentity = async (c: Context<AppEnv>): Promise<string | null> => {
   // Seam for composition only (src/dev.ts, tests): an outer app may establish the identity in code.
@@ -99,6 +88,8 @@ app.use("*", async (c, next) => {
   const url = new URL(c.req.url);
   const path = url.pathname;
   const isRead = c.req.method === "GET" || c.req.method === "HEAD";
+
+  if (path.startsWith("/api/v1/")) return next(); // the machine API (src/api/v1.ts) has its own bearer auth and JSON errors
 
   if (path === "/login" && (isRead || c.req.method === "POST")) {
     c.set("email", null);
@@ -265,6 +256,8 @@ app.get("/api/trajectory", async (c) => {
     return mapError(c, err);
   }
 });
+
+app.route("/api/v1", v1);
 
 app.get("/linkedin-games", () => new Response(null, { status: 302, headers: { location: "/games" } })); // old path of /games
 

@@ -4,6 +4,8 @@ import { z } from "zod";
 export const envSchema = z.object({
   DB: z.custom<D1Database>((v) => typeof (v as any)?.prepare === "function"),
   IMPORT_TOKEN: z.string().optional(),
+  MERIDIAN_API_TOKEN: z.string().optional(),
+  MERIDIAN_API_WRITE_TOKEN: z.string().optional(),
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD_HASH: z.string().optional(),
   SESSION_SECRET: z.string().optional(),
