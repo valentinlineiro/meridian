@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { RecordGameResult } from "../../../src/slices/linkedin-games/application/RecordGameResult.ts";
 import { GetSummary } from "../../../src/slices/linkedin-games/application/GetSummary.ts";
 import { GetDay } from "../../../src/slices/linkedin-games/application/GetDay.ts";
-import { InvalidGameResult, InvalidPlayDate } from "../../../src/slices/linkedin-games/domain/LinkedinGames.ts";
+import { comparableDays, InvalidGameResult, InvalidPlayDate } from "../../../src/slices/linkedin-games/domain/LinkedinGames.ts";
 import { NotFoundError } from "../../../src/application/errors.ts";
 import { InMemoryDayRecordStore, owners } from "./fakes.ts";
 
@@ -25,7 +25,32 @@ const zip = { ownerEmail: OWNER, date: DAY, game: "zip", score: "0:08", avg: "0:
 describe("RecordGameResult", () => {
   it("shouldStoreTimeInSecondsAndKeepOriginalStringsWhenResultIsValid", async () => {
     const day = await record.execute(zip);
-    expect(day.games.zip).toEqual({ number: 449, score: "0:08", scoreSeconds: 8, avg: "0:17", avgSeconds: 17 });
+    expect(day.games.zip).toEqual({ number: 449, score: "0:08", scoreSeconds: 8, avg: "0:17", avgSeconds: 17, avgCapturedAt: expect.any(String) });
+  });
+
+  it("shouldStampTheAverageWhenNewOrChangedAndKeepTheStampWhenItIsTheSameOrAbsent", async () => {
+    const first = (await record.execute(zip)).games.zip as { avgCapturedAt?: string };
+    expect(first.avgCapturedAt).toMatch(/^2026-10-13T10:00:0\d\.000Z$/);
+    await record.execute(zip); // a retry: same average, nothing new, no duplicate version
+    expect(store.versions).toHaveLength(1);
+    const timeOnly = (await record.execute({ ownerEmail: OWNER, date: DAY, game: "zip", score: "0:09" })).games.zip as { avgCapturedAt?: string };
+    expect(timeOnly.avgCapturedAt).toBe(first.avgCapturedAt); // correcting the time does not re-capture the average
+    const recaptured = (await record.execute({ ...zip, avg: "0:12" })).games.zip as { avgCapturedAt?: string; avgSeconds: number };
+    expect(recaptured.avgSeconds).toBe(12);
+    expect(recaptured.avgCapturedAt! > first.avgCapturedAt!).toBe(true); // a recapture updates average and stamp together
+    const noAvg = (await record.execute({ ownerEmail: OWNER, date: DAY, game: "tango", score: "0:30" })).games.tango as Record<string, unknown>;
+    expect(noAvg).not.toHaveProperty("avgCapturedAt");
+  });
+
+  it("shouldDropOnlyTheAveragesWithoutACaptureTimeWhenSelectingComparableDays", () => {
+    const days = [
+      { schema: 1 as const, date: "2026-12-10", games: { zip: { scoreSeconds: 20, avg: "0:17", avgSeconds: 17 } } }, // before the stamp existed
+      { schema: 1 as const, date: "2026-12-18", games: { zip: { scoreSeconds: 25, avg: "0:17", avgSeconds: 17, avgCapturedAt: "2026-12-18T21:30:00.000Z" } } },
+    ];
+    const out = comparableDays(days);
+    expect(out[0]!.games.zip).toEqual({ scoreSeconds: 20 }); // the time stays, the incomparable average goes
+    expect(out[1]!.games.zip).toEqual(days[1]!.games.zip);
+    expect(days[0]!.games.zip).toHaveProperty("avgSeconds"); // the input is untouched
   });
 
   it("shouldKeepEarlierGamesWhenAnotherGameIsRecordedTheSameDay", async () => {
@@ -53,7 +78,7 @@ describe("RecordGameResult", () => {
   it("shouldKeepAverageAndPuzzleNumberWhenOnlyTheTimeIsCorrected", async () => {
     await record.execute(zip);
     const day = await record.execute({ ownerEmail: OWNER, date: DAY, game: "zip", score: "0:09" });
-    expect(day.games.zip).toEqual({ number: 449, score: "0:09", scoreSeconds: 9, avg: "0:17", avgSeconds: 17 });
+    expect(day.games.zip).toEqual({ number: 449, score: "0:09", scoreSeconds: 9, avg: "0:17", avgSeconds: 17, avgCapturedAt: expect.any(String) });
   });
 
   it("shouldReplaceAverageAndNumberWhenNewValuesAreGiven", async () => {

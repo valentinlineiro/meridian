@@ -50,8 +50,8 @@ export class SaveDay {
     const games: SaveDayResult["games"] = [];
     for (const { game, score, avg, entry } of entries) {
       const prev = before?.games[game];
-      next = withGame(next, game, entry);
-      if (avg === null) { const { avg: _a, avgSeconds: _s, ...rest } = next.games[game] as Record<string, unknown>; next = { ...next, games: { ...next.games, [game]: rest } }; }
+      next = withGame(next, game, entry, this.now().toISOString());
+      if (avg === null) { const { avg: _a, avgSeconds: _s, avgCapturedAt: _c, ...rest } = next.games[game] as Record<string, unknown>; next = { ...next, games: { ...next.games, [game]: rest } }; }
       const kept = next.games[game] as { avg?: string };
       const status = prev === undefined ? "new" : JSON.stringify(sortKeys(prev)) === JSON.stringify(sortKeys(next.games[game])) ? "same" : "changed";
       games.push({ game, score: entry.score, avg: kept.avg ?? null, status });

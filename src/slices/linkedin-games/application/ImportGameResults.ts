@@ -50,7 +50,7 @@ export class ImportGameResults {
       const games = new Map<GameKey, ImportedGame>();
       for (const e of valid.filter((v) => v.date === date)) {
         const prev = before?.games[e.game];
-        next = withGame(next, e.game, e.entry);
+        next = withGame(next, e.game, e.entry, this.now().toISOString());
         const status = prev === undefined ? "new" : JSON.stringify(sortKeys(prev)) === JSON.stringify(sortKeys(next.games[e.game])) ? "same" : "changed";
         games.set(e.game, { game: e.game, score: e.score, avg: e.avg, status });
       }

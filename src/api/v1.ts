@@ -18,7 +18,7 @@ import { getLanguages } from "../application/getLanguages.ts";
 import { InvalidCommandError, NotFoundError } from "../application/errors.ts";
 import { DAY_RECORD_STORE, GET_DAY, OWNER_LOOKUP, RECORD_GAME_RESULT } from "../slices/linkedin-games/module.ts";
 import { summarize, type Summary } from "../slices/linkedin-games/domain/GameStats.ts";
-import { GAME_KEYS, assertPlayDate, playerToday } from "../slices/linkedin-games/domain/LinkedinGames.ts";
+import { GAME_KEYS, assertPlayDate, comparableAvgSeconds, comparableDays, playerToday } from "../slices/linkedin-games/domain/LinkedinGames.ts";
 import { handleSyncRequest, handleSyncStatus, syncTarget } from "./sync.ts";
 import { OPENAPI } from "./v1.openapi.ts";
 
@@ -70,7 +70,8 @@ v1.use("*", async (c, next) => {
 });
 
 // ── games ──
-interface Play { date: string; seconds: number; daily_avg_seconds: number | null; number: number | null }
+// daily_avg_seconds is what was stored; avg_comparable is the same average only when its capture time is known (see comparableAvgSeconds)
+interface Play { date: string; seconds: number; daily_avg_seconds: number | null; avg_captured_at: string | null; avg_comparable: number | null; number: number | null }
 const owner = async (c: Context<V1>) => {
   const email = c.env.ADMIN_EMAIL;
   const id = email ? await c.get("container").resolve(OWNER_LOOKUP).resolveOwnerId(email) : null;
@@ -82,17 +83,24 @@ const loadGames = async (c: Context<V1>) => {
   const days = await c.get("container").resolve(DAY_RECORD_STORE).all(await owner(c));
   const plays: Record<string, Play[]> = {};
   for (const d of days) for (const [game, e] of Object.entries(d.games)) {
-    const g = e as { scoreSeconds?: unknown; avgSeconds?: unknown; number?: unknown } | null;
+    const g = e as { scoreSeconds?: unknown; avgSeconds?: unknown; avgCapturedAt?: unknown; number?: unknown } | null;
     if (typeof g?.scoreSeconds !== "number") continue;
-    (plays[game] ??= []).push({ date: d.date, seconds: g.scoreSeconds, daily_avg_seconds: typeof g.avgSeconds === "number" ? g.avgSeconds : null, number: typeof g.number === "number" ? g.number : null });
+    (plays[game] ??= []).push({ date: d.date, seconds: g.scoreSeconds, daily_avg_seconds: typeof g.avgSeconds === "number" ? g.avgSeconds : null, avg_captured_at: typeof g.avgCapturedAt === "string" ? g.avgCapturedAt : null, avg_comparable: comparableAvgSeconds(g), number: typeof g.number === "number" ? g.number : null });
   }
-  return { plays, summary: summarize(days, today()) as Summary };
+  // The trend and every Vale-facing measure use all the data; the beat rate and streak compare against the day's average,
+  // so they use only averages whose capture time is known (see comparableAvgSeconds).
+  const summary = summarize(days, today()) as Summary, comparable = summarize(comparableDays(days), today()) as Summary;
+  for (const [g, s] of Object.entries(summary.games)) {
+    s.beatAvgRate = comparable.games[g]?.beatAvgRate ?? null;
+    s.beatStreak = comparable.games[g]?.beatStreak ?? { current: 0, max: 0, maxDate: null };
+  }
+  return { plays, summary };
 };
 const since = (p: Play[], days: number) => p.filter((x) => x.date > shift(today(), -days));
 // Positive = faster than the day's average.
-const vsAvgPct = (p: Play) => (p.daily_avg_seconds ? round(((p.daily_avg_seconds - p.seconds) / p.daily_avg_seconds) * 100) : null);
+const vsAvgPct = (p: Play) => (p.avg_comparable ? round(((p.avg_comparable - p.seconds) / p.avg_comparable) * 100) : null);
 // time / the day's published average: below 1 is faster than the day. It separates a hard puzzle from a bad day.
-const ratioOf = (p: Play) => (p.daily_avg_seconds ? round(p.seconds / p.daily_avg_seconds, 3) : null);
+const ratioOf = (p: Play) => (p.avg_comparable ? round(p.seconds / p.avg_comparable, 3) : null);
 
 const quantile = (sorted: number[], q: number) => {
   if (!sorted.length) return null;
@@ -156,8 +164,8 @@ v1.post("/games/results", async (c) => {
   const saved = await k.resolve(RECORD_GAME_RESULT).execute({
     ownerEmail, game: b.game, date: b.date, score: mmss(b.seconds), avg: b.daily_avg_seconds == null ? null : mmss(b.daily_avg_seconds), number: b.number, tz: b.tz,
   });
-  const g = saved.games[b.game] as { scoreSeconds: number; avgSeconds?: number; number?: number | null };
-  return ok(c, { game: b.game, date: saved.date, seconds: g.scoreSeconds, daily_avg_seconds: g.avgSeconds ?? null, number: g.number ?? null }, before ? 200 : 201);
+  const g = saved.games[b.game] as { scoreSeconds: number; avgSeconds?: number; avgCapturedAt?: string; number?: number | null };
+  return ok(c, { game: b.game, date: saved.date, seconds: g.scoreSeconds, daily_avg_seconds: g.avgSeconds ?? null, avg_captured_at: g.avgCapturedAt ?? null, number: g.number ?? null }, before ? 200 : 201);
 });
 
 // ── chess ──
