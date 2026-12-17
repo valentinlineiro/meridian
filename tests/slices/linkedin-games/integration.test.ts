@@ -59,7 +59,7 @@ describe("linkedin games manual entry over HTTP and D1", () => {
     await new Promise((r) => setTimeout(r, 5));
     await put({ date: "2026-10-13", game: "zip", score: "0:09", avg: null, number: null });
     const body: any = await (await get("2026-10-13")).json();
-    expect(body.day.games.zip).toEqual({ number: 449, score: "0:09", scoreSeconds: 9, avg: "0:17", avgSeconds: 17 });
+    expect(body.day.games.zip).toEqual({ number: 449, score: "0:09", scoreSeconds: 9, avg: "0:17", avgSeconds: 17, avgCapturedAt: expect.any(String) });
   });
 
   it("shouldNotAddAVersionWhenTheSameRequestIsRetried", async () => {

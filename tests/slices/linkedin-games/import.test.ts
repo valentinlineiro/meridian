@@ -27,7 +27,7 @@ describe("ImportGameResults", () => {
     expect(r.applied).toBe(true);
     expect(store.versions).toHaveLength(1);
     expect(Object.keys(store.versions[0]!.record.games).sort()).toEqual(["mini_sudoku", "patches", "queens", "tango", "wend", "zip"]);
-    expect(store.versions[0]!.record.games.zip).toEqual({ number: null, score: "0:06", scoreSeconds: 6, avg: "0:12", avgSeconds: 12 });
+    expect(store.versions[0]!.record.games.zip).toEqual({ number: null, score: "0:06", scoreSeconds: 6, avg: "0:12", avgSeconds: 12, avgCapturedAt: expect.any(String) });
     expect(r.days).toHaveLength(1);
     expect(r.days[0]!.games.every((g) => g.status === "new")).toBe(true);
   });

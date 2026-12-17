@@ -45,7 +45,7 @@ describe("/api/v1 machine API", () => {
   it("shouldCreateThenUpdateIdempotentlyPerGameAndDate", async () => {
     const first = await call("POST", "/games/results", WRITE, result());
     expect(first.status).toBe(201);
-    expect(await first.json()).toEqual({ game: "zip", date: "2026-12-15", seconds: 25, daily_avg_seconds: 17, number: null });
+    expect(await first.json()).toEqual({ game: "zip", date: "2026-12-15", seconds: 25, daily_avg_seconds: 17, avg_captured_at: expect.any(String), number: null });
     expect((await call("POST", "/games/results", WRITE, result())).status).toBe(200);
     const changed = await call("POST", "/games/results", WRITE, result({ seconds: 20 }));
     expect(changed.status).toBe(200);
@@ -85,6 +85,22 @@ describe("/api/v1 machine API", () => {
     const h = (await (await call("GET", "/games/zip/history", READ)).json()) as any;
     expect(h.series[0].ratio).toBe(2);
     expect(h.summary.seconds.n).toBe(3);
+  });
+
+  it("shouldIgnoreAveragesWithoutACaptureTimeInRatiosBeatRateAndStreakButKeepTheTimes", async () => {
+    for (const [i, s] of [34, 17, 25].entries()) await call("POST", "/games/results", WRITE, result({ date: `2026-12-1${i}`, seconds: s }));
+    // 2026-12-10 predates avgCapturedAt: strip it as it would be in the stored history
+    db.exec(`UPDATE snapshots SET raw_json = json_remove(raw_json, '$.games.zip.avgCapturedAt') WHERE json_extract(raw_json, '$.date') = '2026-12-10'`);
+    const g = ((await (await call("GET", "/games", READ)).json()) as any).games[0];
+    expect(g.windows.all.seconds.n).toBe(3); // Vale's times are all there
+    expect(g.windows.all.ratio.n).toBe(2); // the average without a capture time is not comparable
+    expect(g.best_ratio).toEqual({ date: "2026-12-11", ratio: 1 });
+    expect(g.worst_ratio).toEqual({ date: "2026-12-12", ratio: 1.471 });
+    expect(g.beat_daily_avg_pct).toBe(0); // 17 vs 17 and 25 vs 17: neither beats it; the stripped day (34 vs 17) is not counted either
+    const h = (await (await call("GET", "/games/zip/history", READ)).json()) as any;
+    expect(h.series[0]).toMatchObject({ date: "2026-12-10", seconds: 34, daily_avg_seconds: 17, ratio: null, vs_daily_avg_pct: null });
+    expect(h.series[0].avg_captured_at).toBeNull();
+    expect(h.series[1].avg_captured_at).toEqual(expect.any(String));
   });
 
   it("shouldServeRawChessGamesSummaryAndExport", async () => {

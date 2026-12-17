@@ -81,10 +81,13 @@ export const emptyDay = (date: string, tz?: string): DayRecord => ({ schema: 1, 
 
 // Editing a game updates what was typed and keeps what was not: an empty average or puzzle number never erases a stored
 // one, and metadata from another capture survives. There is deliberately no way to clear a field (see contract L10).
-export function withGame(day: DayRecord, game: string, entry: GameEntry): DayRecord {
+// `at` (ISO instant of this write) stamps avgCapturedAt, but only when the average is new or changed: re-sending the same
+// average keeps its original stamp, so a retry is still "nothing changed" (sameGames) and appends no duplicate version.
+export function withGame(day: DayRecord, game: string, entry: GameEntry, at?: string): DayRecord {
   const prev = day.games[game];
   const base = prev && typeof prev === "object" && !Array.isArray(prev) ? (prev as Record<string, unknown>) : {};
   const merged: Record<string, unknown> = { ...base, ...entry };
+  if (at && entry.avg !== undefined && entry.avg !== base.avg) merged.avgCapturedAt = at;
   if (entry.number === null && base.number != null) merged.number = base.number;
   return { ...day, games: { ...day.games, [game]: merged } };
 }
@@ -93,3 +96,19 @@ export function withGame(day: DayRecord, game: string, entry: GameEntry): DayRec
 export const sameGames = (a: DayRecord, b: DayRecord): boolean => JSON.stringify(sortKeys(a.games)) === JSON.stringify(sortKeys(b.games));
 export const sortKeys = (v: unknown): unknown =>
   v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys((v as any)[k])])) : v;
+
+// The day's published average moves during the day (it is a running figure), so an average is only comparable with others when
+// we know when it was captured. Averages stored before avgCapturedAt existed (everything up to 2026-12-17) have no stamp and
+// are not comparable: the machine API's ratios, beat rate and streak ignore them, while Vale's own times stay untouched.
+export const comparableAvgSeconds = (g: { avgSeconds?: unknown; avgCapturedAt?: unknown } | null | undefined): number | null =>
+  typeof g?.avgCapturedAt === "string" && typeof g.avgSeconds === "number" && g.avgSeconds > 0 ? g.avgSeconds : null;
+
+// The days as the statistics must see them: an average without a comparable capture time is dropped from its entry, so
+// ratios, beat rates and streaks cannot use it. The times themselves, and the stored data, are untouched.
+export const comparableDays = (days: DayRecord[]): DayRecord[] =>
+  days.map((d) => ({ ...d, games: Object.fromEntries(Object.entries(d.games).map(([game, e]) => {
+    const g = e as { avg?: unknown; avgSeconds?: unknown; avgCapturedAt?: unknown } | null;
+    if (!g || g.avgSeconds === undefined || comparableAvgSeconds(g) !== null) return [game, e];
+    const { avg: _a, avgSeconds: _s, ...rest } = g;
+    return [game, rest];
+  })) }));

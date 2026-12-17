@@ -23,7 +23,7 @@ export class RecordGameResult {
     if (!ownerId) throw new NotFoundError("no owner account");
     const stored = await this.days.latest(ownerId, date);
     const current = stored ?? emptyDay(date, c.tz);
-    const next = withGame(current, c.game, entry);
+    const next = withGame(current, c.game, entry, this.now().toISOString());
     if (stored && sameGames(stored, next)) return stored; // nothing changed: no duplicate version
     // One instant per operation. A retry of a request that already succeeded finds the games unchanged and appends nothing.
     // capturedAt keeps every version's checksum distinct, so correcting a value back to an earlier one is not deduplicated away.
