@@ -28,6 +28,7 @@ import { createHmacSessionCodec } from "../infrastructure/auth/hmacSessionCodec.
 import { isWellFormedHash, pbkdf2PasswordVerifier } from "../infrastructure/auth/pbkdf2PasswordVerifier.ts";
 import { createD1LoginThrottle } from "../infrastructure/d1/d1LoginThrottleAdapter.ts";
 import { InvalidCredentialsError, TooManyAttemptsError } from "../application/errors.ts";
+import { clientNetwork } from "./clientNetwork.ts";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, isSameOrigin, loginPage, redirect, safeNext, sessionCookie } from "./login.ts";
 import { createD1TrajectoryAdapter } from "../infrastructure/d1/d1TrajectoryAdapter.ts";
 import { getTrajectoryUseCase } from "../application/getTrajectoryUseCase.ts";
@@ -136,6 +137,7 @@ app.post("/login", async (c) => {
         passwordHash: ADMIN_PASSWORD_HASH,
         nowMs: Date.now(),
         ttlSeconds: SESSION_TTL_SECONDS,
+        client: clientNetwork(c.req.header("cf-connecting-ip")),
       },
     );
     return redirect(next, sessionCookie(token));

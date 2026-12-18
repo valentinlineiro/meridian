@@ -81,7 +81,7 @@ Contracts for the language module are in `docs/contracts/` (written in Spanish).
 - **Authentication** — single-owner login; password verified with salted PBKDF2-SHA256; the check runs even when the e-mail is wrong.
 - **Sessions** — stateless `__Host-` cookie (`HttpOnly; Secure; SameSite=Lax`), HMAC-SHA256 signed, 7-day expiry; rotating the secret invalidates all sessions.
 - **CSRF** — cookie-authenticated writes additionally require a same-origin signal.
-- **Throttling** — 10 failed attempts per 15 minutes, reserved atomically in D1 *before* the password check, so a concurrent burst cannot exceed the limit.
+- **Throttling** — 10 failed attempts per 15 minutes per client address (IPv6 /64), 200 across all, reserved atomically in D1 *before* the password check, so a concurrent burst cannot exceed the limit.
 - **No CORS** — the dashboard is same-origin; no cross-origin headers are ever emitted.
 
 ## Testing

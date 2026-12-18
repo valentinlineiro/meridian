@@ -14,7 +14,7 @@ const nowSec = () => Math.floor(Date.now() / 1000);
 const cookieFor = async (claims = { sub: ADMIN, exp: nowSec() + 600 }, c = codec) => `__Host-session=${await c.sign(claims)}`;
 
 let d1: D1Database;
-beforeAll(() => { d1 = createSqliteD1(["0004_users.sql", "0010_login_failures.sql"]).d1; });
+beforeAll(() => { d1 = createSqliteD1(["0004_users.sql", "0010_login_failures.sql", "0021_login_failures_client.sql"]).d1; });
 
 const ASSETS = { fetch: async () => new Response("<app-root></app-root>", { headers: { "content-type": "text/html" } }) }; // the Angular bundle
 const env = (over: Partial<Env> = {}): Env =>

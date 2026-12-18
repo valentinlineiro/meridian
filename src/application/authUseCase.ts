@@ -14,18 +14,19 @@ export interface LoginInput {
   passwordHash: string;
   nowMs: number;
   ttlSeconds: number;
+  client: string; // who is trying, as far as the throttle is concerned
 }
 
 // Single-owner login. The password is always verified (even for a wrong email) so response time does not
-// reveal which part was wrong. Attempts are reserved atomically (before verifying) and throttled globally: there is exactly one account to protect.
+// reveal which part was wrong. Attempts are reserved atomically (before verifying) and throttled per client, so a stranger cannot lock the owner out.
 export async function loginUseCase(ports: LoginPorts, i: LoginInput): Promise<string> {
-  if (!(await ports.throttle.tryAcquire(i.nowMs))) throw new TooManyAttemptsError();
+  if (!(await ports.throttle.tryAcquire(i.nowMs, i.client))) throw new TooManyAttemptsError();
 
   const passwordOk = await ports.passwords.verify(i.password, i.passwordHash);
   const emailOk = i.email.trim().toLowerCase() === i.adminEmail.toLowerCase();
   if (!passwordOk || !emailOk) throw new InvalidCredentialsError(); // the reserved attempt stays recorded
 
-  await ports.throttle.reset();
+  await ports.throttle.reset(i.client);
   return ports.sessions.sign({ sub: i.adminEmail, exp: Math.floor(i.nowMs / 1000) + i.ttlSeconds });
 }
 

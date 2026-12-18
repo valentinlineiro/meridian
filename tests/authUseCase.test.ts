@@ -4,7 +4,7 @@ import { InvalidCredentialsError, TooManyAttemptsError } from "../src/applicatio
 import type { LoginThrottle, PasswordVerifier, SessionCodec } from "../src/ports/authPort.ts";
 
 const NOW = 1_700_000_000_000;
-const input: LoginInput = { email: "Owner@Example.com", password: "pw", adminEmail: "owner@example.com", passwordHash: "H", nowMs: NOW, ttlSeconds: 100 };
+const input: LoginInput = { email: "Owner@Example.com", password: "pw", adminEmail: "owner@example.com", passwordHash: "H", nowMs: NOW, ttlSeconds: 100, client: "203.0.113.1" };
 
 function ports(passwordOk = true, locked = false) {
   const passwords: PasswordVerifier = { verify: vi.fn(async () => passwordOk) };
@@ -18,14 +18,14 @@ describe("loginUseCase", () => {
     const p = ports();
     const token = await loginUseCase(p, input);
     expect(token).toBe(`signed:owner@example.com:${NOW / 1000 + 100}`);
-    expect(p.throttle.tryAcquire).toHaveBeenCalledWith(NOW);
-    expect(p.throttle.reset).toHaveBeenCalled();
+    expect(p.throttle.tryAcquire).toHaveBeenCalledWith(NOW, "203.0.113.1");
+    expect(p.throttle.reset).toHaveBeenCalledWith("203.0.113.1");
   });
 
   it("shouldRejectAndKeepTheReservedAttemptWhenPasswordIsWrong", async () => {
     const p = ports(false);
     await expect(loginUseCase(p, input)).rejects.toBeInstanceOf(InvalidCredentialsError);
-    expect(p.throttle.tryAcquire).toHaveBeenCalledWith(NOW);
+    expect(p.throttle.tryAcquire).toHaveBeenCalledWith(NOW, "203.0.113.1");
     expect(p.throttle.reset).not.toHaveBeenCalled();
     expect(p.sessions.sign).not.toHaveBeenCalled();
   });
