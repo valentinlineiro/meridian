@@ -1,7 +1,7 @@
 import { DomainError } from "../../../kernel/errors.ts";
 
 // The games recorded by hand. Keys match the ingestion contract (docs/contracts/2026-10-13-linkedin-games-ingestion-contract.md).
-export const GAME_KEYS = ["wend", "tango", "zip", "patches", "mini_sudoku", "queens"] as const;
+export const GAME_KEYS = ["wend", "tango", "zip", "patches", "mini_sudoku", "queens", "crossclimb"] as const;
 export type GameKey = (typeof GAME_KEYS)[number];
 
 export type GameField = "game" | "score" | "avg" | "date";

@@ -94,7 +94,7 @@ export function formVerdict(label: string): Verdict {
   }
 }
 
-export const GAME_NAMES: Record<string, string> = { zip: 'Zip', tango: 'Tango', queens: 'Queens', mini_sudoku: 'Mini Sudoku', patches: 'Patches', wend: 'Wend' };
+export const GAME_NAMES: Record<string, string> = { zip: 'Zip', tango: 'Tango', queens: 'Queens', mini_sudoku: 'Mini Sudoku', patches: 'Patches', wend: 'Wend', crossclimb: 'Crossclimb' };
 export const gameName = (k: string): string => GAME_NAMES[k] || k;
 export const gdays = (n: number) => n + (n === 1 ? ' día' : ' días');
 
