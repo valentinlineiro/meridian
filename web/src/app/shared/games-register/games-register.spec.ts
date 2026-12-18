@@ -38,10 +38,10 @@ describe('GamesRegister', () => {
   const isOpen = () => el.querySelector('dialog')!.hasAttribute('open');
   const click = async (sel: string) => { el.querySelector<HTMLElement>(sel)!.click(); await tick(); };
 
-  it('shouldListTheSixGamesWithYourTimeAndTheLinkedinAverageEach', async () => {
+  it('shouldListTheSevenGamesWithYourTimeAndTheLinkedinAverageEach', async () => {
     await open();
     const rows = [...el.querySelectorAll('#lgRegRows [data-game]')];
-    expect(rows.map((r) => r.getAttribute('data-game'))).toEqual(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend']);
+    expect(rows.map((r) => r.getAttribute('data-game'))).toEqual(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend', 'crossclimb']);
     for (const r of rows) { expect(r.querySelectorAll('input')).toHaveLength(1); expect(r.querySelector('.lgreg-addavg')).not.toBeNull(); } // the average is asked for, not shown six times
     expect(el.querySelector('#lgReg-zip-score')!.getAttribute('aria-label')).toBe('Zip: tu tiempo');
     expect(el.querySelector('#lgReg-zip-addavg')!.getAttribute('aria-label')).toBe('Añadir la media de LinkedIn de Zip');

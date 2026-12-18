@@ -19,7 +19,7 @@ export const OPENAPI = {
     "/games": { get: { summary: "Per-game summary", responses: { "200": json(obj({ as_of: { type: "string", format: "date" }, games: { type: "array", items: ref("GameSummary") } })), ...errors } } },
     "/games/{game}/history": {
       get: {
-        summary: "Daily series of one game", parameters: [{ name: "game", in: "path", required: true, schema: { type: "string", enum: ["wend", "tango", "zip", "patches", "mini_sudoku", "queens"] } }, dateParam("from"), dateParam("to")],
+        summary: "Daily series of one game", parameters: [{ name: "game", in: "path", required: true, schema: { type: "string", enum: ["wend", "tango", "zip", "patches", "mini_sudoku", "queens", "crossclimb"] } }, dateParam("from"), dateParam("to")],
         responses: { "200": json(obj({ game: { type: "string" }, from: nullable("string"), to: nullable("string"), count: { type: "integer" }, series: { type: "array", items: ref("Play") } })), ...errors },
       },
     },

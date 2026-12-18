@@ -85,4 +85,10 @@ describe("parseGamesText", () => {
     expect(comma.errors).toEqual([]);
     expect(comma.entries.map((e) => [e.game, e.score, e.avg])).toEqual([["zip", "0:06", "1:12"], ["tango", "0:05", "0:09"]]);
   });
+
+  it("shouldAcceptCrossclimbByInitialAndNameWhenParsingText", () => {
+    const { entries, errors } = parseGamesText("C, 1:20, 2:00\nCrossclimb 95\ncross, 0:59", TODAY);
+    expect(errors).toEqual([]);
+    expect(entries.map((e) => [e.game, e.score, e.avg])).toEqual([["crossclimb", "1:20", "2:00"], ["crossclimb", "1:35", null], ["crossclimb", "0:59", null]]);
+  });
 });

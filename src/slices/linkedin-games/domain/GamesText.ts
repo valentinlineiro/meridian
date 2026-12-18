@@ -4,11 +4,11 @@ export interface ParsedEntry { line: number; date: string; game: GameKey; score:
 // field says which part of the line is wrong ("line" when the whole line is not understood), so the sheet can use its own sentence.
 export interface LineError { line: number; text: string; reason: string; field: "game" | "score" | "avg" | "date" | "line" }
 
-// The one place to teach the parser a game. Pinpoint and Crossclimb are not here on purpose: they need their own result shape
+// The one place to teach the parser a game. Pinpoint is not here on purpose: it needs its own result shape
 // (guesses, not time) and an explicit decision first (contract L10).
 const ALIASES: Record<string, GameKey> = {
   p: "patches", patches: "patches", w: "wend", wend: "wend", s: "mini_sudoku", sudoku: "mini_sudoku", minisudoku: "mini_sudoku",
-  z: "zip", zip: "zip", q: "queens", queens: "queens", t: "tango", tango: "tango",
+  z: "zip", zip: "zip", q: "queens", queens: "queens", t: "tango", tango: "tango", c: "crossclimb", cross: "crossclimb", crossclimb: "crossclimb",
 };
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[\s_-]+/g, "");
 const gameOf = (s: string): GameKey | undefined => ALIASES[norm(s)];
