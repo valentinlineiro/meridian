@@ -15,7 +15,7 @@ let state: ReturnType<typeof createSqliteD1>;
 let env: Env;
 beforeAll(async () => { hash = await hashPassword(PASSWORD); });
 beforeEach(() => {
-  state = createSqliteD1(["0004_users.sql", "0010_login_failures.sql"]);
+  state = createSqliteD1(["0004_users.sql", "0010_login_failures.sql", "0021_login_failures_client.sql"]);
   env = { DB: state.d1, SESSION_SECRET: SECRET, ADMIN_EMAIL: ADMIN, ADMIN_PASSWORD_HASH: hash, IMPORT_TOKEN: "t" } as unknown as Env;
 });
 
@@ -126,5 +126,22 @@ describe("login flow", () => {
   it("shouldEscapeTheNextValueInTheForm", async () => {
     const res = await worker.fetch(new Request(`${BASE}/login?next=${encodeURIComponent('/x"><script>alert(1)</script>')}`), env);
     expect(await res.text()).not.toContain("<script>alert(1)");
+  });
+});
+
+describe("login throttle by client", () => {
+  const from = (ip: string, password = "wrong wrong wrong") =>
+    login({ ...good, password }, { "sec-fetch-site": "same-origin", "cf-connecting-ip": ip });
+
+  it("shouldLetTheOwnerInWhenAStrangerExhaustsTheirAttempts", async () => {
+    for (let i = 0; i < MAX_FAILURES; i++) await from("198.51.100.9");
+    expect((await from("198.51.100.9", PASSWORD)).status).toBe(429);
+    expect((await from("203.0.113.1", PASSWORD)).status).toBe(303);
+  });
+
+  it("shouldCountAnIpv6NetworkAsOneClient", async () => {
+    for (let i = 0; i < MAX_FAILURES; i++) await from(`2001:db8:1:2::${i + 1}`);
+    expect((await from("2001:0db8:0001:0002:ffff::1")).status).toBe(429);
+    expect((await from("2001:db8:1:3::1")).status).toBe(401);
   });
 });

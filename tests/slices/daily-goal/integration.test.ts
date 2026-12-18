@@ -11,7 +11,7 @@ const cookie = async () => `__Host-session=${await createHmacSessionCodec(SECRET
 let state: ReturnType<typeof createSqliteD1>;
 let env: Env;
 beforeEach(() => {
-  state = createSqliteD1(["0004_users.sql", "0010_login_failures.sql", "0015_user_settings.sql"]);
+  state = createSqliteD1(["0004_users.sql", "0010_login_failures.sql", "0021_login_failures_client.sql", "0015_user_settings.sql"]);
   state.db.exec(`INSERT INTO users VALUES ('u1','t'); INSERT INTO user_identities VALUES ('u1','cloudflare_access','${ADMIN}','t'); INSERT INTO user_provider_accounts VALUES ('u1','duolingo','2000001','t');`);
   env = { DB: state.d1, IMPORT_TOKEN: "t", SESSION_SECRET: SECRET, ADMIN_EMAIL: ADMIN, ADMIN_PASSWORD_HASH: "x" } as unknown as Env;
 });

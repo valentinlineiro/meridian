@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { hashPassword, isWellFormedHash, pbkdf2PasswordVerifier } from "../src/infrastructure/auth/pbkdf2PasswordVerifier.ts";
 import { createHmacSessionCodec } from "../src/infrastructure/auth/hmacSessionCodec.ts";
-import { createD1LoginThrottle, MAX_FAILURES, WINDOW_MS } from "../src/infrastructure/d1/d1LoginThrottleAdapter.ts";
+import { createD1LoginThrottle, MAX_FAILURES, MAX_FAILURES_ALL, WINDOW_MS } from "../src/infrastructure/d1/d1LoginThrottleAdapter.ts";
 import { createSqliteD1 } from "./helpers/sqliteD1.ts";
 
 describe("pbkdf2PasswordVerifier", () => {
@@ -54,29 +54,41 @@ describe("hmacSessionCodec", () => {
 });
 
 describe("d1LoginThrottle", () => {
-  const setup = () => createD1LoginThrottle(createSqliteD1(["0010_login_failures.sql"]).d1);
+  const setup = () => createD1LoginThrottle(createSqliteD1(["0010_login_failures.sql", "0021_login_failures_client.sql"]).d1);
   const T = 1_000_000_000_000;
 
   it("shouldAllowExactlyMaxAttemptsWithinTheWindowThenLock", async () => {
     const t = setup();
-    for (let i = 0; i < MAX_FAILURES; i++) expect(await t.tryAcquire(T + i)).toBe(true);
-    expect(await t.tryAcquire(T + 100)).toBe(false);
+    for (let i = 0; i < MAX_FAILURES; i++) expect(await t.tryAcquire(T + i, "a")).toBe(true);
+    expect(await t.tryAcquire(T + 100, "a")).toBe(false);
   });
   it("shouldNotExtendTheLockWhileLocked", async () => {
     const t = setup();
-    for (let i = 0; i < MAX_FAILURES; i++) await t.tryAcquire(T);
-    for (let i = 0; i < 50; i++) expect(await t.tryAcquire(T + WINDOW_MS - 1)).toBe(false); // hammering records nothing
-    expect(await t.tryAcquire(T + WINDOW_MS + 1)).toBe(true); // lock ends WINDOW after the last reserved attempt
+    for (let i = 0; i < MAX_FAILURES; i++) await t.tryAcquire(T, "a");
+    for (let i = 0; i < 50; i++) expect(await t.tryAcquire(T + WINDOW_MS - 1, "a")).toBe(false); // hammering records nothing
+    expect(await t.tryAcquire(T + WINDOW_MS + 1, "a")).toBe(true); // lock ends WINDOW after the last reserved attempt
   });
   it("shouldNeverExceedMaxUnderConcurrentBursts", async () => {
     const t = setup();
-    const results = await Promise.all(Array.from({ length: 200 }, () => t.tryAcquire(T)));
+    const results = await Promise.all(Array.from({ length: 200 }, () => t.tryAcquire(T, "a")));
     expect(results.filter(Boolean)).toHaveLength(MAX_FAILURES);
   });
   it("shouldClearOnReset", async () => {
     const t = setup();
-    for (let i = 0; i < MAX_FAILURES; i++) await t.tryAcquire(T);
-    await t.reset();
-    expect(await t.tryAcquire(T + 1)).toBe(true);
+    for (let i = 0; i < MAX_FAILURES; i++) await t.tryAcquire(T, "a");
+    await t.reset("a");
+    expect(await t.tryAcquire(T + 1, "a")).toBe(true);
+  });
+  it("shouldLockOnlyTheClientThatFailed", async () => {
+    const t = setup();
+    for (let i = 0; i < MAX_FAILURES; i++) await t.tryAcquire(T, "stranger");
+    expect(await t.tryAcquire(T + 1, "owner")).toBe(true);
+    await t.reset("owner");
+    expect(await t.tryAcquire(T + 2, "stranger")).toBe(false);
+  });
+  it("shouldLockEveryoneWhenTooManyClientsFail", async () => {
+    const t = setup();
+    for (let i = 0; i < MAX_FAILURES_ALL; i++) expect(await t.tryAcquire(T, `c${i}`)).toBe(true);
+    expect(await t.tryAcquire(T + 1, "owner")).toBe(false);
   });
 });

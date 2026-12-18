@@ -15,6 +15,7 @@ export interface SessionCodec {
 export interface LoginThrottle {
   // Atomically reserves one attempt. false = locked (nothing is recorded). A reserved attempt counts as a failure
   // until reset() is called, so concurrent guesses cannot all slip past a check-then-act gap.
-  tryAcquire(nowMs: number): Promise<boolean>;
-  reset(): Promise<void>;
+  // Counted per client, with a higher ceiling across all of them.
+  tryAcquire(nowMs: number, client: string): Promise<boolean>;
+  reset(client: string): Promise<void>;
 }
