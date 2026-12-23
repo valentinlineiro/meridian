@@ -103,4 +103,10 @@ describe("summarize", () => {
     expect(s.map((p) => p.eff)).toEqual([2, 4, 3]);
     expect(s.map((p) => p.roll)).toEqual([2, 3, 3]);
   });
+
+  it("shouldListCrossclimbWithoutHistoryAsNotEnoughDataWhenSummarising", () => {
+    const s = summarize([day("2026-11-02", { crossclimb: entry(80, 120) })], TODAY);
+    expect(s.games.crossclimb).toBeDefined();
+    expect(s.games.crossclimb!.n).toBe(1);
+  });
 });

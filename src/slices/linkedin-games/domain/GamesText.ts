@@ -9,7 +9,7 @@ export interface LineError { line: number; text: string; reason: string; field: 
 const ALIASES: Record<string, GameKey> = {
   p: "patches", patches: "patches", w: "wend", wend: "wend", s: "mini_sudoku", sudoku: "mini_sudoku", minisudoku: "mini_sudoku",
   z: "zip", zip: "zip", q: "queens", queens: "queens", t: "tango", tango: "tango",
-  c: "crossclimb", crossclimb: "crossclimb", sb: "sumbreak", sumbreak: "sumbreak",
+  c: "crossclimb", cross: "crossclimb", crossclimb: "crossclimb", sb: "sumbreak", sumbreak: "sumbreak",
 };
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[\s_-]+/g, "");
 const gameOf = (s: string): GameKey | undefined => ALIASES[norm(s)];
