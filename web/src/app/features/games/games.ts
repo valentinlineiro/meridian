@@ -10,6 +10,7 @@ import { ErrorBlock } from '../../shared/error-block';
 import { ResultBars } from '../../shared/result-bars';
 import { Segmented } from '../../shared/segmented';
 import { VerdictPill } from '../../shared/verdict';
+import { LOG_NAMES } from '../../core/words';
 import { Day, GAME_NAMES, gameName, gamesHero, overview, summaryRows, localToday, lossRows, Range, RANGES, Summary } from './games.model';
 
 // Port of the LinkedIn Games tab (src/frontend.ts:489–520, src/dashboard.client.js:1787–1971).
@@ -77,11 +78,11 @@ export class Games {
   });
   /** Today's stored record for the register dialog (null when the day could not be read). */
   protected readonly dayGames = computed(() => this.recorded() ? this.loaded()!.d!.day!.games! : null);
-  /** Today's six games and whether each is recorded; empty until the summary answered, as in legacy. */
+  /** Today's games and whether each is recorded; empty until the summary answered, as in legacy. */
   private readonly todayGames = computed(() => {
     if (!this.summary()) return [];
     const done = this.recorded() ?? new Set<string>();
-    return Object.keys(GAME_NAMES).map((k) => ({ k, done: done.has(k) }));
+    return Object.keys(LOG_NAMES).map((k) => ({ k, done: done.has(k) }));
   });
   protected readonly noneDone = computed(() => this.todayGames().every((g) => !g.done));
   protected readonly allDone = computed(() => this.todayGames().length > 0 && this.todayGames().every((g) => g.done));
