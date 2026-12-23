@@ -5,7 +5,7 @@ name: deploy
 #  - push to main: inert until the repository variable CD_AUTO_DEPLOY is "true" (same switch pattern as the collector cron).
 # Migrations are NEVER applied here: they are additive and applied by hand first. A pending one stops the deploy.
 # Required repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, D1_DATABASE_ID.
-# Required repository variables: SYNC_REPO, SYNC_WORKFLOW, SYNC_REF (where Sync dispatches), PROD_URL (smoke test target).
+# Required repository variables: COLLECTOR_SERVICE (the Worker Sync calls), PROD_URL (smoke test target).
 on:
   workflow_dispatch:
   push:
@@ -42,9 +42,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-      SYNC_REPO: ${{ vars.SYNC_REPO }}
-      SYNC_WORKFLOW: ${{ vars.SYNC_WORKFLOW }}
-      SYNC_REF: ${{ vars.SYNC_REF }}
+      COLLECTOR_SERVICE: ${{ vars.COLLECTOR_SERVICE }}
       PROD_URL: ${{ vars.PROD_URL }}
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +60,7 @@ jobs:
           done
           echo "::add-mask::$D1_DATABASE_ID"
       # The tracked wrangler.jsonc keeps a placeholder database id and is never deployed. This step refuses anything but the
-      # real id and the Sync variables, and writes the git-ignored wrangler.production.jsonc used by every wrangler command below.
+      # real id and the collector service, and writes the git-ignored wrangler.production.jsonc used by every wrangler command below.
       - name: Generate the production wrangler config
         run: node --experimental-strip-types scripts/makeProductionConfig.ts
       - name: Refuse to deploy over pending migrations

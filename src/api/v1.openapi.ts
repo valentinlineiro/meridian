@@ -53,7 +53,7 @@ export const OPENAPI = {
         parameters: [dateParam("from"), dateParam("to")], responses: { "200": json({ type: "object" }), ...errors },
       },
     },
-    "/sync": { post: { summary: "Start a Duolingo sync run (the GitHub collector). Write token. 409 if one is already running; poll /sync/status?runId and /health synced_at.", security: [{ bearerWrite: [] }], responses: { "200": json({ type: "object" }, "Run started: contains runId"), "409": err("Already running"), "502": err("GitHub refused"), "503": err("Sync not configured"), ...errors } } },
+    "/sync": { post: { summary: "Start a Duolingo sync run (the private collector). Write token. 409 if one is already running; poll /sync/status?runId and /health synced_at.", security: [{ bearerWrite: [] }], responses: { "200": json({ type: "object" }, "Run started: contains runId"), "409": err("Already running"), "502": err("Collector unreachable"), "503": err("Sync not configured"), ...errors } } },
     "/sync/status": { get: { summary: "Status of a sync run", parameters: [{ name: "runId", in: "query", required: true, schema: { type: "integer" } }], responses: { "200": json({ type: "object" }), "503": err("Sync not configured"), ...errors } } },
     "/freshness": { get: { summary: "Last sync per source (chess, languages, games), gap dates in the last 30 days, and which sources are stale (> 24 h; games: no result for yesterday or today)", responses: { "200": json({ type: "object" }), ...errors } } },
     "/pending": {

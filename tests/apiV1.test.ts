@@ -190,10 +190,10 @@ describe("/api/v1 machine API", () => {
 
   it("shouldKeepSyncBehindTheWriteTokenAndAnswerInTheV1ErrorShape", async () => {
     expect((await call("POST", "/sync", READ)).status).toBe(401);
-    const off = await call("POST", "/sync", WRITE, undefined, { ...env, GITHUB_ACTIONS_TOKEN: "t" } as Env);
+    const off = await call("POST", "/sync", WRITE);
     expect(off.status).toBe(503);
     expect(((await off.json()) as any).error.code).toBe("SYNC_NOT_CONFIGURED");
-    const noRun = await call("GET", "/sync/status", READ, undefined, { ...env, GITHUB_ACTIONS_TOKEN: "t", SYNC_REPO: "a/b", SYNC_WORKFLOW: "w.yml", SYNC_REF: "main" } as Env);
+    const noRun = await call("GET", "/sync/status", READ, undefined, { ...env, COLLECTOR: {} } as unknown as Env);
     expect(noRun.status).toBe(400);
     expect(((await noRun.json()) as any).error.message).toMatch(/runId/);
   });

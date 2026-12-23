@@ -19,7 +19,7 @@ import { InvalidCommandError, NotFoundError } from "../application/errors.ts";
 import { DAY_RECORD_STORE, GET_DAY, OWNER_LOOKUP, RECORD_GAME_RESULT } from "../slices/linkedin-games/module.ts";
 import { summarize, type Summary } from "../slices/linkedin-games/domain/GameStats.ts";
 import { GAME_KEYS, assertPlayDate, comparableAvgSeconds, comparableDays, playerToday } from "../slices/linkedin-games/domain/LinkedinGames.ts";
-import { handleSyncRequest, handleSyncStatus, syncTarget } from "./sync.ts";
+import { handleSyncRequest, handleSyncStatus } from "./sync.ts";
 import { OPENAPI } from "./v1.openapi.ts";
 
 type V1 = { Bindings: Env; Variables: { container: Container } };
@@ -397,7 +397,7 @@ const syncReply = async (c: Context<V1>, res: Response) => {
   if (res.ok) { const { ok: _ok, ...rest } = b; return ok(c, rest); }
   return fail(res.status, b.code ?? "SYNC_ERROR", b.error ?? "sync failed");
 };
-const syncEnv = (c: Context<V1>) => ({ db: c.env.DB, email: c.env.ADMIN_EMAIL ?? null, token: c.env.GITHUB_ACTIONS_TOKEN ?? null, target: syncTarget(c.env) });
+const syncEnv = (c: Context<V1>) => ({ db: c.env.DB, email: c.env.ADMIN_EMAIL ?? null, collector: c.env.COLLECTOR ?? null });
 // Starts a sync run (needs the write token). 409 when one is already running, with its runId.
 v1.post("/sync", async (c) => syncReply(c, await handleSyncRequest(syncEnv(c))));
 v1.get("/sync/status", async (c) => syncReply(c, await handleSyncStatus(syncEnv(c), new URL(c.req.url))));

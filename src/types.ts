@@ -1,3 +1,4 @@
+import type { CollectorTriggerPort } from "./ports/collectorTriggerPort.ts";
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher; // Workers Assets: the Angular bundle (web/dist/browser), served at the root
@@ -8,11 +9,7 @@ export interface Env {
   ADMIN_EMAIL?: string;         // the only identity allowed
   ADMIN_PASSWORD_HASH?: string; // pbkdf2-sha256$iterations$salt$hash (scripts/hash-password.mjs)
   SESSION_SECRET?: string;      // >= 32 bytes, signs the session cookie
-  GITHUB_ACTIONS_TOKEN?: string; // dispatches the collector workflow (Sync now)
-  // Where that workflow lives. All three or Sync is off (a public deployment has no collector).
-  SYNC_REPO?: string;     // owner/repo
-  SYNC_WORKFLOW?: string; // workflow file name
-  SYNC_REF?: string;      // branch to dispatch on
+  COLLECTOR?: CollectorTriggerPort; // service binding to the private collector (Sync now); a public deployment has none
 }
 
 export interface MatchRow {
