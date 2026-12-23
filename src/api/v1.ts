@@ -78,11 +78,16 @@ const owner = async (c: Context<V1>) => {
   if (!id) throw new NotFoundError("no owner account");
   return id;
 };
+// Pinpoint is scored by clues, not time, so it lives beside the time games and never inside their lists.
+interface PinpointPlay { date: string; guesses: number; lost: boolean; daily_avg_guesses: number | null; number: number | null }
 // One read of every day; per game the plays ascending by date.
 const loadGames = async (c: Context<V1>) => {
   const days = await c.get("container").resolve(DAY_RECORD_STORE).all(await owner(c));
   const plays: Record<string, Play[]> = {};
+  const pinpoint: PinpointPlay[] = [];
   for (const d of days) for (const [game, e] of Object.entries(d.games)) {
+    const p = e as { guesses?: unknown; lost?: unknown; avg?: unknown; number?: unknown } | null;
+    if (game === "pinpoint" && typeof p?.guesses === "number") pinpoint.push({ date: d.date, guesses: p.guesses, lost: p.lost === true, daily_avg_guesses: typeof p.avg === "string" ? Number(p.avg) : null, number: typeof p.number === "number" ? p.number : null });
     const g = e as { scoreSeconds?: unknown; avgSeconds?: unknown; avgCapturedAt?: unknown; number?: unknown } | null;
     if (typeof g?.scoreSeconds !== "number") continue;
     (plays[game] ??= []).push({ date: d.date, seconds: g.scoreSeconds, daily_avg_seconds: typeof g.avgSeconds === "number" ? g.avgSeconds : null, avg_captured_at: typeof g.avgCapturedAt === "string" ? g.avgCapturedAt : null, avg_comparable: comparableAvgSeconds(g), number: typeof g.number === "number" ? g.number : null });
@@ -94,7 +99,7 @@ const loadGames = async (c: Context<V1>) => {
     s.beatAvgRate = comparable.games[g]?.beatAvgRate ?? null;
     s.beatStreak = comparable.games[g]?.beatStreak ?? { current: 0, max: 0, maxDate: null };
   }
-  return { plays, summary };
+  return { plays, summary, pinpoint };
 };
 const since = (p: Play[], days: number) => p.filter((x) => x.date > shift(today(), -days));
 // Positive = faster than the day's average.
@@ -136,22 +141,39 @@ const gameBody = (game: string, p: Play[], s: Summary["games"][string] | undefin
 };
 
 v1.get("/games", async (c) => {
-  const { plays, summary } = await loadGames(c);
-  return ok(c, { as_of: today(), synced_at: await syncedAt(c.env.DB), games: Object.entries(plays).map(([g, p]) => gameBody(g, p, summary.games[g])) });
+  const { plays, summary, pinpoint } = await loadGames(c);
+  return ok(c, { as_of: today(), synced_at: await syncedAt(c.env.DB), games: Object.entries(plays).map(([g, p]) => gameBody(g, p, summary.games[g])), pinpoint: pinpoint.length ? { plays: pinpoint.length, last: pinpoint[pinpoint.length - 1] } : null });
 });
 
 v1.get("/games/:game/history", async (c) => {
-  const { plays } = await loadGames(c);
+  const { plays, pinpoint } = await loadGames(c);
+  const { from, to } = range(c);
+  const inRange = (x: { date: string }) => (!from || x.date >= from) && (!to || x.date <= to);
+  if (c.req.param("game") === "pinpoint" && pinpoint.length) {
+    const series = pinpoint.filter(inRange);
+    return ok(c, { game: "pinpoint", from: from ?? null, to: to ?? null, count: series.length, series });
+  }
   const p = plays[c.req.param("game")];
   if (!p) throw new NotFoundError(`no results for game "${c.req.param("game")}"`);
-  const { from, to } = range(c);
-  const rows = p.filter((x) => (!from || x.date >= from) && (!to || x.date <= to));
+  const rows = p.filter(inRange);
   return ok(c, { game: c.req.param("game"), from: from ?? null, to: to ?? null, count: rows.length, series: rows.map((x) => ({ ...x, ratio: ratioOf(x), vs_daily_avg_pct: vsAvgPct(x) })), summary: window(rows) });
 });
 
+const secondsValue = z.number().int().min(0).max(5999);
 const resultBody = z.object({
-  game: z.string(), date: z.string(), seconds: z.number().int().min(0).max(5999),
-  daily_avg_seconds: z.number().int().min(0).max(5999).nullish(), number: z.number().int().positive().nullish(), tz: z.string().max(64).optional(),
+  game: z.string(), date: z.string(), seconds: secondsValue.optional(), daily_avg_seconds: secondsValue.nullish(),
+  guesses: z.number().int().min(1).max(5).optional(), lost: z.boolean().optional(), daily_avg_guesses: z.number().min(1).max(5).nullish(),
+  number: z.number().int().positive().nullish(), tz: z.string().max(64).optional(),
+}).superRefine((b, ctx) => {
+  const bad = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (b.game === "pinpoint") {
+    if (b.guesses === undefined) bad("guesses", "required for pinpoint");
+    if (b.seconds !== undefined || b.daily_avg_seconds != null) bad("seconds", "pinpoint is scored by guesses, not time");
+    if (b.lost && b.guesses !== 5) bad("lost", "a lost day has guesses 5");
+  } else {
+    if (b.seconds === undefined) bad("seconds", "required");
+    if (b.guesses !== undefined || b.lost !== undefined || b.daily_avg_guesses != null) bad("guesses", "only pinpoint is scored by guesses");
+  }
 });
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -161,11 +183,17 @@ v1.post("/games/results", async (c) => {
   if (!parsed.success) throw new InvalidCommandError(parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
   const b = parsed.data, k = c.get("container"), ownerEmail = c.env.ADMIN_EMAIL ?? "";
   const before = (await k.resolve(GET_DAY).execute({ ownerEmail, date: b.date })).games[b.game];
-  const saved = await k.resolve(RECORD_GAME_RESULT).execute({
-    ownerEmail, game: b.game, date: b.date, score: mmss(b.seconds), avg: b.daily_avg_seconds == null ? null : mmss(b.daily_avg_seconds), number: b.number, tz: b.tz,
-  });
+  const pin = b.game === "pinpoint";
+  const score = pin ? (b.lost ? "X" : String(b.guesses)) : mmss(b.seconds!);
+  const avg = pin ? (b.daily_avg_guesses == null ? null : String(b.daily_avg_guesses)) : b.daily_avg_seconds == null ? null : mmss(b.daily_avg_seconds);
+  const saved = await k.resolve(RECORD_GAME_RESULT).execute({ ownerEmail, game: b.game, date: b.date, score, avg, number: b.number, tz: b.tz });
+  const status = before ? 200 : 201;
+  if (pin) {
+    const p = saved.games.pinpoint as { guesses: number; lost: boolean; avg?: string; number?: number | null };
+    return ok(c, { game: b.game, date: saved.date, guesses: p.guesses, lost: p.lost, daily_avg_guesses: p.avg === undefined ? null : Number(p.avg), number: p.number ?? null }, status);
+  }
   const g = saved.games[b.game] as { scoreSeconds: number; avgSeconds?: number; avgCapturedAt?: string; number?: number | null };
-  return ok(c, { game: b.game, date: saved.date, seconds: g.scoreSeconds, daily_avg_seconds: g.avgSeconds ?? null, avg_captured_at: g.avgCapturedAt ?? null, number: g.number ?? null }, before ? 200 : 201);
+  return ok(c, { game: b.game, date: saved.date, seconds: g.scoreSeconds, daily_avg_seconds: g.avgSeconds ?? null, avg_captured_at: g.avgCapturedAt ?? null, number: g.number ?? null }, status);
 });
 
 // ── chess ──
@@ -214,7 +242,7 @@ v1.get("/languages", async (c) => ok(c, await languagesBody(c.env.DB)));
 
 // ── overview ──
 v1.get("/overview", async (c) => {
-  const [{ plays, summary }, chess, langs] = await Promise.all([loadGames(c), chessBody(c.env.DB), languagesBody(c.env.DB)]);
+  const [{ plays, summary, pinpoint }, chess, langs] = await Promise.all([loadGames(c), chessBody(c.env.DB), languagesBody(c.env.DB)]);
   const t = today();
   const cur = langs.languages.find((x) => x.course_id === langs.current_course_id) ?? null;
   return ok(c, {
@@ -225,6 +253,7 @@ v1.get("/overview", async (c) => {
       const b = gameBody(g, p, summary.games[g]), todays = p.find((x) => x.date === t) ?? null;
       return { game: g, today: todays && { seconds: todays.seconds, daily_avg_seconds: todays.daily_avg_seconds, vs_daily_avg_pct: vsAvgPct(todays) }, avg_seconds: b.windows.all.seconds.mean, trend: b.trend, beat_streak: b.beat_streak.current };
     }),
+    pinpoint: pinpoint.find((x) => x.date === t) ?? null,
   });
 });
 
@@ -343,7 +372,7 @@ v1.get("/languages/courses/daily", async (c) => {
 // ── full raw dump ──
 v1.get("/export", async (c) => {
   const db = c.env.DB;
-  const [{ plays }, matches, elo, xp] = await Promise.all([
+  const [{ plays, pinpoint }, matches, elo, xp] = await Promise.all([
     loadGames(c),
     db.prepare(`${MATCH_SQL} ${MATCH_ORDER}`).all<MatchRow>().then((r) => r.results ?? []),
     db.prepare("SELECT created_at, elo FROM snapshots WHERE source = ? AND elo IS NOT NULL ORDER BY created_at").bind(CHESS).all<{ created_at: string; elo: number }>().then((r) => r.results ?? []),
@@ -352,6 +381,7 @@ v1.get("/export", async (c) => {
   return ok(c, {
     exported_at: new Date().toISOString(), synced_at: await syncedAt(db),
     games: Object.fromEntries(Object.entries(plays).map(([g, p]) => [g, p.map((x) => ({ ...x, ratio: ratioOf(x) }))])),
+    pinpoint,
     chess: { games: withEloBefore(matches, null), elo_series: elo.map((e) => ({ observed_at: e.created_at, elo: e.elo })) },
     languages: { daily: xp },
   });
@@ -384,7 +414,7 @@ const lastWrite = async (db: D1Database, source: string) => (await db.prepare("S
 
 v1.get("/freshness", async (c) => {
   const db = c.env.DB, t = today();
-  const [{ plays }, chessAt, lastGame, langAt, daily, gamesAt] = await Promise.all([
+  const [{ plays, pinpoint }, chessAt, lastGame, langAt, daily, gamesAt] = await Promise.all([
     loadGames(c), lastWrite(db, CHESS), db.prepare("SELECT MAX(played_at) AS t FROM matches").first<{ t: number | null }>(),
     lastWrite(db, "duolingo-lang"), languagesDaily(db), lastWrite(db, "linkedin-games"),
   ]);
@@ -392,7 +422,8 @@ v1.get("/freshness", async (c) => {
   const chess = { last_snapshot_at: chessAt, age_hours: ageHours(chessAt), last_game_at: iso(lastGame?.t ?? null), stale: stale(ageHours(chessAt)) };
   const dayset = new Set(daily.map((d) => d.date)), lastDay = daily[daily.length - 1]?.date ?? null;
   const languages = { last_snapshot_at: langAt, age_hours: ageHours(langAt), daily_last_date: lastDay, gap_dates: lastDay ? gapDates(dayset, daily[0]!.date, t) : [], stale: stale(ageHours(langAt)) };
-  const perGame = Object.entries(plays).map(([game, p]) => {
+  const dated: [string, { date: string }[]][] = [...Object.entries(plays), ...(pinpoint.length ? [["pinpoint", pinpoint] as [string, { date: string }[]]] : [])];
+  const perGame = dated.map(([game, p]) => {
     const last = p[p.length - 1]!.date;
     return { game, last_date: last, gap_dates: gapDates(new Set(p.map((x) => x.date)), p[0]!.date, t), stale: last < shift(t, -1) }; // no result for yesterday or today
   });
@@ -406,9 +437,9 @@ v1.get("/pending", async (c) => {
   const tz = c.req.query("tz"), now = new Date(), t = playerToday(now, tz), y = shift(t, -1);
   let hour: number | null = null;
   try { if (tz) hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(now)); } catch { /* unknown zone */ }
-  const [{ plays }, daily, langs, langAt] = await Promise.all([loadGames(c), languagesDaily(c.env.DB), languagesBody(c.env.DB), lastWrite(c.env.DB, "duolingo-lang")]);
+  const [{ plays, pinpoint }, daily, langs, langAt] = await Promise.all([loadGames(c), languagesDaily(c.env.DB), languagesBody(c.env.DB), lastWrite(c.env.DB, "duolingo-lang")]);
   const games = GAME_KEYS.map((game) => {
-    const dates = new Set((plays[game] ?? []).map((x) => x.date)), today_ = dates.has(t);
+    const dates = new Set((game === "pinpoint" ? pinpoint : plays[game] ?? []).map((x) => x.date)), today_ = dates.has(t);
     let run = 0; // consecutive days played, ending today or yesterday
     for (let d = today_ ? t : y; dates.has(d); d = shift(d, -1)) run++;
     return { game, played_today: today_, play_streak: run, at_risk: !today_ && run > 0 };
