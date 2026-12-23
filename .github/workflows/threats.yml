@@ -1,0 +1,34 @@
+name: threats
+
+# Computes the mate-threat result of every game that has none yet. The calculation is scripts/analyzeThreats.ts in this repository; it only talks to Meridian, never to the data source.
+# Scheduled runs do nothing until the repository variable ANALYSIS_SCHEDULE is "enabled"; manual dispatch always runs.
+# Required secret: MERIDIAN_IMPORT_TOKEN. Required variable: PROD_URL. Logs are public: the scripts print counts only.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "45 */6 * * *"
+
+concurrency:
+  group: meridian-threats
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  threats:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.ANALYSIS_SCHEDULE == 'enabled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts
+      - env:
+          IMPORT_TOKEN: ${{ secrets.MERIDIAN_IMPORT_TOKEN }}
+          WORKER: ${{ vars.PROD_URL }}
+        run: node --experimental-transform-types scripts/analyzeThreats.ts
