@@ -281,4 +281,13 @@ describe("linkedin games day save over HTTP and D1", () => {
     const res = await save({ date, set: [...times, { game: "pinpoint", score: "3" }], remove: [] });
     expect(res.status).toBe(200);
   });
+
+  it("shouldKeepThePinpointAverageAndSummariseWhenTheSheetSavesAPinpointOnlyDay", async () => {
+    await save({ date, set: [{ game: "pinpoint", score: "3", avg: "3.4" }], remove: [] });
+    await save({ date, set: [{ game: "pinpoint", score: "4" }], remove: [] }); // the sheet never sends Pinpoint's average
+    expect((await (await get(date)).json() as any).day.games.pinpoint).toMatchObject({ guesses: 4, avg: "3.4" });
+    const res = await worker.fetch(new Request(`${BASE}/api/me/linkedin-games/summary?today=${date}`, { headers: { cookie: await cookie() } }), env);
+    expect(res.status).toBe(200);
+    expect((await res.json() as any).summary).toMatchObject({ days: 0, games: {} });
+  });
 });

@@ -72,7 +72,7 @@ export function weekdayWins(x: Game): { rows: { letter: string; day: string; n: 
 /** A result within this fraction of the average counts as "in line" (a presentation convention, not a statistical threshold). */
 export const IN_LINE = 0.05;
 const RANGE_DAYS: Record<Range, number> = { '7': 7, '28': 28, '90': 90, all: Infinity };
-/** How many results of the period are above, in line with and below the average (speed against it; all six games are timed, less is better). Null with none. */
+/** How many results of the period are above, in line with and below the average (speed against it; every game in the report is timed, less is better). Null with none. */
 export function resultSplit(x: Game, range: Range, to: string | null): { above: number; line: number; below: number; n: number } | null {
   const end = to ? Date.parse(to + 'T00:00:00Z') : null;
   const rows = x.series.filter((p) => end == null || Date.parse(p.date + 'T00:00:00Z') > end - RANGE_DAYS[range] * 86_400_000);
