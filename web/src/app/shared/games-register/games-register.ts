@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiClient } from '../../core/api-client';
 import { GamesQuickEntry } from './games-quick-entry';
-import { LOG_NAMES, gameName } from '../../core/words';
+import { clues, LOG_NAMES, gameName } from '../../core/words';
 import { localToday } from '../../core/format';
 import { Cell, dateError, dirtyGames, errorText, FieldCode, isPlayDate, isScore, isTime, maskGuesses, maskTime, plan, toSheet, RowError, Stored, Values } from './games-register.model';
 
@@ -20,7 +20,7 @@ const MSG = {
   same: 'Sin cambios: ya estaba guardado.',
 };
 const list = (items: string[]) => new Intl.ListFormat('es', { style: 'long', type: 'conjunction' }).format(items);
-const scoreWords = (game: string, score: string) => game !== 'pinpoint' ? score : score === 'X' ? 'perdido' : `${score} pista${score === '1' ? '' : 's'}`;
+const scoreWords = (game: string, score: string) => game === 'pinpoint' ? clues(score, score === 'X') : score;
 const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
 
 /**

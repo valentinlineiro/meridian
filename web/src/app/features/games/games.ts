@@ -10,7 +10,7 @@ import { ErrorBlock } from '../../shared/error-block';
 import { ResultBars } from '../../shared/result-bars';
 import { Segmented } from '../../shared/segmented';
 import { VerdictPill } from '../../shared/verdict';
-import { LOG_NAMES } from '../../core/words';
+import { clues, LOG_NAMES } from '../../core/words';
 import { Day, GAME_NAMES, gameName, gamesHero, overview, summaryRows, localToday, lossRows, Range, RANGES, Summary } from './games.model';
 
 // Port of the LinkedIn Games tab (src/frontend.ts:489–520, src/dashboard.client.js:1787–1971).
@@ -103,6 +103,13 @@ export class Games {
       const n = s.games[r.k]!.windows[range].eff.nEff;
       return { ...r, n };
     }), []) : [];
+  });
+  /** Pinpoint is only logged: its last result and the ones before, with no verdict. */
+  protected readonly pinpoint = computed(() => {
+    const [last, ...before] = this.summary()?.pinpoint ?? [];
+    if (!last) return null;
+    const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    return { big: clues(last.guesses, last.lost), date: day(last.date), before: before.map((p) => `${clues(p.guesses, p.lost)} (${day(p.date)})`).join(' · ') };
   });
   protected readonly overview = computed(() => safe(() => overview(this.rows()), null));
 }

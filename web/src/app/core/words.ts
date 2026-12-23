@@ -98,6 +98,8 @@ export const GAME_NAMES: Record<string, string> = { zip: 'Zip', tango: 'Tango', 
 /** Everything that can be logged: the timed games above plus Pinpoint, which is scored by clues and has no card or report. */
 export const LOG_NAMES: Record<string, string> = { ...GAME_NAMES, pinpoint: 'Pinpoint' };
 export const gameName = (k: string): string => LOG_NAMES[k] || k;
+/** A Pinpoint result in plain words: the clues used, or that it was not solved. */
+export const clues = (guesses: number | string, lost: boolean): string => lost ? 'sin resolver' : `${guesses} pista${Number(guesses) === 1 ? '' : 's'}`;
 export const gdays = (n: number) => n + (n === 1 ? ' día' : ' días');
 
 export interface GameTrendInput {

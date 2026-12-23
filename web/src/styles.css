@@ -808,6 +808,7 @@ app-tab-bar{display:none}
   transition:background-color .15s ease-out,border-color .15s ease-out;
 }
 .gc:hover{background:var(--hover);border-color:var(--line-ui);text-decoration:none}
+.gc.gc-static:hover{background:var(--surface);border-color:var(--line)} /* not a link: no hover invitation */
 .gc-nobars{grid-template-columns:auto minmax(0,1fr)}
 .gc-name{display:grid;justify-items:start;gap:4px}
 .gc-n{display:grid;justify-items:end}

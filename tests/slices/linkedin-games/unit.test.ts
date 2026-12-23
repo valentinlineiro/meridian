@@ -184,6 +184,13 @@ describe("GetSummary", () => {
     expect(other.days).toBe(0);
   });
 
+  it("shouldListTheLastFivePinpointResultsNewestFirst", async () => {
+    for (const d of ["07", "08", "09", "10", "11", "12"]) await record.execute({ ownerEmail: OWNER, date: `2026-10-${d}`, game: "pinpoint", score: d === "12" ? "X" : "3" });
+    const summary = await new GetSummary(owners({ [OWNER]: "u1" }), store).execute({ ownerEmail: OWNER, today: DAY });
+    expect(summary.pinpoint.map((p) => p.date.slice(-2))).toEqual(["12", "11", "10", "09", "08"]);
+    expect(summary.pinpoint[0]).toEqual({ date: "2026-10-12", guesses: 5, lost: true });
+  });
+
   it("shouldRejectWhenTodayIsNotARealDate", async () => {
     await expect(new GetSummary(owners({ [OWNER]: "u1" }), store).execute({ ownerEmail: OWNER, today: "nope" })).rejects.toBeInstanceOf(InvalidPlayDate);
   });
