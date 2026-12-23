@@ -1,6 +1,6 @@
 # Anotar los nueve juegos de LinkedIn
 
-Fecha: 2026-12-23. Estado: pendiente de aprobación.
+Fecha: 2026-12-23. Estado: aprobado e implementado en la rama `feat/linkedin-games-nine`.
 
 ## Intención
 Que cualquier juego de LinkedIn se pueda anotar en Meridian. Hoy entran seis. El flujo principal es que Muse registra los resultados por `POST /api/v1/games/results`. Se añaden Crossclimb, Sumbreak y Pinpoint; el propietario juega a los tres.
