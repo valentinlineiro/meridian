@@ -15,7 +15,7 @@ import { handleStats, handleLangStats, handleMatches, handleSnapshots } from "./
 import { handleMeStats } from "./me.ts";
 import { handleExportMatches } from "./export.ts";
 import { handleMatchGame } from "./game.ts";
-import { handleSyncRequest, handleSyncStatus, syncTarget } from "./sync.ts";
+import { handleSyncRequest, handleSyncStatus } from "./sync.ts";
 import { handleSaveMatchDetail, handleGetMatchDetail, handleGetPendingMatchDetails, handleGetPendingThreats, handlePostMateThreats, handleGetPendingEngine, handlePostEngineEval } from "./chessDetail.ts";
 import { handleGetLanguages, handleGetLanguageCourse, handleGetLanguageXp } from "./languages.ts";
 import { handleGetLanguagesAnalytics } from "./languagesAnalytics.ts";
@@ -184,9 +184,9 @@ app.route("/api/me/linkedin-games", linkedinGamesRoutes);
 app.use("/api/me/changes-anchor", async (c, next) => { c.set("container", buildContainer(c.env)); await next(); });
 app.route("/api/me/changes-anchor", visitAnchorRoutes);
 app.post("/api/me/sync", (c) =>
-  handleSyncRequest({ db: c.env.DB, email: emailOf(c), token: c.env.GITHUB_ACTIONS_TOKEN ?? null, target: syncTarget(c.env) }));
+  handleSyncRequest({ db: c.env.DB, email: emailOf(c), collector: c.env.COLLECTOR ?? null }));
 app.get("/api/me/sync/status", (c) =>
-  handleSyncStatus({ db: c.env.DB, email: emailOf(c), token: c.env.GITHUB_ACTIONS_TOKEN ?? null, target: syncTarget(c.env) }, new URL(c.req.url)));
+  handleSyncStatus({ db: c.env.DB, email: emailOf(c), collector: c.env.COLLECTOR ?? null }, new URL(c.req.url)));
 
 app.get("/api/stats/lang", (c) => handleLangStats(c.env.DB, new URL(c.req.url)));
 app.get("/api/stats/*", (c) => {

@@ -9,10 +9,6 @@ export const envSchema = z.object({
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD_HASH: z.string().optional(),
   SESSION_SECRET: z.string().optional(),
-  GITHUB_ACTIONS_TOKEN: z.string().optional(),
-  SYNC_REPO: z.string().optional(),
-  SYNC_WORKFLOW: z.string().optional(),
-  SYNC_REF: z.string().optional(),
 });
 
 export const importPayloadSchema = z.object({

@@ -1,28 +1,31 @@
 import { json } from "./import.ts";
 import { internalErrorResponse, mapErrorToResponse } from "./errors.ts";
+import { SyncUnavailableError } from "../application/errors.ts";
+import type { CollectorTriggerPort } from "../ports/collectorTriggerPort.ts";
 import { requestSyncUseCase, getSyncStatusUseCase } from "../application/syncUseCases.ts";
-import { createGithubActionsTrigger } from "../infrastructure/github/githubActionsTrigger.ts";
 import { resolveProviderUserId } from "../db/users.ts";
 
 export interface SyncEnv {
   db: D1Database;
   email: string | null;
-  token: string | null;
-  target: { repo: string; workflow: string; ref: string } | null; // null = Sync not configured on this deployment
+  collector: CollectorTriggerPort | null; // the service binding; null = Sync not configured on this deployment
 }
 
-export const syncTarget = (e: { SYNC_REPO?: string; SYNC_WORKFLOW?: string; SYNC_REF?: string }) =>
-  e.SYNC_REPO && e.SYNC_WORKFLOW && e.SYNC_REF ? { repo: e.SYNC_REPO, workflow: e.SYNC_WORKFLOW, ref: e.SYNC_REF } : null;
+// The binding already speaks the port; only its failures need the stable error.
+function reachable(collector: CollectorTriggerPort): CollectorTriggerPort {
+  const call = async <T>(run: () => Promise<T>): Promise<T> => {
+    try { return await run(); } catch { throw new SyncUnavailableError("collector unreachable"); }
+  };
+  return { activeRun: () => call(() => collector.activeRun()), start: () => call(() => collector.start()), status: (id) => call(() => collector.status(id)) };
+}
 
 function deps(env: SyncEnv) {
-  const trigger = createGithubActionsTrigger({ ...(env.target as NonNullable<SyncEnv["target"]>), token: env.token as string });
-  return { trigger, accounts: { resolveProviderUserId: (email: string) => resolveProviderUserId(env.db, email, "duolingo") } };
+  return { trigger: reachable(env.collector as CollectorTriggerPort), accounts: { resolveProviderUserId: (email: string) => resolveProviderUserId(env.db, email, "duolingo") } };
 }
 
 function guard(env: SyncEnv): Response | null {
   if (!env.email) return json({ ok: false, error: "unauthorized", code: "UNAUTHORIZED" }, 401);
-  if (!env.token) return json({ ok: false, error: "GITHUB_ACTIONS_TOKEN not set" }, 500);
-  if (!env.target) return json({ ok: false, error: "sync is not configured", code: "SYNC_NOT_CONFIGURED" }, 503);
+  if (!env.collector) return json({ ok: false, error: "sync is not configured", code: "SYNC_NOT_CONFIGURED" }, 503);
   return null;
 }
 

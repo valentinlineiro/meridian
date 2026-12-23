@@ -2,7 +2,7 @@
 
 Para volver a operar el Worker tras meses sin tocarlo. Solo describe lo comprobado; lo que no, está marcado **(sin verificar)**.
 
-> La recolección de datos (GitHub Actions, `scripts/collector.sh`) vive en el repositorio del colector y tiene su propio runbook. Este documento cubre el Worker: configuración, despliegue, diagnóstico y recuperación.
+> La recolección de datos vive en el repositorio privado del colector (un Worker, `meridian-collector`) y tiene su propio runbook. Este documento cubre el Worker de Meridian: configuración, despliegue, diagnóstico y recuperación.
 > No contiene identificadores de producción a propósito: están en `wrangler.private.jsonc` (local, sin versionar) y en `npx wrangler d1 info meridian`.
 
 ## 1. Configuración
@@ -11,7 +11,7 @@ Para volver a operar el Worker tras meses sin tocarlo. Solo describe lo comproba
 |---|---|
 | Config privada del Worker | `wrangler.private.jsonc` (**sin versionar**, listada en `.git/info/exclude`). Se recrea copiando `wrangler.jsonc` y poniendo el `database_id` de `npx wrangler d1 info meridian`. Debe llevar el bloque `assets` (`./web/dist/browser`, binding `ASSETS`, `run_worker_first: true`): `--config` no se combina con `wrangler.jsonc`, y sin él el Worker no tiene frontend (toda página da error). La regla `rules` `Text` (`**/*.client.js`, `**/*.client.css`) del dashboard antiguo ya no hace falta: se puede quitar. `npm run web:build` antes de `wrangler deploy` (el deploy sube lo que haya en `web/dist/browser`). |
 | Config pública | `wrangler.jsonc` (id de D1 ficticio `0000…`) |
-| Destino de "Sincronizar" | variables `SYNC_REPO` (`owner/repo`), `SYNC_WORKFLOW` y `SYNC_REF` en `wrangler.private.jsonc`. Sin las tres, `/api/me/sync` responde 503 `SYNC_NOT_CONFIGURED` |
+| Destino de "Sincronizar" | service binding `COLLECTOR` en `wrangler.private.jsonc` (en CD, variable `COLLECTOR_SERVICE`). Sin él, `/api/me/sync` responde 503 `SYNC_NOT_CONFIGURED` |
 | Todos los comandos de wrangler | llevan `--config wrangler.private.jsonc` |
 
 ### Secretos del Worker (`npx wrangler secret list --config wrangler.private.jsonc`)
@@ -22,7 +22,6 @@ Para volver a operar el Worker tras meses sin tocarlo. Solo describe lo comproba
 | `ADMIN_PASSWORD_HASH` | `pbkdf2-sha256$iteraciones$sal$hash`. Se genera con `scripts/hash-password.ts` (uso en su cabecera; la contraseña no pasa por argv) |
 | `SESSION_SECRET` | firma las cookies (≥ 32 bytes). Rotarlo cierra todas las sesiones |
 | `IMPORT_TOKEN` | credencial de máquina del collector (escrituras y `pending-details`) |
-| `GITHUB_ACTIONS_TOKEN` | PAT que lanza y consulta el workflow del collector (permiso de Actions sobre el repo del colector, `SYNC_REPO`) |
 
 Alta/rotación: `npx wrangler secret put NOMBRE --config wrangler.private.jsonc`.
 
@@ -46,7 +45,7 @@ npx wrangler deploy --config wrangler.private.jsonc
 Hace lo mismo que la rutina anterior, pero en CI: typecheck, guarda y tests; genera `wrangler.production.jsonc` (nunca despliega con el `wrangler.jsonc` de ejemplo); se niega a desplegar si hay migraciones pendientes (**no las aplica**, siguen siendo a mano y antes del deploy); despliega y comprueba `/login` 200, `/`, `/chess` y `/next/` 303 (sin sesión) y la API cerrada (401). Si el smoke falla, el run queda en rojo: `npx wrangler rollback <version-id> --config wrangler.private.jsonc`.
 
 - Secretos del repo: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`.
-- Variables del repo: `SYNC_REPO`, `SYNC_WORKFLOW`, `SYNC_REF` (sin ellas, un deploy apagaría Sincronizar: el workflow se niega) y `PROD_URL`.
+- Variables del repo: `COLLECTOR_SERVICE` (sin ella, un deploy apagaría Sincronizar: el workflow se niega) y `PROD_URL`.
 - Disparo manual (pestaña Actions, *Run workflow* sobre `main`): siempre permitido.
 - Disparo en cada push a `main`: **activo** mientras la variable `CD_AUTO_DEPLOY` valga `true` (desde 2026-10-08). Para apagarlo: `gh variable set CD_AUTO_DEPLOY --body false`.
 - Una migración nueva hay que aplicarla a mano **antes** de mergear su código: si no, el paso de migraciones pendientes falla y no se despliega (producción no cambia).
@@ -59,8 +58,7 @@ La UI solo dice "Sincronización fallida". El motivo está en otro sitio:
 ```bash
 # 1. ¿Falló el collector? Estado y log del último run
 cd <clon del repo del colector>
-gh run list --workflow collector.yml --limit 5
-gh run view <id> --log | grep -E "ERROR|WARN|restore|Sweep done|hydration:"
+npx wrangler tail meridian-collector   # cada run termina con {"run", "conclusion", "failures"}
 
 # 2. ¿Responde el Worker? (sin sesión: 303 en /, 401 en /api/*)
 curl -s -o /dev/null -w "%{http_code}\n" https://<tu-worker>/login        # 200
@@ -76,9 +74,9 @@ Síntomas típicos:
 
 | Síntoma | Causa probable |
 |---|---|
-| Botón en rojo al instante (respuesta 502 de `/api/me/sync`) | `GITHUB_ACTIONS_TOKEN` caducado o sin permiso; GitHub caído o con límite de peticiones. El Worker **no registra** el motivo: está solo en el cuerpo de la respuesta HTTP |
-| 409 "sync already running" | hay un run en curso o en cola (el botón sigue ese run); el workflow tiene `concurrency` y no se solapan |
-| Run de GitHub en rojo | log del run: fallo de la fuente (JWT), de la ingesta (token) o de la restauración del curso |
+| Botón en rojo al instante (respuesta 502 de `/api/me/sync`) | El colector no respondió al binding. El motivo está en sus logs (`wrangler tail meridian-collector`) |
+| 409 "sync already running" | hay un run en curso (el botón sigue ese run); el colector solo ejecuta uno a la vez |
+| Run con `conclusion: failure` | `failures` en el log: fallo de la fuente (JWT), de la ingesta (token) o de la restauración del curso |
 | Run verde pero datos "iguales" | los snapshots idénticos se deduplican (no-op): es normal si no hubo actividad |
 | 401 en todo | `SESSION_SECRET` rotado o cookie caducada: volver a entrar |
 
