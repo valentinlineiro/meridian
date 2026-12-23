@@ -95,6 +95,12 @@ describe("linkedin games manual entry over HTTP and D1", () => {
     expect(rows()).toHaveLength(0);
   });
 
+  it("shouldSaveAllNineGamesAtOnce", async () => {
+    const times = ["zip", "queens", "tango", "wend", "patches", "mini_sudoku", "crossclimb", "sumbreak"].map((game) => ({ game, score: "1:00" }));
+    const res = await save({ date: "2026-11-09", set: [...times, { game: "pinpoint", score: "3" }], remove: [] });
+    expect(res.status).toBe(200);
+  });
+
   const summary = async (headers: Record<string, string> = {}) =>
     worker.fetch(new Request(`${BASE}/api/me/linkedin-games/summary?today=2026-10-14`, { headers }), env);
 

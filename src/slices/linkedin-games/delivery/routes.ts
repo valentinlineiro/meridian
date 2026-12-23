@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { InvalidCommandError } from "../../../application/errors.ts";
+import { GAME_KEYS } from "../domain/LinkedinGames.ts";
 import type { Container } from "../../../kernel/container.ts";
 import { EXPORT_GAME_RESULTS, GET_DAY, GET_GAMES_CHANGE, GET_SUMMARY, IMPORT_GAME_RESULTS, RECORD_GAME_RESULT, SAVE_DAY } from "../module.ts";
 
@@ -19,8 +20,8 @@ const importBody = z.object({ text: z.string().max(50_000), today: z.string(), a
 const dayBody = z.object({
   date: z.string(),
   tz: z.string().max(64).optional(),
-  set: z.array(z.object({ game: z.string(), score: z.string(), avg: z.string().nullish() })).max(6),
-  remove: z.array(z.string()).max(6),
+  set: z.array(z.object({ game: z.string(), score: z.string(), avg: z.string().nullish() })).max(GAME_KEYS.length),
+  remove: z.array(z.string()).max(GAME_KEYS.length),
 });
 
 export const linkedinGamesRoutes = new Hono<Vars>();

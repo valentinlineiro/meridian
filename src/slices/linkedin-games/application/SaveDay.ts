@@ -54,7 +54,7 @@ export class SaveDay {
       if (avg === null) { const { avg: _a, avgSeconds: _s, avgCapturedAt: _c, ...rest } = next.games[game] as Record<string, unknown>; next = { ...next, games: { ...next.games, [game]: rest } }; }
       const kept = next.games[game] as { avg?: string };
       const status = prev === undefined ? "new" : JSON.stringify(sortKeys(prev)) === JSON.stringify(sortKeys(next.games[game])) ? "same" : "changed";
-      games.push({ game, score: entry.score, avg: kept.avg ?? null, status });
+      games.push({ game, score: "lost" in entry && entry.lost ? "X" : entry.score, avg: kept.avg ?? null, status });
     }
     const removed = c.remove.filter((g) => g in next.games);
     if (removed.length) next = { ...next, games: Object.fromEntries(Object.entries(next.games).filter(([g]) => !removed.includes(g))) };

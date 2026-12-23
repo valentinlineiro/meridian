@@ -27,6 +27,11 @@ describe("SaveDay", () => {
     expect(r.games.map((g) => g.status)).toEqual(["new", "new"]);
   });
 
+  it("shouldAnswerXWhenPinpointWasLost", async () => {
+    const r = await run([{ game: "pinpoint", score: "x" }]);
+    expect(r.games[0]!.score).toBe("X");
+  });
+
   it("shouldAppendNothingWhenTheSameSaveIsRepeated", async () => {
     await run([{ game: "zip", score: "0:48" }]);
     const again = await run([{ game: "zip", score: "0:48" }]);

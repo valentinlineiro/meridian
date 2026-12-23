@@ -99,6 +99,28 @@ describe("RecordGameResult", () => {
     expect(Object.keys(day.games).sort()).toEqual(["pinpoint", "zip"]);
   });
 
+  it.each(["crossclimb", "sumbreak"])("shouldStoreATimeWhenTheGameIs %s", async (game) => {
+    const day = await record.execute({ ownerEmail: OWNER, date: DAY, game, score: "1:05" });
+    expect(day.games[game]).toMatchObject({ scoreSeconds: 65 });
+  });
+
+  it("shouldStoreGuessesWithoutSecondsWhenTheGameIsPinpoint", async () => {
+    const day = await record.execute({ ownerEmail: OWNER, date: DAY, game: "pinpoint", score: "3", avg: "3.4" });
+    expect(day.games.pinpoint).toEqual({ number: null, score: "3", guesses: 3, lost: false, avg: "3.4", avgCapturedAt: expect.any(String) });
+  });
+
+  it("shouldClearTheLossWhenAPinpointLossIsCorrectedToAWin", async () => {
+    const lost = await record.execute({ ownerEmail: OWNER, date: DAY, game: "pinpoint", score: "X" });
+    expect(lost.games.pinpoint).toMatchObject({ score: "5", guesses: 5, lost: true });
+    const won = await record.execute({ ownerEmail: OWNER, date: DAY, game: "pinpoint", score: "4" });
+    expect(won.games.pinpoint).toMatchObject({ guesses: 4, lost: false });
+  });
+
+  it.each(["0", "6", "0:30", ""])("shouldRejectPinpointScore '%s'", async (score) => {
+    await expect(record.execute({ ownerEmail: OWNER, date: DAY, game: "pinpoint", score })).rejects.toThrow(InvalidGameResult);
+    expect(store.versions).toHaveLength(0);
+  });
+
   it("shouldKeepEachOwnersDaysSeparate", async () => {
     const lookup = owners({ [OWNER]: "u1", "b@example.com": "u2" });
     const rec = new RecordGameResult(lookup, store, () => new Date());
@@ -111,7 +133,7 @@ describe("RecordGameResult", () => {
     ["a time that is not M:SS", { score: "8" }],
     ["seconds above 59", { score: "0:75" }],
     ["an unknown game", { game: "chess" }],
-    ["a game that is not recorded by hand", { game: "pinpoint" }],
+    ["a game that is not recorded by hand", { game: "nope" }],
     ["a malformed average", { avg: "fast" }],
     ["a non-positive puzzle number", { number: 0 }],
   ])("shouldRejectWhenResultHas %s", async (_l, over) => {
