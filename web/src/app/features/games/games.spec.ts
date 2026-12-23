@@ -187,6 +187,17 @@ describe('Games', () => {
       expect(names).toEqual(['Zip', 'Queens', 'Wend']);
     });
 
+    it('shouldShowThePinpointCardLastWithItsRecentResultsAndNoVerdict', async () => {
+      await open({ zip: game() }, undefined, { pinpoint: [{ date: '2026-11-03', guesses: 3, lost: false }, { date: '2026-11-02', guesses: 5, lost: true }, { date: '2026-11-01', guesses: 1, lost: false }] });
+      const card = [...el.querySelectorAll('#gamesNow .gc')].at(-1)!;
+      expect(card.querySelector('.gc-name b')!.textContent).toBe('Pinpoint');
+      expect(card.querySelector('.gc-stat')!.textContent).toBe('3 pistas');
+      expect(card.querySelector('.gc-cap')!.textContent).toBe('3 nov');
+      expect(card.querySelector('.gc-why')!.textContent).toBe('Antes: sin resolver (2 nov) · 1 pista (1 nov)');
+      expect(card.querySelector('app-verdict')).toBeNull();
+      expect(card.tagName).toBe('DIV'); // there is no Pinpoint report to open
+    });
+
     it('shouldRenderNoCardsWhenTheSummaryIsEmpty', async () => {
       await open({});
       expect(el.querySelectorAll('#gamesNow .gc')).toHaveLength(0);

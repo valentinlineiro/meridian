@@ -30,6 +30,16 @@
           @if (r.n >= 1) { <app-result-bars [data]="r.bars" /> }
         </a>
       }
+      @if (pinpoint(); as p) {
+        <div class="gc card gc-nobars gc-static">
+          <span class="gc-name"><b>Pinpoint</b></span>
+          <span class="gc-n">
+            <span class="gc-stat">{{ p.big }}</span>
+            <span class="gc-cap muted">{{ p.date }}</span>
+          </span>
+          @if (p.before) { <span class="gc-why muted">Antes: {{ p.before }}</span> }
+        </div>
+      }
     </div>
   }
 </section>

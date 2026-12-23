@@ -48,7 +48,7 @@ export interface LossCell { dow: number; n: number; losses: number; rate: number
 export interface Losses { cells: LossCell[]; losses: number; near: number }
 export type Level = 'facil' | 'normal' | 'duro';
 export interface Weekday { dow: number; n: number; beat: { rate: number | null }; eff: { median: number | null } }
-export interface Summary { weekdays?: Weekday[]; difficulty?: { date: string; level: Level }[]; days: number; from: string | null; to: string | null; playStreak?: { current: number; max: number } | null; games: Record<string, Game> }
+export interface Summary { pinpoint?: { date: string; guesses: number; lost: boolean }[]; weekdays?: Weekday[]; difficulty?: { date: string; level: Level }[]; days: number; from: string | null; to: string | null; playStreak?: { current: number; max: number } | null; games: Record<string, Game> }
 export interface Day { games?: Record<string, { score?: string | null; avg?: string | null; number?: number | null }> }
 
 export { GAME_NAMES, gameName, gdays };
