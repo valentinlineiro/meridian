@@ -37,7 +37,7 @@ describe('Actions', () => {
   it('shouldRenderGamesButtonSyncButtonAndCsvExport', async () => {
     const el = await mount({ zip: { score: '0:48' } });
     expect(el.querySelector('#actionsGamesBtn')!.textContent!.trim()).toBe('Registrar Games');
-    expect(el.querySelector('#actionsGamesCount')!.textContent!.trim()).toBe('1 de 7 hoy');
+    expect(el.querySelector('#actionsGamesCount')!.textContent!.trim()).toBe('1 de 9 hoy');
     const syncBtn = el.querySelector<HTMLButtonElement>('#syncBtn')!;
     expect(syncBtn.disabled).toBe(false);
     expect(syncBtn.getAttribute('title')).toMatch(/Ajedrez[\s\S]*manual/);

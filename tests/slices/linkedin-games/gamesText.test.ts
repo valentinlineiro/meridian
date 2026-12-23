@@ -25,6 +25,11 @@ describe("parseGamesText", () => {
     expect(errors).toEqual([{ line: 4, text: "Pinpoint, 3, 4", field: "game", reason: expect.stringContaining("juego desconocido") }]); // not audited yet
   });
 
+  it("shouldReadTheAliasesOfCrossclimbAndSumbreak", () => {
+    const { entries } = parseGamesText("c 1:05\nsb 40\ncrossclimb 50", TODAY);
+    expect(entries.map((e) => e.game)).toEqual(["crossclimb", "sumbreak", "crossclimb"]);
+  });
+
   it("shouldSwitchDateOnADateLineAndUnderstandHoyAndAyer", () => {
     const { entries } = parseGamesText("ayer\nZ, 6, 12\n2026-11-01\nT, 43, 51\nhoy\nQ, 39, 29", TODAY);
     expect(entries.map((e) => [e.date, e.game])).toEqual([["2026-11-08", "zip"], ["2026-11-01", "tango"], [TODAY, "queens"]]);

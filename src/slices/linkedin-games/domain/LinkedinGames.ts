@@ -1,7 +1,7 @@
 import { DomainError } from "../../../kernel/errors.ts";
 
 // The games recorded by hand. Keys match the ingestion contract (docs/contracts/2026-10-13-linkedin-games-ingestion-contract.md).
-export const GAME_KEYS = ["wend", "tango", "zip", "patches", "mini_sudoku", "queens", "crossclimb"] as const;
+export const GAME_KEYS = ["wend", "tango", "zip", "patches", "mini_sudoku", "queens", "crossclimb", "sumbreak", "pinpoint"] as const;
 export type GameKey = (typeof GAME_KEYS)[number];
 
 export type GameField = "game" | "score" | "avg" | "date";
@@ -56,10 +56,23 @@ export interface GameEntry {
   avgSeconds?: number;
 }
 
-export function gameEntry(game: string, input: { score: string; avg?: string | null; number?: number | null }): GameEntry {
+// Pinpoint is scored by the clues used, not by time: no scoreSeconds, so every time statistic skips it (contract L3).
+export interface PinpointEntry { number: number | null; score: string; guesses: number; lost: boolean; avg?: string }
+
+// "1".."5" clues, or "X" for a day that was not solved (stored as 5 clues, lost).
+function pinpointEntry(score: string, avg: string, number: number | null): PinpointEntry {
+  const lost = score.toUpperCase() === "X";
+  if (!lost && !/^[1-5]$/.test(score)) throw new InvalidGameResult(`"${score}" is not a number of clues (1-5, or X when not solved)`, "score");
+  const guesses = lost ? 5 : Number(score);
+  if (avg && !/^[1-5](\.\d+)?$/.test(avg)) throw new InvalidGameResult(`"${avg}" is not an average of clues`, "avg");
+  return { number, score: String(guesses), guesses, lost, ...(avg ? { avg } : {}) };
+}
+
+export function gameEntry(game: string, input: { score: string; avg?: string | null; number?: number | null }): GameEntry | PinpointEntry {
   if (!(GAME_KEYS as readonly string[]).includes(game)) throw new InvalidGameResult(`unknown game "${game}"`);
   const number = input.number ?? null;
   if (number !== null && !(Number.isInteger(number) && number > 0)) throw new InvalidGameResult("the puzzle number must be a positive integer", "game");
+  if (game === "pinpoint") return pinpointEntry(input.score.trim(), input.avg?.trim() ?? "", number);
   const entry: GameEntry = { number, score: input.score.trim(), scoreSeconds: secondsOf(input.score.trim(), "score") };
   if (input.avg != null && input.avg.trim() !== "") {
     entry.avg = input.avg.trim();
@@ -83,7 +96,7 @@ export const emptyDay = (date: string, tz?: string): DayRecord => ({ schema: 1, 
 // one, and metadata from another capture survives. There is deliberately no way to clear a field (see contract L10).
 // `at` (ISO instant of this write) stamps avgCapturedAt, but only when the average is new or changed: re-sending the same
 // average keeps its original stamp, so a retry is still "nothing changed" (sameGames) and appends no duplicate version.
-export function withGame(day: DayRecord, game: string, entry: GameEntry, at?: string): DayRecord {
+export function withGame(day: DayRecord, game: string, entry: GameEntry | PinpointEntry, at?: string): DayRecord {
   const prev = day.games[game];
   const base = prev && typeof prev === "object" && !Array.isArray(prev) ? (prev as Record<string, unknown>) : {};
   const merged: Record<string, unknown> = { ...base, ...entry };

@@ -1,4 +1,4 @@
-import { dateError, dirtyGames, isTime, maskTime, plan } from './games-register.model';
+import { dateError, dirtyGames, isTime, maskGuesses, maskTime, plan, toSheet } from './games-register.model';
 
 const ALL = ['zip', 'tango'];
 
@@ -10,6 +10,19 @@ describe('maskTime', () => {
   it('shouldRemoveADigitNotTheColonOnBackspace', () => {
     expect(maskTime('1:0')).toBe('0:10'); // 1:06 minus its last digit
     expect(maskTime('0:4')).toBe('0:04');
+  });
+});
+
+describe('pinpoint', () => {
+  it.each([['3', '3'], ['x', 'X'], ['35', '5'], ['7', ''], ['0', '']])('shouldReadGuesses %s as %s', (raw, shown) => expect(maskGuesses(raw)).toBe(shown));
+  it('shouldNotTouchThePinpointAverageNorBeDirtyWhenALossIsReadBack', () => {
+    const stored = toSheet({ pinpoint: { score: '5', lost: true, avg: '3.4' } });
+    const values = { pinpoint: { score: 'X', avg: '' } };
+    expect(plan(values, new Set(), stored, ['pinpoint']).set).toEqual([{ game: 'pinpoint', score: 'X' }]);
+    expect(dirtyGames(values, new Set(), stored, ['pinpoint'])).toEqual([]);
+  });
+  it('shouldRefuseAPinpointScoreThatIsNotGuesses', () => {
+    expect(plan({ pinpoint: { score: '0:30', avg: '' } }, new Set(), {}, ['pinpoint']).errors['pinpoint']).toBeDefined();
   });
 });
 

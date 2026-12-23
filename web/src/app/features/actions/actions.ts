@@ -7,7 +7,7 @@ import { SyncService } from '../../core/sync.service';
 import { ThemeMode, ThemeService } from '../../core/theme.service';
 import { GamesRegister } from '../../shared/games-register/games-register';
 import { Choice, Segmented } from '../../shared/segmented';
-import { GAME_NAMES } from '../../core/words';
+import { LOG_NAMES } from '../../core/words';
 
 interface DayResp { day?: { games?: Record<string, { score?: string | null; avg?: string | null }> } }
 
@@ -81,7 +81,7 @@ export class Actions {
   protected readonly themeOptions = THEME_OPTIONS;
   private readonly reg = viewChild.required(GamesRegister);
 
-  private readonly totalGames = Object.keys(GAME_NAMES).length;
+  private readonly totalGames = Object.keys(LOG_NAMES).length;
   private readonly todayRes = rxResource<DayResp | null, unknown>({
     stream: () => this.api.get<DayResp>('/api/me/linkedin-games', { date: localToday() }).pipe(catchError(() => of(null))),
   });

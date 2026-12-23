@@ -3,9 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiClient } from '../../core/api-client';
 import { GamesQuickEntry } from './games-quick-entry';
-import { GAME_NAMES, gameName } from '../../core/words';
+import { LOG_NAMES, gameName } from '../../core/words';
 import { localToday } from '../../core/format';
-import { Cell, dateError, dirtyGames, errorText, FieldCode, isPlayDate, isTime, maskTime, plan, RowError, Stored, Values } from './games-register.model';
+import { Cell, dateError, dirtyGames, errorText, FieldCode, isPlayDate, isScore, isTime, maskGuesses, maskTime, plan, toSheet, RowError, Stored, Values } from './games-register.model';
 
 const URL = '/api/me/linkedin-games/day';
 const DAY_URL = '/api/me/linkedin-games';
@@ -20,13 +20,14 @@ const MSG = {
   same: 'Sin cambios: ya estaba guardado.',
 };
 const list = (items: string[]) => new Intl.ListFormat('es', { style: 'long', type: 'conjunction' }).format(items);
+const scoreWords = (game: string, score: string) => game !== 'pinpoint' ? score : score === 'X' ? 'perdido' : `${score} pista${score === '1' ? '' : 's'}`;
 const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
 
 /**
  * Today's results, one row per game: your time and LinkedIn's average (optional). The same dialog is a bottom sheet on a phone and a panel
  * on a desktop (CSS only). It saves through one structured call (`PUT …/day`): what the sheet touched is set or removed, the rest of the day is kept.
  * The time field is its own reading (see maskTime); what you type survives closing by accident, a lost session and a reload (a draft in this tab).
- * Every game here is scored by TIME and less is better; a game scored by points would need its own direction here and in the verdicts.
+ * Every game here is scored by TIME and less is better, except Pinpoint (clues used, or X), which is only logged: it has no verdicts.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +49,7 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
         @if (isEmptyPastDay()) {
           <p id="lgRegEmptyDay" class="lgreg-note lgreg-empty">Ese día está vacío. Lo que guardes se añade a él.</p>
         }
-        <p id="lgRegHelp" class="muted t-sm">Tu tiempo como m:ss, por ejemplo 1:06. Deja vacío el que no hayas jugado; vacía uno guardado para quitarlo. La media de LinkedIn es opcional.</p>
+        <p id="lgRegHelp" class="muted t-sm">Tu tiempo como m:ss, por ejemplo 1:06. Deja vacío el que no hayas jugado; vacía uno guardado para quitarlo. La media de LinkedIn es opcional. En Pinpoint no va un tiempo: las pistas usadas (1 a 5) o X si no lo resolviste.</p>
         @if (activeDay() === null) {
           <p id="lgRegUnread" class="lgreg-note">No pudimos leer lo guardado {{ isToday() ? 'de hoy' : 'de ese día' }}. Lo que escribas se añade o cambia; no se borra nada. <button type="button" class="btn btn-g" (click)="reloadDay()">Volver a leer</button></p>
         }
@@ -59,11 +60,13 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
             <div class="lgreg-row" [class.lgreg-focus]="focus() === g.k" [attr.data-game]="g.k">
               <span class="fw-7">{{ g.name }}</span>
               @for (f of fields; track f) {
-                @if (f === 'avg' && !avgShown(g.k)) {
+                @if (f === 'avg' && g.k === 'pinpoint') {
+                  <span></span>
+                } @else if (f === 'avg' && !avgShown(g.k)) {
                   <button type="button" class="linkbtn lgreg-addavg" [id]="'lgReg-' + g.k + '-addavg'" [attr.aria-label]="'Añadir la media de LinkedIn de ' + g.name" (click)="showAvg(g.k)">+ Media</button>
                 } @else {
-                <input type="text" inputmode="numeric" autocomplete="off" placeholder="m:ss" [id]="'lgReg-' + g.k + '-' + f"
-                  [attr.aria-label]="g.name + (f === 'score' ? ': tu tiempo' : ': media de LinkedIn')"
+                <input type="text" [attr.inputmode]="g.k === 'pinpoint' ? 'text' : 'numeric'" autocomplete="off" [placeholder]="g.k === 'pinpoint' ? '1-5 o X' : 'm:ss'" [id]="'lgReg-' + g.k + '-' + f"
+                  [attr.aria-label]="g.name + (g.k === 'pinpoint' ? ': pistas' : f === 'score' ? ': tu tiempo' : ': media de LinkedIn')"
                   [attr.aria-describedby]="errors()[g.k]?.field === f ? 'lgReg-' + g.k + '-err' : null"
                   [attr.aria-invalid]="errors()[g.k]?.field === f ? 'true' : null"
                   [value]="cell(g.k)[f]" (input)="type(g.k, f, $event)" (blur)="check(g.k, f)">
@@ -105,7 +108,8 @@ const dayLabel = (iso: string) => isPlayDate(iso) ? new Date(`${iso}T12:00:00`).
 })
 export class GamesRegister {
   /** Today's stored record (a failed request is null: the rows start empty and nothing stored is touched). */
-  readonly day = input<Record<string, { score?: string | null; avg?: string | null }> | null | undefined>(null);
+  readonly day = input<Stored | null | undefined>(null);
+  private readonly today = computed(() => { const d = this.day(); return d && toSheet(d); });
   /** Results were stored: the page refreshes its summary and shows the note ("Guardado: Zip 0:48. Quitado: Queens."). */
   readonly saved = output<string>();
   /** Which games were set or changed by the save (for the page to show where). */
@@ -116,7 +120,7 @@ export class GamesRegister {
   private readonly api = inject(ApiClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
-  protected readonly games = Object.keys(GAME_NAMES).map((k) => ({ k, name: gameName(k) }));
+  protected readonly games = Object.keys(LOG_NAMES).map((k) => ({ k, name: gameName(k) }));
   protected readonly keys = this.games.map((g) => g.k);
   protected readonly fields = ['score', 'avg'] as const;
   protected readonly dayLabel = dayLabel;
@@ -135,7 +139,7 @@ export class GamesRegister {
   });
   private readonly pastDay = signal<Stored | null | undefined>(undefined);
   private readonly todayReloaded = signal<Stored | null | undefined>(undefined);
-  protected readonly activeDay = computed(() => this.isToday() ? (this.todayReloaded() !== undefined ? this.todayReloaded() : this.day()) : this.pastDay());
+  protected readonly activeDay = computed(() => this.isToday() ? (this.todayReloaded() !== undefined ? this.todayReloaded() : this.today()) : this.pastDay());
   protected readonly isEmptyPastDay = computed(() => {
     const d = this.pastDay();
     return this.isPast() && d != null && Object.keys(d).length === 0;
@@ -168,7 +172,7 @@ export class GamesRegister {
   constructor() {
     // The stored day arrived (or was read again) while the sheet is open on today: fill the rows still empty, never over what was typed.
     effect(() => {
-      const d = this.day();
+      const d = this.today();
       if (d && untracked(this.isOpen) && untracked(this.isToday)) untracked(() => this.values.update((all) => Object.fromEntries(this.keys.map((k) => {
         const c = all[k] ?? { score: '', avg: '' };
         return [k, !c.score && !c.avg && d[k] && !this.removed().has(k) ? { score: d[k]!.score ?? '', avg: d[k]!.avg ?? '' } : c];
@@ -189,7 +193,7 @@ export class GamesRegister {
   /** Opens with what is stored for today, or with the draft kept from a closed or interrupted sheet. */
   open(game?: string): void {
     const today = localToday();
-    const d = this.day() ?? {};
+    const d = this.today() ?? {};
     this.openedToday.set(today);
     this.date.set(today);
     this.now.set(today);
@@ -284,7 +288,7 @@ export class GamesRegister {
       this.loadingDay.set(false);
       this.pastDay.set(undefined);
     this.todayReloaded.set(undefined);
-      this.fillFrom(this.day() ?? {});
+      this.fillFrom(this.today() ?? {});
       if (hasDraft) { this.values.set({ ...this.values(), ...draft.values }); this.removed.set(new Set(draft.removed)); this.restored.set(true); }
     } else {
       this.pastDay.set(undefined);
@@ -306,7 +310,7 @@ export class GamesRegister {
         if (this.date() !== date || !this.isOpen()) return;
         this.loadingDay.set(false);
         const g = res?.day?.games ?? res?.games;
-        const stored: Stored = g && typeof g === 'object' && !Array.isArray(g) ? g : {};
+        const stored: Stored = g && typeof g === 'object' && !Array.isArray(g) ? toSheet(g) : {};
         if (this.isToday()) this.todayReloaded.set(stored);
         else this.pastDay.set(stored);
         // Merge non-destructively: never overwrite anything the user already typed while the fetch was in flight.
@@ -329,7 +333,7 @@ export class GamesRegister {
     const raw = el.value;
     const pos = el.selectionStart;
     const atEnd = pos === null || pos === raw.length;
-    const v = maskTime(raw);
+    const v = k === 'pinpoint' ? maskGuesses(raw) : maskTime(raw);
     el.value = v;
     if (atEnd || v !== raw) el.setSelectionRange?.(v.length, v.length);
     this.values.update((all) => ({ ...all, [k]: { ...this.cell(k), [f]: v } }));
@@ -340,7 +344,7 @@ export class GamesRegister {
   /** A finished field that is not a time ("9:99") says so as soon as you leave it, not only when you press Guardar. */
   protected check(k: string, f: keyof Cell): void {
     const v = this.cell(k)[f];
-    if (v && !isTime(v)) this.errors.update((all) => ({ ...all, [k]: { field: f, text: errorText(f, v, '') } }));
+    if (v && !(f === 'score' ? isScore(k, v) : isTime(v))) this.errors.update((all) => ({ ...all, [k]: { field: f, text: errorText(f, v, '', k) } }));
   }
   protected undo(k: string): void {
     const had = this.activeDay()?.[k];
@@ -384,7 +388,7 @@ export class GamesRegister {
         this.finish();
         this.savedGames.emit(changed.map((g) => g.game));
         this.saved.emit([
-          changed.length ? `Guardado: ${list(changed.map((g) => `${gameName(g.game)} ${g.score}`))}.` : '',
+          changed.length ? `Guardado: ${list(changed.map((g) => `${gameName(g.game)} ${scoreWords(g.game, g.score)}`))}.` : '',
           r.removed.length ? `Quitado: ${list(r.removed.map(gameName))}.` : '',
         ].filter(Boolean).join(' '));
       },
@@ -392,7 +396,7 @@ export class GamesRegister {
         this.saving.set(false);
         const body = err instanceof HttpErrorResponse && err.status === 422 ? (err.error as Rejected) : null;
         if (body?.errors?.length) {
-          this.rejected(Object.fromEntries(body.errors.map((x) => [x.game, { field: x.field, text: errorText(x.field, this.cell(x.game)[x.field === 'avg' ? 'avg' : 'score'], x.reason) }])));
+          this.rejected(Object.fromEntries(body.errors.map((x) => [x.game, { field: x.field, text: errorText(x.field, this.cell(x.game)[x.field === 'avg' ? 'avg' : 'score'], x.reason, x.game) }])));
         } else if (typeof navigator !== 'undefined' && navigator.onLine === false) this.message.set(MSG.offline);
         else this.message.set(err instanceof HttpErrorResponse && err.status >= 400 ? MSG.failed : MSG.noAnswer); // no status: timeout or dropped connection
       },

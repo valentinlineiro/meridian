@@ -63,6 +63,47 @@ describe("/api/v1 machine API", () => {
     expect(((await res.json()) as any).error).toEqual({ code: expect.any(String), message: expect.any(String) });
   });
 
+  const pin = (over: object = {}) => ({ game: "pinpoint", date: "2026-12-15", guesses: 3, ...over });
+
+  it("shouldRecordPinpointIdempotentlyAndServeItApartFromTheTimeGames", async () => {
+    const first = await call("POST", "/games/results", WRITE, pin({ daily_avg_guesses: 3.4 }));
+    expect(first.status).toBe(201);
+    expect(await first.json()).toEqual({ game: "pinpoint", date: "2026-12-15", guesses: 3, lost: false, daily_avg_guesses: 3.4, number: null });
+    expect((await call("POST", "/games/results", WRITE, pin())).status).toBe(200);
+    const list = (await (await call("GET", "/games", READ)).json()) as any;
+    expect(list.games).toEqual([]);
+    expect(list.pinpoint).toMatchObject({ plays: 1, last: { guesses: 3, daily_avg_guesses: 3.4 } });
+    const h = (await (await call("GET", "/games/pinpoint/history", READ)).json()) as any;
+    expect(h.count).toBe(1);
+    expect(((await (await call("GET", "/export", READ)).json()) as any).pinpoint).toHaveLength(1);
+    expect((await call("GET", "/overview", READ)).status).toBe(200);
+    const fresh = (await (await call("GET", "/freshness", READ)).json()) as any;
+    expect(fresh.sources.games.per_game.map((g: any) => g.game)).toEqual(["pinpoint"]);
+    const pending = (await (await call("GET", "/pending", READ)).json()) as any;
+    expect(pending.games.map((g: any) => g.game)).toEqual(expect.arrayContaining(["crossclimb", "sumbreak", "pinpoint"]));
+    expect(pending.games).toHaveLength(9);
+  });
+
+  it("shouldKeepTheLossWhenALostDayIsSentAgainWithoutLost", async () => {
+    await call("POST", "/games/results", WRITE, pin({ guesses: 5, lost: true }));
+    const again = await call("POST", "/games/results", WRITE, pin({ guesses: 5, daily_avg_guesses: 3.2 }));
+    expect(await again.json()).toMatchObject({ lost: true, daily_avg_guesses: 3.2 });
+    const fixed = await call("POST", "/games/results", WRITE, pin({ guesses: 5, lost: false }));
+    expect(((await fixed.json()) as any).lost).toBe(false);
+  });
+
+  it("shouldDeclarePinpointInTheOverviewSchema", () => {
+    expect((OPENAPI as any).components.schemas.Overview.properties).toHaveProperty("pinpoint");
+  });
+
+  it.each([
+    [pin({ seconds: 20 })], [pin({ guesses: 6 })], [pin({ guesses: undefined })], [pin({ guesses: 3, lost: true })],
+    [result({ guesses: 3 })], [result({ seconds: undefined })],
+  ])("shouldWriteNothingWhenTheResultMixesTimeAndGuesses %j", async (body) => {
+    expect((await call("POST", "/games/results", WRITE, body)).status).toBe(400);
+    expect((await (await call("GET", "/export", READ)).json()) as any).toMatchObject({ games: {}, pinpoint: [] });
+  });
+
   it("shouldSummariseGamesHistoryRangeAndOverview", async () => {
     for (const [i, s] of [30, 20, 25].entries()) await call("POST", "/games/results", WRITE, result({ date: `2026-12-1${i}`, seconds: s }));
     const g = ((await (await call("GET", "/games", READ)).json()) as any).games[0];

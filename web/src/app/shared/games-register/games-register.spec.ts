@@ -38,11 +38,11 @@ describe('GamesRegister', () => {
   const isOpen = () => el.querySelector('dialog')!.hasAttribute('open');
   const click = async (sel: string) => { el.querySelector<HTMLElement>(sel)!.click(); await tick(); };
 
-  it('shouldListTheSevenGamesWithYourTimeAndTheLinkedinAverageEach', async () => {
+  it('shouldListTheNineGamesWithYourTimeAndTheLinkedinAverageEach', async () => {
     await open();
     const rows = [...el.querySelectorAll('#lgRegRows [data-game]')];
-    expect(rows.map((r) => r.getAttribute('data-game'))).toEqual(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend', 'crossclimb']);
-    for (const r of rows) { expect(r.querySelectorAll('input')).toHaveLength(1); expect(r.querySelector('.lgreg-addavg')).not.toBeNull(); } // the average is asked for, not shown six times
+    expect(rows.map((r) => r.getAttribute('data-game'))).toEqual(['zip', 'tango', 'queens', 'mini_sudoku', 'patches', 'wend', 'crossclimb', 'sumbreak', 'pinpoint']);
+    for (const r of rows) { expect(r.querySelectorAll('input')).toHaveLength(1); expect(!!r.querySelector('.lgreg-addavg')).toBe(r.getAttribute('data-game') !== 'pinpoint'); } // the average is asked for, not shown six times
     expect(el.querySelector('#lgReg-zip-score')!.getAttribute('aria-label')).toBe('Zip: tu tiempo');
     expect(el.querySelector('#lgReg-zip-addavg')!.getAttribute('aria-label')).toBe('Añadir la media de LinkedIn de Zip');
     el.querySelector<HTMLElement>('#lgReg-zip-addavg')!.click();
@@ -448,5 +448,13 @@ describe('GamesRegister', () => {
       expect(el.querySelector('#lgRegEmptyDay')).toBeNull();
       expect(el.querySelector('#lgRegUnread')).toBeNull();
     });
+  });
+
+  it('shouldShowXWhenTheStoredPinpointWasLost', async () => {
+    fixture.componentRef.setInput('day', { pinpoint: { score: '5', lost: true, avg: '3.4' } });
+    fixture.componentInstance.open();
+    await tick();
+    expect(input('pinpoint', 'score').value).toBe('X');
+    expect(el.querySelector('#lgReg-pinpoint-avg')).toBeNull();
   });
 });

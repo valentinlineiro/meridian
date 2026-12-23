@@ -1,4 +1,5 @@
 // OpenAPI 3.1 contract of /api/v1 (served at GET /api/v1/openapi.json). Keep in step with v1.ts; tests/apiV1.test.ts checks every path exists.
+import { GAME_KEYS } from "../slices/linkedin-games/domain/LinkedinGames.ts";
 const ref = (n: string) => ({ $ref: `#/components/schemas/${n}` });
 const json = (schema: object, description = "OK") => ({ description, content: { "application/json": { schema } } });
 const err = (description: string) => ({ description, content: { "application/json": { schema: ref("Error") } } });
@@ -15,19 +16,19 @@ export const OPENAPI = {
   paths: {
     "/health": { get: { summary: "Liveness; no auth", security: [], responses: { "200": json(obj({ ok: { type: "boolean" }, version: { type: "string" }, synced_at: nullable("string") })) } } },
     "/openapi.json": { get: { summary: "This document; no auth", security: [], responses: { "200": { description: "OpenAPI 3.1" } } } },
-    "/overview": { get: { summary: "Snapshot of the day: chess, languages, games", responses: { "200": json(ref("Overview")), ...errors } } },
-    "/games": { get: { summary: "Per-game summary", responses: { "200": json(obj({ as_of: { type: "string", format: "date" }, games: { type: "array", items: ref("GameSummary") } })), ...errors } } },
+    "/overview": { get: { summary: "Snapshot of the day: chess, languages, games, and pinpoint (today's, or null)", responses: { "200": json(ref("Overview")), ...errors } } },
+    "/games": { get: { summary: "Per-game summary. Time games are in games; pinpoint (scored by guesses) is apart, null until first recorded", responses: { "200": json(obj({ as_of: { type: "string", format: "date" }, games: { type: "array", items: ref("GameSummary") }, pinpoint: { type: ["object", "null"], properties: { plays: { type: "integer" }, last: ref("PinpointPlay") } } })), ...errors } } },
     "/games/{game}/history": {
       get: {
-        summary: "Daily series of one game", parameters: [{ name: "game", in: "path", required: true, schema: { type: "string", enum: ["wend", "tango", "zip", "patches", "mini_sudoku", "queens", "crossclimb"] } }, dateParam("from"), dateParam("to")],
-        responses: { "200": json(obj({ game: { type: "string" }, from: nullable("string"), to: nullable("string"), count: { type: "integer" }, series: { type: "array", items: ref("Play") } })), ...errors },
+        summary: "Daily series of one game. For pinpoint the series holds PinpointPlay and there is no summary.", parameters: [{ name: "game", in: "path", required: true, schema: { type: "string", enum: [...GAME_KEYS] } }, dateParam("from"), dateParam("to")],
+        responses: { "200": json(obj({ game: { type: "string" }, from: nullable("string"), to: nullable("string"), count: { type: "integer" }, series: { type: "array", items: { anyOf: [ref("Play"), ref("PinpointPlay")] } } })), ...errors },
       },
     },
     "/games/results": {
       post: {
-        summary: "Record a result. Idempotent per (game, date): repeating updates, never duplicates. 201 first time, 200 after.", security: [{ bearerWrite: [] }],
-        requestBody: { required: true, content: { "application/json": { schema: obj({ game: { type: "string" }, date: { type: "string", format: "date" }, seconds: { type: "integer", minimum: 0, maximum: 5999 }, daily_avg_seconds: nullable("integer"), number: nullable("integer"), tz: { type: "string" } }, ["game", "date", "seconds"]) } } },
-        responses: { "200": json(ref("Play"), "Already recorded or updated"), "201": json(ref("Play"), "Created"), ...errors },
+        summary: "Record a result. Time games send seconds; pinpoint sends guesses (1-5) and lost (needs guesses 5; omitted with guesses 5 keeps a stored loss), never seconds. Idempotent per (game, date): repeating updates, never duplicates. 201 first time, 200 after.", security: [{ bearerWrite: [] }],
+        requestBody: { required: true, content: { "application/json": { schema: obj({ game: { type: "string", enum: [...GAME_KEYS] }, date: { type: "string", format: "date" }, seconds: { type: "integer", minimum: 0, maximum: 5999 }, daily_avg_seconds: nullable("integer"), guesses: { type: "integer", minimum: 1, maximum: 5 }, lost: { type: "boolean" }, daily_avg_guesses: nullable("number"), number: nullable("integer"), tz: { type: "string" } }, ["game", "date"]) } } },
+        responses: { "200": json({ anyOf: [ref("Play"), ref("PinpointPlay")] }, "Already recorded or updated"), "201": json({ anyOf: [ref("Play"), ref("PinpointPlay")] }, "Created"), ...errors },
       },
     },
     "/chess": { get: { summary: "Current ELO and results", responses: { "200": json(ref("Chess")), ...errors } } },
@@ -57,17 +58,18 @@ export const OPENAPI = {
     "/freshness": { get: { summary: "Last sync per source (chess, languages, games), gap dates in the last 30 days, and which sources are stale (> 24 h; games: no result for yesterday or today)", responses: { "200": json({ type: "object" }), ...errors } } },
     "/pending": {
       get: {
-        summary: "What is missing today in the player's timezone and which streaks are at risk. A game is at risk when it was played yesterday but not today. Duolingo is only as fresh as languages_synced_at. Only the 6 tracked games are listed.",
+        summary: "What is missing today in the player's timezone and which streaks are at risk. A game is at risk when it was played yesterday but not today. Duolingo is only as fresh as languages_synced_at. All nine tracked games are listed.",
         parameters: [{ name: "tz", in: "query", schema: { type: "string", examples: ["Europe/Madrid"] } }], responses: { "200": json({ type: "object" }), ...errors },
       },
     },
-    "/export": { get: { summary: "Full raw dump: every game play, chess game, ELO snapshot and Duolingo day", responses: { "200": json({ type: "object" }), ...errors } } },
+    "/export": { get: { summary: "Full raw dump: every game play (time games in games, pinpoint apart), chess game, ELO snapshot and Duolingo day", responses: { "200": json({ type: "object" }), ...errors } } },
     "/languages": { get: { summary: "Courses with level and last reading", responses: { "200": json(ref("Languages")), ...errors } } },
   },
   components: {
     securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "MERIDIAN_API_TOKEN (or the write token)" }, bearerWrite: { type: "http", scheme: "bearer", description: "MERIDIAN_API_WRITE_TOKEN" } },
     schemas: {
       Error: obj({ error: obj({ code: { type: "string" }, message: { type: "string" } }) }),
+      PinpointPlay: obj({ game: { type: "string" }, date: { type: "string", format: "date" }, guesses: { type: "integer" }, lost: { type: "boolean" }, daily_avg_guesses: nullable("number"), number: nullable("integer") }, ["date", "guesses", "lost", "daily_avg_guesses", "number"]),
       Play: obj({ game: { type: "string" }, date: { type: "string", format: "date" }, seconds: { type: "number" }, daily_avg_seconds: nullable("number"), avg_captured_at: nullable("string"), avg_comparable: nullable("number"), number: nullable("integer"), ratio: nullable("number"), vs_daily_avg_pct: nullable("number") }, ["date", "seconds", "daily_avg_seconds", "number"]),
       Spread: obj({ n: { type: "integer" }, mean: nullable("number"), median: nullable("number"), p25: nullable("number"), p75: nullable("number"), std: nullable("number"), min: nullable("number"), max: nullable("number") }),
       Window: obj({ seconds: ref("Spread"), ratio: ref("Spread") }),
@@ -92,6 +94,7 @@ export const OPENAPI = {
         chess: obj({ elo: nullable("number"), elo_delta_7d: nullable("number"), games: { type: "integer" }, win_rate_pct: nullable("number"), recent: { type: "object" } }),
         languages: obj({ language: nullable("string"), level: nullable("string"), streak: nullable("integer") }),
         games: { type: "array", items: obj({ game: { type: "string" }, today: { type: ["object", "null"] }, avg_seconds: nullable("number"), trend: nullable("string"), beat_streak: { type: "integer" } }) },
+        pinpoint: { anyOf: [ref("PinpointPlay"), { type: "null" }] },
       }),
     },
   },

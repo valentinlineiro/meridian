@@ -275,4 +275,10 @@ describe("linkedin games day save over HTTP and D1", () => {
     expect((await save({ date })).status).toBe(400);
     expect(rows()).toHaveLength(0);
   });
+
+  it("shouldSaveAllNineGamesAtOnce", async () => {
+    const times = ["zip", "queens", "tango", "wend", "patches", "mini_sudoku", "crossclimb", "sumbreak"].map((game) => ({ game, score: "1:00" }));
+    const res = await save({ date, set: [...times, { game: "pinpoint", score: "3" }], remove: [] });
+    expect(res.status).toBe(200);
+  });
 });
