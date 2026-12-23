@@ -184,7 +184,9 @@ v1.post("/games/results", async (c) => {
   const b = parsed.data, k = c.get("container"), ownerEmail = c.env.ADMIN_EMAIL ?? "";
   const before = (await k.resolve(GET_DAY).execute({ ownerEmail, date: b.date })).games[b.game];
   const pin = b.game === "pinpoint";
-  const score = pin ? (b.lost ? "X" : String(b.guesses)) : mmss(b.seconds!);
+  // Not sent is kept (contract L10): a stored loss sent again as 5 guesses without `lost` stays a loss.
+  const lost = b.lost ?? (b.guesses === 5 && (before as { lost?: unknown } | undefined)?.lost === true);
+  const score = pin ? (lost ? "X" : String(b.guesses)) : mmss(b.seconds!);
   const avg = pin ? (b.daily_avg_guesses == null ? null : String(b.daily_avg_guesses)) : b.daily_avg_seconds == null ? null : mmss(b.daily_avg_seconds);
   const saved = await k.resolve(RECORD_GAME_RESULT).execute({ ownerEmail, game: b.game, date: b.date, score, avg, number: b.number, tz: b.tz });
   const status = before ? 200 : 201;

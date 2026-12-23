@@ -26,7 +26,7 @@ export const OPENAPI = {
     },
     "/games/results": {
       post: {
-        summary: "Record a result. Time games send seconds; pinpoint sends guesses (1-5) and lost (needs guesses 5), never seconds. Idempotent per (game, date): repeating updates, never duplicates. 201 first time, 200 after.", security: [{ bearerWrite: [] }],
+        summary: "Record a result. Time games send seconds; pinpoint sends guesses (1-5) and lost (needs guesses 5; omitted with guesses 5 keeps a stored loss), never seconds. Idempotent per (game, date): repeating updates, never duplicates. 201 first time, 200 after.", security: [{ bearerWrite: [] }],
         requestBody: { required: true, content: { "application/json": { schema: obj({ game: { type: "string", enum: [...GAME_KEYS] }, date: { type: "string", format: "date" }, seconds: { type: "integer", minimum: 0, maximum: 5999 }, daily_avg_seconds: nullable("integer"), guesses: { type: "integer", minimum: 1, maximum: 5 }, lost: { type: "boolean" }, daily_avg_guesses: nullable("number"), number: nullable("integer"), tz: { type: "string" } }, ["game", "date"]) } } },
         responses: { "200": json({ anyOf: [ref("Play"), ref("PinpointPlay")] }, "Already recorded or updated"), "201": json({ anyOf: [ref("Play"), ref("PinpointPlay")] }, "Created"), ...errors },
       },
@@ -94,6 +94,7 @@ export const OPENAPI = {
         chess: obj({ elo: nullable("number"), elo_delta_7d: nullable("number"), games: { type: "integer" }, win_rate_pct: nullable("number"), recent: { type: "object" } }),
         languages: obj({ language: nullable("string"), level: nullable("string"), streak: nullable("integer") }),
         games: { type: "array", items: obj({ game: { type: "string" }, today: { type: ["object", "null"] }, avg_seconds: nullable("number"), trend: nullable("string"), beat_streak: { type: "integer" } }) },
+        pinpoint: { anyOf: [ref("PinpointPlay"), { type: "null" }] },
       }),
     },
   },

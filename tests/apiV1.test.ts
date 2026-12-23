@@ -84,6 +84,18 @@ describe("/api/v1 machine API", () => {
     expect(pending.games).toHaveLength(9);
   });
 
+  it("shouldKeepTheLossWhenALostDayIsSentAgainWithoutLost", async () => {
+    await call("POST", "/games/results", WRITE, pin({ guesses: 5, lost: true }));
+    const again = await call("POST", "/games/results", WRITE, pin({ guesses: 5, daily_avg_guesses: 3.2 }));
+    expect(await again.json()).toMatchObject({ lost: true, daily_avg_guesses: 3.2 });
+    const fixed = await call("POST", "/games/results", WRITE, pin({ guesses: 5, lost: false }));
+    expect(((await fixed.json()) as any).lost).toBe(false);
+  });
+
+  it("shouldDeclarePinpointInTheOverviewSchema", () => {
+    expect((OPENAPI as any).components.schemas.Overview.properties).toHaveProperty("pinpoint");
+  });
+
   it.each([
     [pin({ seconds: 20 })], [pin({ guesses: 6 })], [pin({ guesses: undefined })], [pin({ guesses: 3, lost: true })],
     [result({ guesses: 3 })], [result({ seconds: undefined })],
