@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { parseGamesText } from "../../../src/slices/linkedin-games/domain/GamesText.ts";
 
 const TODAY = "2026-11-09";
@@ -95,5 +96,14 @@ describe("parseGamesText", () => {
     const { entries, errors } = parseGamesText("C, 1:20, 2:00\nCrossclimb 95\ncross, 0:59", TODAY);
     expect(errors).toEqual([]);
     expect(entries.map((e) => [e.game, e.score, e.avg])).toEqual([["crossclimb", "1:20", "2:00"], ["crossclimb", "1:35", null], ["crossclimb", "0:59", null]]);
+  });
+});
+
+describe("paste box hint", () => {
+  it("shouldOnlyOfferCodesTheParserReads", () => {
+    const hint = readFileSync("web/src/app/shared/games-register/games-quick-entry.ts", "utf8").match(/Códigos: (.*?) · Fecha/)![1]!;
+    const codes = [...hint.matchAll(/(\w+) \(/g)].map((m) => m[1]!);
+    expect(codes.length).toBe(8);
+    expect(parseGamesText(codes.map((c) => `${c} 30`).join("\n"), TODAY).errors).toEqual([]);
   });
 });
